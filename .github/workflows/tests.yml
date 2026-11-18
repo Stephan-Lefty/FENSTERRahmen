@@ -1,0 +1,74 @@
+name: Tests
+
+# Sparsam von Anfang an. GitHub rundet jeden einzelnen Job auf volle
+# Minuten auf; ein Job, der zwanzig Sekunden läuft, zählt als eine
+# Minute. Bei MailBurg summierte sich eine zu breit angelegte Matrix an
+# einem einzigen Arbeitstag auf 1.800 von 2.000 Minuten.
+#
+# FENSTERWechsel ist ein Linux-Programm - Windows und macOS stellen sich
+# hier gar nicht erst. Geprüft wird gegen die Python-Fassungen der
+# Zielsysteme:
+#
+#     Debian 13 (Trixie)   Python 3.13
+#     Arch / Manjaro       Python 3.14
+#
+# Dazu 3.11 als Untergrenze.
+#
+# Der Läufer hat weder GNOME noch Plasma - und braucht beides auch
+# nicht. Die Backends geben Befehle zurück, statt sie auszuführen;
+# deshalb ist jeder Test hier ohne Desktop lauffähig. Das war der
+# Grund für diesen Entwurf, nicht ein Nebeneffekt davon.
+
+on:
+  push:
+    # An Text ändert sich durch einen Testlauf nichts.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  pull_request:
+  workflow_dispatch:
+
+# Wer dreimal hintereinander pusht, braucht nur die Antwort auf den
+# letzten.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: pytest installieren
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Tests
+        run: python -m pytest tests/ -v
+
+      # Eine Probe, dass das Programm überhaupt startet. Ein Testlauf,
+      # der grün ist, während "fensterwechsel bericht" mit einem
+      # Importfehler abbricht, hat schon mehr als einmal jemanden in
+      # Sicherheit gewiegt.
+      - name: Startprobe
+        run: |
+          python -m fensterwechsel --version
+          python -m fensterwechsel bericht --desktop gnome
+          python -m fensterwechsel bericht --desktop plasma
+          python -m fensterwechsel erklaeren
+
+      # Der Trockenlauf darf auf einem Läufer ohne Desktop nichts
+      # kaputtmachen - und nichts ausführen.
+      - name: Trockenlauf
+        run: python -m fensterwechsel anwenden --desktop plasma

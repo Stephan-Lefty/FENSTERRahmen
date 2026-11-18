@@ -1,0 +1,347 @@
+"""Backend fuer GNOME (Debian 13, GNOME 48).
+
+Alles hier laeuft ueber gsettings. Kein Theme, keine Datei in
+/usr/share, kein Eingriff in GNOME selbst - das ist der Punkt, an dem
+dieses Programm sich von den ueblichen "Windows-Look"-Bastelanleitungen
+unterscheidet. Eine dconf-Einstellung ueberlebt ein GNOME-Upgrade; ein
+ersetztes Stylesheet nicht.
+
+Herkunft der Schluessel: Alle Werte unten sind am 18.11.2026 gegen die
+tatsaechlichen Schemata geprueft (gsettings range beziehungsweise die
+Schema-Datei der Erweiterung), nicht aus dem Gedaechtnis geschrieben.
+Wo das nicht moeglich war, steht Stand.UNGEPRUEFT.
+"""
+
+from __future__ import annotations
+
+from .backend import Antwort, Schritt, Stand, Umgebung
+
+NAME = "GNOME"
+
+# Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
+# Debians Paketquellen - deshalb werden sie installiert und nicht
+# mitgeliefert. Das haelt FENSTERWechsel frei von fremdem Code und damit
+# frei von fremden Lizenzen.
+PAKETE = {
+    "dash-to-panel@jderose9.github.com": "gnome-shell-extension-dash-to-panel",
+    "arcmenu@arcmenu.com": "gnome-shell-extension-arc-menu",
+    "tiling-assistant@leleat-on-github": "gnome-shell-extension-tiling-assistant",
+    "ding@rastersoft.com": "gnome-shell-extension-desktop-icons-ng",
+}
+
+# ArcMenus Layout-Namen sind NICHT stabil. Geprueft am 18.11.2026:
+#
+#     v65 (Debian trixie, Paket 65-2):  Mint  Redmond  Eleven  Default
+#     master (neuer):                   mint  redmond  11      arcmenu
+#
+# Ein ungueltiger Wert wird nicht abgewiesen - das Menue faellt still
+# auf Default zurueck. Wer den Bildschirm nicht sieht, merkt davon
+# nichts. Deshalb wird der Name zur Laufzeit aus dem Schema geholt und
+# nicht hier hineingeschrieben.
+#
+# Reihenfolge = Vorliebe. Mint zuerst, weil es Kategorien UND
+# Programmliste gleichzeitig zeigt; Redmond als Rueckfall, weil es die
+# Liste ebenfalls sofort zeigt. "Eleven"/"11" steht bewusst NICHT hier:
+# Es versteckt die Programmliste hinter einem Knopf und verfehlt damit
+# das Merkmal, um das es geht.
+LAYOUT_WUNSCH = ("Mint", "mint", "Redmond", "redmond")
+
+ARCMENU_SCHEMA = "org.gnome.shell.extensions.arcmenu"
+
+# Super+E und Freunde gibt es in GNOME nicht ab Werk; sie werden als
+# eigene Kuerzel angelegt. Jedes braucht drei Schluessel in einem
+# eigenen Unterpfad - deshalb die Dreiteilung je Eintrag.
+#
+# Strg+Alt+Entf fehlt hier absichtlich: Der Weg ueber
+# custom-keybindings funktioniert, aber GNOME belegt die Tastenfolge
+# selbst mit dem Abmeldedialog, und welche Belegung gewinnt, war im
+# Trockenlauf nicht eindeutig. Steht in TODO.md.
+KUERZEL = (
+    ("dateimanager", "Dateimanager", "nautilus", "<Super>e"),
+    ("systemueberwachung", "Systemüberwachung", "gnome-system-monitor", "<Primary><Shift>Escape"),
+)
+
+_KUERZEL_PFAD = (
+    "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fensterwechsel-{name}/"
+)
+
+
+def _setze(schema: str, schluessel: str, wert: str, was: str) -> Schritt:
+    return Schritt(was, ("gsettings", "set", schema, schluessel, wert))
+
+
+def _fehlt_hinweis(uuid: str) -> str:
+    paket = PAKETE[uuid]
+    return f"Erweiterung {uuid} fehlt. Nachinstallieren mit: sudo apt install {paket}"
+
+
+def _erweiterung_da(umgebung: Umgebung, uuid: str, schema: str) -> bool:
+    """Ist die Erweiterung installiert?
+
+    Geprueft wird ueber ihr Schema, nicht ueber "gnome-extensions list".
+    Grund: Eine Erweiterung, deren Schema fehlt, laesst sich nicht
+    einstellen - und genau darum geht es hier. Ob die Shell sie schon
+    kennt, ist eine andere Frage und wird beim Anwenden behandelt.
+    """
+    return umgebung.schema_werte(schema, "menu-layout") is not None or umgebung.befehl_da(
+        "gnome-extensions"
+    ) and _schema_bekannt(umgebung, schema)
+
+
+def _schema_bekannt(umgebung: Umgebung, schema: str) -> bool:
+    return umgebung.schema_werte(schema, "__gibt_es_nicht__") is not None
+
+
+def taskleiste_unten(umgebung: Umgebung) -> Antwort:
+    uuid = "dash-to-panel@jderose9.github.com"
+    schema = "org.gnome.shell.extensions.dash-to-panel"
+    if not _schema_bekannt(umgebung, schema):
+        return Antwort(Stand.FEHLT, hinweis=_fehlt_hinweis(uuid))
+
+    # dash-to-panel legt diese Einstellungen PRO BILDSCHIRM ab und
+    # benutzt seit Fassung 56 die Seriennummer des Monitors als
+    # Schluessel, faellt aber ausdruecklich auf den Index zurueck
+    # (panelSettings.js, getMonitorSetting). "0" ist der
+    # Hauptbildschirm. Ein zweiter Monitor bleibt auf dem Standard -
+    # bewusst, statt fuer eine Kosmetik die Monitorerkennung
+    # nachzubauen.
+    #
+    # Symbole links, nicht mittig: Mittig ist Windows 11, links ist
+    # Windows 7 bis 10 - und damit das, was mehr Umsteiger kennen.
+    # Umstellbar ueber --mittig.
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand"),
+            _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel"),
+            _setze(schema, "group-apps", "true", "Fenster eines Programms zusammenfassen"),
+            _setze(schema, "show-favorites", "true", "Angepinnte Programme zeigen"),
+            _setze(schema, "show-running-apps", "true", "Offene Fenster zeigen"),
+            _setze(schema, "dot-position", "'BOTTOM'", "Markierung offener Fenster unten"),
+        ),
+    )
+
+
+def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
+    uuid = "arcmenu@arcmenu.com"
+    werte = umgebung.schema_werte(ARCMENU_SCHEMA, "menu-layout")
+    if werte is None:
+        return Antwort(Stand.FEHLT, hinweis=_fehlt_hinweis(uuid))
+
+    layout = next((w for w in LAYOUT_WUNSCH if w in werte), None)
+    if layout is None:
+        # Kein bekanntes Layout - lieber nichts setzen als einen Wert,
+        # bei dem das Menue still auf Default zurueckfaellt.
+        return Antwort(
+            Stand.UNGEPRUEFT,
+            hinweis=(
+                "Keines der bekannten Layout-Namen (Mint/Redmond) steht in diesem "
+                f"ArcMenu-Schema. Gefunden: {', '.join(werte) or 'nichts'}. "
+                "Bitte melden - ArcMenu hat die Namen zwischen v65 und master "
+                "schon einmal umbenannt."
+            ),
+        )
+
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(
+                ARCMENU_SCHEMA,
+                "menu-layout",
+                f"'{layout}'",
+                f"Startmenü auf Layout {layout} (Kategorien und Programmliste)",
+            ),
+            _setze(
+                ARCMENU_SCHEMA,
+                "position-in-panel",
+                "'Left'",
+                "Startknopf nach links",
+            ),
+        ),
+    )
+
+
+def fensterknoepfe_rechts(umgebung: Umgebung) -> Antwort:
+    # Geprueft: org.gnome.desktop.wm.preferences button-layout ist ein
+    # String, kein Enum. GNOMEs Vorgabe ist ':close' - nur das Kreuz.
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(
+                "org.gnome.desktop.wm.preferences",
+                "button-layout",
+                "'appmenu:minimize,maximize,close'",
+                "Minimieren, Maximieren und Schließen rechts oben",
+            ),
+        ),
+    )
+
+
+def alt_tab_einzelne_fenster(umgebung: Umgebung) -> Antwort:
+    # Geprueft am 18.11.2026:
+    #   switch-applications  Vorgabe ['<Super>Tab', '<Alt>Tab']  (gruppiert)
+    #   switch-windows       Vorgabe []                          (einzeln)
+    #
+    # Beide muessen angefasst werden. Nur switch-windows zu belegen
+    # genuegt nicht: Alt+Tab waere dann doppelt vergeben, und GNOME
+    # entscheidet die Kollision zugunsten von switch-applications.
+    schema = "org.gnome.desktop.wm.keybindings"
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(
+                schema,
+                "switch-applications",
+                "['<Super>Tab']",
+                "Programmweises Umschalten auf Super+Tab verschieben",
+            ),
+            _setze(
+                schema,
+                "switch-applications-backward",
+                "['<Shift><Super>Tab']",
+                "Dasselbe rückwärts",
+            ),
+            _setze(
+                schema,
+                "switch-windows",
+                "['<Alt>Tab']",
+                "Alt+Tab schaltet einzelne Fenster",
+            ),
+            _setze(
+                schema,
+                "switch-windows-backward",
+                "['<Shift><Alt>Tab']",
+                "Alt+Umschalt+Tab rückwärts",
+            ),
+        ),
+    )
+
+
+def fenster_an_den_rand(umgebung: Umgebung) -> Antwort:
+    uuid = "tiling-assistant@leleat-on-github"
+    schema = "org.gnome.shell.extensions.tiling-assistant"
+    if not _schema_bekannt(umgebung, schema):
+        # Kein harter Mangel: GNOME kann die Haelften selbst, nur die
+        # Viertel fehlen. Das gehoert in den Hinweis, sonst sucht der
+        # Benutzer einen Fehler, den es nicht gibt.
+        return Antwort(
+            Stand.FEHLT,
+            hinweis=(
+                f"{_fehlt_hinweis(uuid)} - ohne die Erweiterung rasten Fenster "
+                "nur an den Rändern ein (halbe Fläche), nicht in den Ecken "
+                "(Viertel)."
+            ),
+        )
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(schema, "enable-tiling-popup", "false", "Kein Nachfragefenster beim Einrasten"),
+            _setze(schema, "maximize-with-gap", "false", "Maximieren ohne Rand"),
+        ),
+    )
+
+
+def dateimanager_doppelklick(umgebung: Umgebung) -> Antwort:
+    # Geprueft: org.gnome.nautilus.preferences click-policy ist ein Enum
+    # mit genau zwei Werten, 'single' und 'double'.
+    schema = "org.gnome.nautilus.preferences"
+    werte = umgebung.schema_werte(schema, "click-policy")
+    if werte is None:
+        return Antwort(
+            Stand.FEHLT,
+            hinweis="Nautilus ist nicht installiert (sudo apt install nautilus).",
+        )
+    if "double" not in werte:
+        return Antwort(
+            Stand.UNGEPRUEFT,
+            hinweis=(
+                "Nautilus kennt den Wert 'double' nicht mehr. "
+                f"Erlaubt sind: {', '.join(werte)}."
+            ),
+        )
+    return Antwort(
+        Stand.UMSETZBAR,
+        (_setze(schema, "click-policy", "'double'", "Dateien öffnen mit Doppelklick"),),
+    )
+
+
+def dateimanager_liste(umgebung: Umgebung) -> Antwort:
+    schema = "org.gnome.nautilus.preferences"
+    if not _schema_bekannt(umgebung, schema):
+        return Antwort(
+            Stand.FEHLT,
+            hinweis="Nautilus ist nicht installiert (sudo apt install nautilus).",
+        )
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(
+                schema,
+                "default-folder-viewer",
+                "'list-view'",
+                "Listenansicht mit Spalten als Vorgabe",
+            ),
+        ),
+    )
+
+
+def schreibtisch_symbole(umgebung: Umgebung) -> Antwort:
+    uuid = "ding@rastersoft.com"
+    schema = "org.gnome.shell.extensions.ding"
+    if not _schema_bekannt(umgebung, schema):
+        return Antwort(Stand.FEHLT, hinweis=_fehlt_hinweis(uuid))
+    return Antwort(
+        Stand.UMSETZBAR,
+        (
+            _setze(schema, "show-trash", "true", "Papierkorb auf dem Schreibtisch"),
+            _setze(schema, "show-home", "true", "Persönlicher Ordner auf dem Schreibtisch"),
+            _setze(schema, "start-corner", "'top-left'", "Symbole beginnen links oben"),
+        ),
+    )
+
+
+def tastenkuerzel(umgebung: Umgebung) -> Antwort:
+    schema = "org.gnome.settings-daemon.plugins.media-keys"
+    schritte: list[Schritt] = []
+    pfade: list[str] = []
+
+    for name, titel, befehl, taste in KUERZEL:
+        if not umgebung.befehl_da(befehl):
+            # Ein Kuerzel auf ein Programm, das nicht da ist, waere eine
+            # Taste, die nichts tut - schlimmer als keine Taste.
+            continue
+        pfad = _KUERZEL_PFAD.format(name=name)
+        pfade.append(pfad)
+        eigen = f"{schema}.custom-keybinding:{pfad}"
+        schritte.append(_setze(eigen, "name", f"'{titel}'", f"Kürzel {taste}: Name"))
+        schritte.append(_setze(eigen, "command", f"'{befehl}'", f"Kürzel {taste}: Befehl"))
+        schritte.append(_setze(eigen, "binding", f"'{taste}'", f"Kürzel {taste}: Taste"))
+
+    if not schritte:
+        return Antwort(
+            Stand.NICHT_MOEGLICH,
+            hinweis=(
+                "Keines der Zielprogramme ist installiert "
+                f"({', '.join(k[2] for k in KUERZEL)})."
+            ),
+        )
+
+    # Die Liste der eigenen Kuerzel muss zuletzt geschrieben werden -
+    # vorher zeigt sie auf Unterpfade, die noch leer sind.
+    liste = "[" + ", ".join(f"'{p}'" for p in pfade) + "]"
+    schritte.append(_setze(schema, "custom-keybindings", liste, "Eigene Kürzel eintragen"))
+    return Antwort(Stand.UMSETZBAR, tuple(schritte))
+
+
+# Die Zuordnung, die test_merkmale.py gegen den Katalog prueft.
+HANDLER = {
+    "taskleiste_unten": taskleiste_unten,
+    "startmenue_mit_programmliste": startmenue_mit_programmliste,
+    "fensterknoepfe_rechts": fensterknoepfe_rechts,
+    "alt_tab_einzelne_fenster": alt_tab_einzelne_fenster,
+    "fenster_an_den_rand": fenster_an_den_rand,
+    "dateimanager_doppelklick": dateimanager_doppelklick,
+    "dateimanager_liste": dateimanager_liste,
+    "schreibtisch_symbole": schreibtisch_symbole,
+    "tastenkuerzel": tastenkuerzel,
+}

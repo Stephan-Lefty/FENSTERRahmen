@@ -1,0 +1,249 @@
+"""Die Kommandozeile.
+
+Vier Befehle, und der Trockenlauf ist die Vorgabe:
+
+    fensterwechsel bericht      Was ist, was waere zu tun (aendert nichts)
+    fensterwechsel erklaeren    Warum jedes Merkmal da ist
+    fensterwechsel anwenden     Jetzt wirklich (braucht --wirklich)
+    fensterwechsel zurueck      Die Sicherung wieder einspielen
+
+"anwenden" ohne --wirklich zeigt nur die Befehle. Das ist bei einem
+Programm, das die Oberflaeche umbaut, ueber die man es bedient, keine
+Hoeflichkeit, sondern die Voraussetzung zum Zustimmen.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+
+from . import __version__
+from .backend import Bericht, Stand
+from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht
+from .merkmale import KATALOG, finde
+from .sicherung import sichere_gnome, sichere_plasma, sicherungsordner
+
+ZEICHEN = {
+    Stand.UMSETZBAR: "→",
+    Stand.SCHON_SO: "✓",
+    Stand.FEHLT: "!",
+    Stand.NICHT_MOEGLICH: "✗",
+    Stand.UNGEPRUEFT: "?",
+}
+
+
+def _desktop_bestimmen(gewuenscht: str | None) -> str:
+    if gewuenscht:
+        if gewuenscht not in BACKENDS:
+            raise SystemExit(
+                f"Unbekannter Desktop {gewuenscht!r}. "
+                f"Möglich: {', '.join(sorted(BACKENDS))}"
+            )
+        return gewuenscht
+
+    erkannt = erkenne_desktop()
+    if erkannt is None:
+        raise SystemExit(
+            "Der Desktop ließ sich nicht erkennen (XDG_CURRENT_DESKTOP ist "
+            "leer oder unbekannt).\n"
+            "Bitte angeben, zum Beispiel:  fensterwechsel bericht --desktop gnome"
+        )
+    return erkannt
+
+
+def _zeige_bericht(bericht: Bericht) -> None:
+    print(f"Desktop: {bericht.desktop}\n")
+    for merkmal in KATALOG:
+        antwort = bericht.antworten[merkmal.schluessel]
+        print(f"  {ZEICHEN[antwort.stand]} {merkmal.titel}")
+        if antwort.stand is Stand.UMSETZBAR:
+            for schritt in antwort.schritte:
+                print(f"      {schritt.beschreibung}")
+        elif antwort.hinweis:
+            print(f"      {antwort.hinweis}")
+    print()
+
+    offen = bericht.zaehlen(Stand.UMSETZBAR)
+    schon = bericht.zaehlen(Stand.SCHON_SO)
+    fehlt = bericht.zaehlen(Stand.FEHLT)
+    print(
+        f"{schon} bereits so, {offen} umzustellen, {fehlt} braucht ein Paket."
+    )
+    if offen:
+        print("\nAusführen mit:  fensterwechsel anwenden --wirklich")
+
+
+def _befehl_bericht(args) -> int:
+    desktop = _desktop_bestimmen(args.desktop)
+    _zeige_bericht(erstelle_bericht(desktop, EchteUmgebung()))
+    return 0
+
+
+def _befehl_erklaeren(args) -> int:
+    print("Was FENSTERWechsel umstellt - und warum:\n")
+    for merkmal in KATALOG:
+        print(f"  {merkmal.titel}")
+        for zeile in _umbrechen(merkmal.begruendung, 72):
+            print(f"      {zeile}")
+        print()
+    return 0
+
+
+def _umbrechen(text: str, breite: int) -> list[str]:
+    worte = text.split()
+    zeilen: list[str] = []
+    aktuell = ""
+    for wort in worte:
+        if len(aktuell) + len(wort) + 1 > breite:
+            zeilen.append(aktuell)
+            aktuell = wort
+        else:
+            aktuell = f"{aktuell} {wort}".strip()
+    if aktuell:
+        zeilen.append(aktuell)
+    return zeilen
+
+
+def _befehl_anwenden(args) -> int:
+    desktop = _desktop_bestimmen(args.desktop)
+    bericht = erstelle_bericht(desktop, EchteUmgebung())
+    schritte = bericht.schritte
+
+    if not schritte:
+        _zeige_bericht(bericht)
+        print("Nichts zu tun.")
+        return 0
+
+    if not args.wirklich:
+        print("TROCKENLAUF - es wird nichts geändert.\n")
+        for schritt in schritte:
+            print(f"  {schritt.beschreibung}")
+            print(f"      {' '.join(schritt.befehl)}")
+        print(f"\n{len(schritte)} Befehle. Ausführen mit --wirklich.")
+        return 0
+
+    ordner = sicherungsordner()
+    print(f"Sichere den jetzigen Zustand nach {ordner} ...")
+    try:
+        if desktop == "gnome":
+            sichere_gnome(ordner)
+        else:
+            sichere_plasma(ordner)
+    except RuntimeError as fehler:
+        print(f"Abbruch: {fehler}", file=sys.stderr)
+        return 1
+
+    fehlgeschlagen = 0
+    for schritt in schritte:
+        print(f"  {schritt.beschreibung}")
+        ergebnis = subprocess.run(schritt.befehl, capture_output=True, text=True)
+        if ergebnis.returncode != 0:
+            fehlgeschlagen += 1
+            print(f"      FEHLER: {ergebnis.stderr.strip()}", file=sys.stderr)
+
+    print(f"\n{len(schritte) - fehlgeschlagen} von {len(schritte)} erledigt.")
+    if fehlgeschlagen:
+        print(f"{fehlgeschlagen} fehlgeschlagen - siehe oben.", file=sys.stderr)
+
+    if desktop == "gnome":
+        print(
+            "\nDie Shell muss neu geladen werden, damit die Erweiterungen "
+            "greifen: abmelden und wieder anmelden."
+        )
+    return 1 if fehlgeschlagen else 0
+
+
+def _befehl_zurueck(args) -> int:
+    ordner = sicherungsordner()
+    if not ordner.is_dir():
+        print(f"Keine Sicherung unter {ordner}.", file=sys.stderr)
+        return 1
+
+    dconf = ordner / "dconf-vorher.ini"
+    if dconf.is_file():
+        print(f"Spiele {dconf} zurück ...")
+        with dconf.open("rb") as quelle:
+            ergebnis = subprocess.run(["dconf", "load", "/"], stdin=quelle)
+        return ergebnis.returncode
+
+    print(
+        "Für Plasma liegt die Sicherung als Dateikopie vor. "
+        f"Zurückspielen von Hand aus: {ordner}"
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    zerleger = argparse.ArgumentParser(
+        prog="fensterwechsel",
+        description="Eine vertraute Oberfläche für Umsteiger - auf GNOME und KDE Plasma.",
+    )
+    zerleger.add_argument("--version", action="version", version=__version__)
+
+    # --desktop haengt an beiden Stellen, damit beide Reihenfolgen
+    # gehen: "--desktop plasma bericht" UND "bericht --desktop plasma".
+    # Nur am Hauptparser waere die zweite - die naheliegendere - ein
+    # Fehler mit unverstaendlicher Meldung.
+    #
+    # ABER: Beide muessen in VERSCHIEDENE Ziele schreiben. Mit
+    # demselben dest ueberschreibt der Unterbefehl den Wert des
+    # Hauptparsers mit None, sobald dort nichts angegeben wurde - und
+    # dann greift die Erkennung des laufenden Systems. Der Benutzer
+    # tippt "--desktop gnome" und bekommt Plasma. Gefunden am
+    # 18.11.2026 durch test_desktop_vor_und_nach_dem_unterbefehl; von
+    # Hand faellt so etwas nur auf, wenn man beide Reihenfolgen
+    # ausprobiert.
+    gemeinsam = argparse.ArgumentParser(add_help=False)
+    gemeinsam.add_argument(
+        "--desktop",
+        dest="desktop_unterbefehl",
+        choices=sorted(BACKENDS),
+        help="Desktop vorgeben statt erkennen lassen",
+    )
+    zerleger.add_argument(
+        "--desktop",
+        dest="desktop_vorn",
+        choices=sorted(BACKENDS),
+        help=argparse.SUPPRESS,
+    )
+    unter = zerleger.add_subparsers(dest="befehl", required=True)
+
+    unter.add_parser(
+        "bericht", parents=[gemeinsam], help="Zeigen, was ist und was zu tun wäre"
+    )
+    unter.add_parser(
+        "erklaeren", parents=[gemeinsam], help="Begründung für jedes Merkmal"
+    )
+
+    anwenden = unter.add_parser(
+        "anwenden",
+        parents=[gemeinsam],
+        help="Umstellen (Trockenlauf ohne --wirklich)",
+    )
+    anwenden.add_argument(
+        "--wirklich",
+        action="store_true",
+        help="Nicht nur zeigen, sondern ausführen",
+    )
+
+    unter.add_parser(
+        "zurueck", parents=[gemeinsam], help="Die letzte Sicherung einspielen"
+    )
+
+    args = zerleger.parse_args(argv)
+
+    # Beide Stellen zusammenfuehren. Der Unterbefehl gewinnt, wenn dort
+    # etwas steht - sonst gilt, was vorn angegeben wurde.
+    args.desktop = getattr(args, "desktop_unterbefehl", None) or args.desktop_vorn
+
+    return {
+        "bericht": _befehl_bericht,
+        "erklaeren": _befehl_erklaeren,
+        "anwenden": _befehl_anwenden,
+        "zurueck": _befehl_zurueck,
+    }[args.befehl](args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

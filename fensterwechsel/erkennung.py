@@ -1,0 +1,153 @@
+"""Welcher Desktop laeuft hier - und was weiss das System ueber sich?
+
+Zwei Dinge in einer Datei, weil sie dasselbe Problem haben: Beide muessen
+in den Tests ersetzbar sein, ohne dass ein Desktop laeuft. Deshalb die
+Attrappe am Ende, die auch von den Tests benutzt wird.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+
+from . import gnome, plasma
+from .backend import Bericht, Umgebung
+from .merkmale import KATALOG
+
+BACKENDS = {
+    "gnome": gnome,
+    "plasma": plasma,
+}
+
+
+def erkenne_desktop(umgebungsvariablen: dict[str, str] | None = None) -> str | None:
+    """Liefert 'gnome', 'plasma' oder None.
+
+    XDG_CURRENT_DESKTOP ist die Variable, die alle Desktops setzen; sie
+    kann mehrere durch Doppelpunkt getrennte Werte enthalten
+    ('ubuntu:GNOME'). Deshalb wird geteilt und nicht verglichen.
+
+    Bewusst KEIN Rueckfall auf "wenn gnome-shell installiert ist, dann
+    GNOME": Auf einem Rechner koennen beide installiert sein, und dann
+    waere die Antwort geraten. Lieber None und eine klare Frage an den
+    Benutzer.
+    """
+    umgebungsvariablen = (
+        umgebungsvariablen if umgebungsvariablen is not None else dict(os.environ)
+    )
+    roh = umgebungsvariablen.get("XDG_CURRENT_DESKTOP", "")
+    teile = [t.strip().lower() for t in roh.split(":") if t.strip()]
+
+    for teil in teile:
+        if teil in ("gnome", "gnome-classic", "unity"):
+            return "gnome"
+        if teil in ("kde", "plasma"):
+            return "plasma"
+
+    # XDG_SESSION_DESKTOP als zweiter Versuch - manche Anmeldedienste
+    # setzen nur diese.
+    zweit = umgebungsvariablen.get("XDG_SESSION_DESKTOP", "").strip().lower()
+    if zweit in ("gnome", "gnome-xorg"):
+        return "gnome"
+    if zweit in ("kde", "plasma", "plasmax11", "plasmawayland"):
+        return "plasma"
+
+    return None
+
+
+class EchteUmgebung:
+    """Fragt das laufende System. Im Test durch Attrappe ersetzt."""
+
+    def befehl_da(self, name: str) -> bool:
+        return shutil.which(name) is not None
+
+    def schema_werte(self, schema: str, schluessel: str) -> tuple[str, ...] | None:
+        """Fragt gsettings nach den erlaubten Werten eines Schluessels.
+
+        Rueckgabe:
+            None          Schema unbekannt (Erweiterung nicht da)
+            ()            Schema da, aber der Schluessel ist kein Enum
+            ('a', 'b')    Enum mit diesen Werten
+
+        Der Umweg ueber --schemadir ist noetig, weil Debians Paket
+        gnome-shell-extension-arc-menu (65-2) sein Schema nach
+        /usr/share/glib-2/schemas/ legt statt nach
+        /usr/share/glib-2.0/schemas/ - ein Tippfehler im Paket, durch
+        den es nie im systemweiten Zwischenspeicher landet. Die
+        Erweiterung funktioniert trotzdem, weil GNOME Shell das
+        mitgelieferte gschemas.compiled im Ordner der Erweiterung
+        liest. Genau dort suchen wir deshalb auch.
+        """
+        if not self.befehl_da("gsettings"):
+            return None
+
+        for schemadir in (None, *self._erweiterungsordner()):
+            befehl = ["gsettings"]
+            if schemadir:
+                befehl += ["--schemadir", schemadir]
+            befehl += ["range", schema, schluessel]
+            try:
+                ergebnis = subprocess.run(
+                    befehl, capture_output=True, text=True, timeout=10
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+
+            if ergebnis.returncode != 0:
+                fehler = ergebnis.stderr.lower()
+                # "No such key" heisst: Schema gefunden, Schluessel
+                # nicht. Das ist eine Antwort, kein Fehlschlag - sonst
+                # suchen wir weiter, obwohl wir schon da sind.
+                if "no such key" in fehler or "kein derartiger schl" in fehler:
+                    return ()
+                continue
+
+            return self._lies_range(ergebnis.stdout)
+
+        return None
+
+    @staticmethod
+    def _lies_range(ausgabe: str) -> tuple[str, ...]:
+        """Zerlegt die Ausgabe von 'gsettings range'.
+
+        Enum sieht so aus:
+            enum
+            'Mint'
+            'Redmond'
+
+        Alles andere ('type s', 'type as', 'range i 0 100') ist kein
+        Enum und liefert ein leeres Tupel.
+        """
+        zeilen = [z.strip() for z in ausgabe.splitlines() if z.strip()]
+        if not zeilen or zeilen[0] != "enum":
+            return ()
+        return tuple(z.strip("'") for z in zeilen[1:])
+
+    @staticmethod
+    def _erweiterungsordner() -> tuple[str, ...]:
+        """Orte, an denen GNOME-Erweiterungen ihre Schemata ablegen."""
+        kandidaten = [
+            os.path.expanduser("~/.local/share/gnome-shell/extensions"),
+            "/usr/share/gnome-shell/extensions",
+        ]
+        gefunden: list[str] = []
+        for wurzel in kandidaten:
+            if not os.path.isdir(wurzel):
+                continue
+            for eintrag in sorted(os.listdir(wurzel)):
+                ordner = os.path.join(wurzel, eintrag, "schemas")
+                if os.path.isdir(ordner):
+                    gefunden.append(ordner)
+        return tuple(gefunden)
+
+
+def erstelle_bericht(desktop: str, umgebung: Umgebung) -> Bericht:
+    """Fragt jedes Merkmal beim Backend ab - in Katalogreihenfolge."""
+    modul = BACKENDS[desktop]
+    bericht = Bericht(desktop=modul.NAME)
+    for merkmal in KATALOG:
+        bericht.antworten[merkmal.schluessel] = modul.HANDLER[merkmal.schluessel](
+            umgebung
+        )
+    return bericht

@@ -1,0 +1,140 @@
+"""Die gemeinsame Sprache der Backends.
+
+Der Kern des Entwurfs steckt in einem Satz: **Ein Backend fuehrt nichts
+aus.** Es bekommt ein Merkmal und gibt zurueck, welche Befehle noetig
+waeren. Ausgefuehrt wird woanders (anwenden.py).
+
+Das hat drei Folgen, und alle drei sind der Grund fuer den Aufwand:
+
+1. Der Trockenlauf ist nicht nachgebaut, sondern dasselbe wie der echte
+   Lauf - nur ohne den letzten Schritt. Ein Trockenlauf, der einen
+   eigenen Codeweg hat, zeigt irgendwann etwas anderes als der Ernstfall.
+2. Die Tests laufen ohne GNOME und ohne Plasma. GitHubs Ubuntu-Laeufer
+   hat keinen Desktop; ein Backend, das selbst gsettings aufruft, waere
+   dort nicht pruefbar - und damit ungeprueft.
+3. Der Benutzer kann vorher lesen, was passieren wird. Bei einem
+   Programm, das die Oberflaeche umbaut, ueber die er es bedient, ist
+   das keine Hoeflichkeit, sondern die Voraussetzung zum Zustimmen.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Protocol
+
+
+class Stand(Enum):
+    """Wie ein Backend auf ein Merkmal antwortet."""
+
+    UMSETZBAR = "umsetzbar"
+    """Es gibt Schritte, und sie koennen laufen."""
+
+    SCHON_SO = "schon so"
+    """Der Desktop macht das von Haus aus. Keine Schritte, kein Mangel.
+
+    Plasma trifft das oft. Das ist keine Luecke im Backend, sondern
+    der Grund, warum Plasma fuer Umsteiger der kuerzere Weg ist.
+    """
+
+    FEHLT = "fehlt"
+    """Etwas muss erst installiert werden. hinweis nennt den Befehl.
+
+    Bewusst getrennt von NICHT_MOEGLICH: Hier kann der Benutzer etwas
+    tun.
+    """
+
+    NICHT_MOEGLICH = "nicht moeglich"
+    """Auf diesem Desktop nicht erreichbar, ohne zu basteln.
+
+    Wird angezeigt, nicht verschwiegen. Eine Liste, die nur die
+    Erfolge nennt, laesst den Benutzer raten, warum etwas fehlt.
+    """
+
+    UNGEPRUEFT = "ungeprueft"
+    """Der Weg ist bekannt, aber nicht belegt - deshalb wird er nicht
+    gegangen.
+
+    Gibt es, weil die Alternative schlechter ist: einen geratenen
+    Konfigurationsschluessel zu schreiben, der stillschweigend nichts
+    tut. hinweis sagt, was zu klaeren ist, und TODO.md fuehrt es.
+    """
+
+
+@dataclass(frozen=True)
+class Schritt:
+    """Ein einzelner Befehl, der ausgefuehrt werden soll.
+
+    befehl ist eine argv-Liste, nie eine Zeichenkette fuer die Shell.
+    Pfade mit Leerzeichen gibt es hier ueberall (das Arbeitsverzeichnis
+    heisst "eigene Daten"), und eine Shell-Zeichenkette ist genau die
+    Stelle, an der das schiefgeht.
+    """
+
+    beschreibung: str
+    befehl: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        if not self.befehl:
+            raise ValueError("Ein Schritt ohne Befehl ist keiner")
+
+
+@dataclass(frozen=True)
+class Antwort:
+    """Was ein Backend zu einem Merkmal sagt."""
+
+    stand: Stand
+    schritte: tuple[Schritt, ...] = ()
+    hinweis: str = ""
+
+    def __post_init__(self) -> None:
+        if self.stand is Stand.UMSETZBAR and not self.schritte:
+            raise ValueError("UMSETZBAR ohne Schritte ist widersprüchlich")
+        if self.stand is not Stand.UMSETZBAR and self.schritte:
+            raise ValueError(f"{self.stand.value} mit Schritten ist widersprüchlich")
+        if self.stand in (Stand.FEHLT, Stand.NICHT_MOEGLICH, Stand.UNGEPRUEFT):
+            if not self.hinweis:
+                raise ValueError(f"{self.stand.value} braucht einen Hinweis")
+
+
+class Umgebung(Protocol):
+    """Was ein Backend ueber das laufende System wissen muss.
+
+    Ein schmales Protokoll, damit die Tests es mit wenigen Zeilen
+    nachstellen koennen. Alles, was hier nicht drinsteht, darf ein
+    Backend nicht wissen wollen.
+    """
+
+    def befehl_da(self, name: str) -> bool:
+        """Liegt das Programm im Pfad?"""
+        ...
+
+    def schema_werte(self, schema: str, schluessel: str) -> tuple[str, ...] | None:
+        """Welche Werte erlaubt dieser gsettings-Schluessel?
+
+        None heisst: Schema nicht gefunden (Erweiterung nicht
+        installiert). Leeres Tupel heisst: gefunden, aber kein Enum.
+
+        Das ist der Grund, warum diese Methode ueberhaupt existiert -
+        siehe gnome.py, startmenue_mit_programmliste.
+        """
+        ...
+
+
+@dataclass
+class Bericht:
+    """Das Ergebnis eines ganzen Durchlaufs, je Merkmal eine Antwort."""
+
+    desktop: str
+    antworten: dict[str, Antwort] = field(default_factory=dict)
+
+    @property
+    def schritte(self) -> tuple[Schritt, ...]:
+        """Alle Schritte in Katalogreihenfolge."""
+        gesammelt: list[Schritt] = []
+        for antwort in self.antworten.values():
+            gesammelt.extend(antwort.schritte)
+        return tuple(gesammelt)
+
+    def zaehlen(self, stand: Stand) -> int:
+        return sum(1 for a in self.antworten.values() if a.stand is stand)

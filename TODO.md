@@ -1,0 +1,82 @@
+[Deutsch](TODO.md) | [Zurück zur README](README.md)
+
+# Offene Punkte
+
+## Belegen, nicht raten
+
+Drei Stellen, an denen ich bewusst nichts gesetzt habe, weil ich den
+Weg nicht belegen konnte. Ein geratener Konfigurationsschlüssel, der
+still nichts tut, ist schlimmer als eine offene Lücke – er sieht aus
+wie Erledigtes.
+
+- **Kickoff: „Alle Anwendungen" statt Favoriten beim Öffnen.**
+  Plasma 6 packt Kickoffs Vorgaben in eine Binärdatei; im Dateisystem
+  liegt keine `main.xml` mit den Schlüsselnamen. Zu klären: Welcher
+  Schlüssel in `plasma-org.kde.plasma.desktop-appletsrc` unter
+  `[Containments][N][Applets][M][Configuration][General]` das steuert.
+  Steht in `plasma.py` als `SCHON_SO` mit Hinweis.
+
+- **Strg+Alt+Entf auf die Systemüberwachung (GNOME).**
+  Der Weg über `custom-keybindings` funktioniert, aber GNOME belegt die
+  Tastenfolge selbst mit dem Abmeldedialog. Welche Belegung gewinnt, war
+  im Trockenlauf nicht eindeutig. Fehlt deshalb in `KUERZEL`.
+
+- **Super+D (Schreibtisch zeigen) unter GNOME.**
+  Es gibt `org.gnome.desktop.wm.keybindings show-desktop`, aber ob es
+  ohne zusätzliche Erweiterung wirkt, ist ungeprüft.
+
+## Am Zielsystem gegenprüfen
+
+Das GNOME-Backend ist blind geschrieben – geprüft wurden die
+gsettings-Schlüssel gegen die Schemata, aber kein einziger Lauf auf
+einem echten GNOME. Sobald die Debian-13-VM steht:
+
+- [ ] `fensterwechsel bericht` auf GNOME 48
+- [ ] `fensterwechsel anwenden --wirklich`, danach ab- und anmelden
+- [ ] Prüfen, ob ArcMenu wirklich auf `Mint` steht (nicht still auf
+      `Default` zurückgefallen)
+- [ ] Prüfen, ob Alt+Tab tatsächlich einzelne Fenster schaltet
+- [ ] `fensterwechsel zurueck` – kommt der Ausgangszustand zurück?
+
+Das Plasma-Backend ist auf Plasma 6.7.5 (Manjaro) im Trockenlauf
+geprüft, aber noch nicht scharf gelaufen.
+
+- [ ] `fensterwechsel anwenden --wirklich` auf der Arch-VM
+- [ ] Zurückholen aus der Dateikopie prüfen (siehe unten)
+
+## Noch nicht gebaut
+
+- **`zurueck` für Plasma.** Die Sicherung wird angelegt (Kopien von
+  `kdeglobals`, `dolphinrc`, `kglobalshortcutsrc`, `kwinrc`), aber das
+  Zurückspielen verweist bisher nur auf den Ordner. Dazu gehört auch
+  der Fall „Datei gab es vorher nicht" – dann muss sie gelöscht
+  werden, nicht wiederhergestellt.
+
+- **Englische Doku.** `README.en.md` und `CHANGELOG.en.md` fehlen noch.
+
+- **Mehrere Bildschirme.** Dash-to-Panel wird nur für den
+  Hauptbildschirm (`"0"`) eingestellt. Ein zweiter Monitor behält die
+  Standardanordnung. Bewusst so, statt für eine Kosmetik die
+  Monitorerkennung nachzubauen – aber es gehört dokumentiert.
+
+## Im Auge behalten
+
+- **ArcMenu benennt seine Layouts um.** v65 (Debian 13) schreibt
+  `Mint`, `Redmond`, `Eleven` groß; der aktuelle master schreibt
+  `mint`, `redmond`, `11` klein. Ein ungültiger Wert wird nicht
+  abgewiesen – das Menü fällt still auf `Default` zurück. Deshalb wird
+  der Name zur Laufzeit aus dem Schema geholt. Wenn Debian eine neue
+  Fassung ausliefert, prüfen, ob die Vorliebenliste `LAYOUT_WUNSCH`
+  noch passt.
+
+- **Debians Schema-Tippfehler.** Das Paket
+  `gnome-shell-extension-arc-menu` (65-2) legt sein Schema nach
+  `/usr/share/glib-2/schemas/` statt `/usr/share/glib-2.0/schemas/`.
+  Dadurch landet es nie im systemweiten Zwischenspeicher. Falls das in
+  einer späteren Fassung behoben wird, kann die Suche über die
+  Erweiterungsordner in `erkennung.py` entfallen.
+
+- **Plasma stellt Vorgaben um.** `SingleClick` steht inzwischen ab Werk
+  auf `false`. Der Test `test_plasma_kann_das_meiste_schon` schlägt
+  fehl, wenn sich daran etwas ändert. Dann gehört das geprüft, nicht
+  die Zahl angepasst.

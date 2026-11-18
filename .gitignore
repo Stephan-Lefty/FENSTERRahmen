@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# Die VM-Rezepte gehören ins Repo, die VMs selbst nicht.
+vm/*.qcow2
+vm/*.iso
+vm/bereitstellung/

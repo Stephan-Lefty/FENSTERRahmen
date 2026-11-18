@@ -1,0 +1,86 @@
+"""Tests fuer die Kommandozeile.
+
+Der wichtigste Test hier ist test_anwenden_ohne_wirklich_aendert_nichts.
+Bei einem Programm, das die Oberflaeche umbaut, ueber die der Benutzer
+es bedient, ist der Trockenlauf keine Bequemlichkeit, sondern die
+Voraussetzung zum Zustimmen.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from fensterwechsel.__main__ import main
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit) as abbruch:
+        main(["--version"])
+    assert abbruch.value.code == 0
+    assert capsys.readouterr().out.strip()
+
+
+def test_bericht_laeuft_ohne_desktop(capsys):
+    """--desktop ersetzt die Erkennung - so laeuft es auch in der CI."""
+    assert main(["bericht", "--desktop", "plasma"]) == 0
+    ausgabe = capsys.readouterr().out
+    assert "KDE Plasma" in ausgabe
+    assert "Taskleiste" in ausgabe
+
+
+def test_desktop_vor_und_nach_dem_unterbefehl(capsys):
+    """Beide Reihenfolgen müssen gehen.
+
+    Nur am Hauptparser wäre "bericht --desktop plasma" - die
+    naheliegendere Schreibweise - ein Fehler mit unverständlicher
+    Meldung.
+    """
+    assert main(["bericht", "--desktop", "gnome"]) == 0
+    erste = capsys.readouterr().out
+    assert main(["--desktop", "gnome", "bericht"]) == 0
+    zweite = capsys.readouterr().out
+    assert erste == zweite
+
+
+def test_unbekannter_desktop_wird_abgewiesen():
+    with pytest.raises(SystemExit):
+        main(["bericht", "--desktop", "windows"])
+
+
+def test_anwenden_ohne_wirklich_aendert_nichts(capsys, monkeypatch):
+    """Der Trockenlauf darf keinen Unterprozess starten.
+
+    Geprüft wird das scharf: subprocess.run wird durch etwas ersetzt,
+    das bei Aufruf den Test zum Scheitern bringt.
+    """
+
+    def niemals(*args, **kwargs):
+        raise AssertionError("Der Trockenlauf hat einen Befehl ausgeführt")
+
+    monkeypatch.setattr("fensterwechsel.__main__.subprocess.run", niemals)
+
+    assert main(["anwenden", "--desktop", "plasma"]) == 0
+    ausgabe = capsys.readouterr().out
+    assert "TROCKENLAUF" in ausgabe
+    assert "--wirklich" in ausgabe
+
+
+def test_trockenlauf_zeigt_die_vollstaendigen_befehle(capsys):
+    """Zustimmen kann nur, wer sieht, wozu."""
+    main(["anwenden", "--desktop", "plasma"])
+    ausgabe = capsys.readouterr().out
+    assert "kwriteconfig6" in ausgabe
+
+
+def test_erklaeren_nennt_jedes_merkmal(capsys):
+    from fensterwechsel.merkmale import KATALOG
+
+    assert main(["erklaeren"]) == 0
+    ausgabe = capsys.readouterr().out
+    for merkmal in KATALOG:
+        assert merkmal.titel in ausgabe
+
+
+def test_ohne_unterbefehl_ist_ein_fehler():
+    with pytest.raises(SystemExit):
+        main([])

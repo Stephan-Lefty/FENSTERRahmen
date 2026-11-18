@@ -1,0 +1,62 @@
+"""Eine Umgebung, die nichts vom echten System weiss.
+
+Damit laufen alle Tests ohne GNOME, ohne Plasma und ohne Desktop -
+auch auf GitHubs Ubuntu-Laeufer, der keinen hat. Genau dafuer geben die
+Backends Befehle zurueck, statt sie auszufuehren.
+"""
+
+from __future__ import annotations
+
+
+class Attrappe:
+    """Stellt ein System nach, ohne eines zu sein.
+
+    befehle:  Namen, die als vorhanden gelten
+    schemata: (schema, schluessel) -> Werte, oder schema -> {} fuer
+              "Schema da, Schluessel unbekannt"
+    """
+
+    def __init__(
+        self,
+        befehle: set[str] | None = None,
+        schemata: dict[str, dict[str, tuple[str, ...]]] | None = None,
+    ) -> None:
+        self.befehle = befehle if befehle is not None else set()
+        self.schemata = schemata if schemata is not None else {}
+
+    def befehl_da(self, name: str) -> bool:
+        return name in self.befehle
+
+    def schema_werte(self, schema: str, schluessel: str) -> tuple[str, ...] | None:
+        if schema not in self.schemata:
+            return None
+        return self.schemata[schema].get(schluessel, ())
+
+
+def gnome_vollstaendig() -> Attrappe:
+    """Ein GNOME, auf dem alle vier Erweiterungen liegen."""
+    return Attrappe(
+        befehle={"gsettings", "nautilus", "gnome-system-monitor", "gnome-extensions"},
+        schemata={
+            "org.gnome.shell.extensions.dash-to-panel": {},
+            "org.gnome.shell.extensions.arcmenu": {
+                "menu-layout": ("Default", "Mint", "Redmond", "Eleven")
+            },
+            "org.gnome.shell.extensions.tiling-assistant": {},
+            "org.gnome.shell.extensions.ding": {},
+            "org.gnome.nautilus.preferences": {"click-policy": ("single", "double")},
+        },
+    )
+
+
+def gnome_nackt() -> Attrappe:
+    """Ein GNOME ohne jede Erweiterung - der haeufigere Ausgangsfall."""
+    return Attrappe(befehle={"gsettings", "nautilus"}, schemata={})
+
+
+def plasma_vollstaendig() -> Attrappe:
+    return Attrappe(befehle={"kwriteconfig6", "kreadconfig6", "qdbus6"})
+
+
+def plasma_ohne_werkzeug() -> Attrappe:
+    return Attrappe(befehle=set())
