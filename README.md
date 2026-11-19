@@ -162,8 +162,8 @@ fensterwechsel erklaeren
 
 | | GNOME | Plasma |
 |---|---|---|
-| Taskleiste am unteren Rand | Dash-to-Panel | ab Werk |
-| Startmenü mit Programmliste | ArcMenu | ab Werk |
+| Taskleiste am unteren Rand | **eigene Erweiterung** | ab Werk |
+| Startmenü mit Programmliste | **eigene Erweiterung** | ab Werk |
 | Fensterknöpfe rechts | Einstellung | ab Werk |
 | Alt+Tab einzelne Fenster | Einstellung | ab Werk |
 | Fenster rasten in Ecken ein | Tiling Assistant | ab Werk |
@@ -179,27 +179,63 @@ niemand nach einem Fehler sucht, den es nicht gibt.
 Unter GNOME kommt dazu: ein Hintergrundbild passend zum Stil, ein
 eigenes Startsymbol und eine fast durchsichtige Leiste.
 
-## Unter GNOME: vier Erweiterungen
+## Die eigene Erweiterung
 
-Sie kommen aus Debians Paketquellen, nicht aus diesem Repository:
+Leiste und Startmenü kommen aus diesem Repository, unter
+`erweiterung/`. Installiert werden sie mit:
 
 ```
-sudo apt install gnome-shell-extension-dash-to-panel \
-                 gnome-shell-extension-arc-menu \
-                 gnome-shell-extension-tiling-assistant \
+erweiterung/installieren.sh
+```
+
+Das Skript kopiert nicht nur – es übersetzt auch das
+Einstellungsschema. Das ist keine Kür: Sobald eine Erweiterung ein
+`settings-schema` nennt, lädt sie **nur noch** mit übersetztem
+Schema. Nicht „ohne Einstellungen", sondern gar nicht. Deshalb prüft
+das Skript hinterher nach, ob die Shell das Schema wirklich findet.
+
+Was die Erweiterung mitbringt:
+
+- Leiste an allen vier Rändern, klassisch oder zentriert
+- angeheftete Programme und offene Fenster, ein Symbol je Programm
+- Startmenü mit Kategorien, Suche und Programmliste
+- Uhr und Systemsymbole, aus GNOMEs oberer Leiste **umgehängt**
+- Arbeitsflächen, abschaltbar, als Zahlen oder als Grundriss
+- Rechtsklick auf die Leiste: alle Einstellungen
+- Rechtsklick auf ein Symbol: GNOMEs eigenes App-Menü
+
+**Umgehängt, nicht nachgebaut** – das ist der Grundsatz dahinter. Eine
+eigene Uhr wäre schnell geschrieben; ein eigener Kalender, eine eigene
+Lautstärkeregelung, ein eigenes Netzwerkmenü und ein eigener
+Abmeldedialog nicht. Alles das hängt an GNOMEs `dateMenu` und
+`quickSettings`, und es funktioniert weiter, wenn man sie an einen
+anderen Ort stellt. Dasselbe beim App-Menü: GNOMEs `AppMenu` kann
+mehr als ein Nachbau, und es ist überall im System gleich.
+
+## Zwei Erweiterungen aus den Paketquellen
+
+Für zwei der neun Merkmale braucht es weiterhin fremde Erweiterungen:
+
+```
+sudo apt install gnome-shell-extension-tiling-assistant \
                  gnome-shell-extension-desktop-icons-ng
 ```
 
-Dazu empfohlen, weil GNOME 48 die Kategorie-Symbole fürs Startmenü
-aus Adwaita entfernt hat:
+Dazu empfohlen, weil GNOME 48 die Kategorie-Symbole aus Adwaita
+entfernt hat:
 
 ```
 sudo apt install adwaita-icon-theme-legacy
 ```
 
-FENSTERWechsel enthält keine Zeile fremden Codes. Es installiert nichts
-und stellt nur ein, was vorhanden ist – was fehlt, steht als Hinweis im
-Bericht, mit dem Befehl zum Nachinstallieren.
+FENSTERWechsel enthält keine Zeile fremden Codes. Es installiert
+nichts und stellt nur ein, was vorhanden ist – was fehlt, steht als
+Hinweis im Bericht, mit dem Befehl zum Nachinstallieren.
+
+**Liegt die eigene Erweiterung vor, gewinnt sie.** dash-to-panel und
+ArcMenu werden dann ausgeschaltet, nicht übergangen: Wer
+FENSTERWechsel schon einmal mit ihnen benutzt hat, hätte sonst zwei
+Leisten übereinander.
 
 ## Wie es aufgebaut ist
 
@@ -232,6 +268,23 @@ erzeugte eine Fehlermeldung – das Programm meldete jedes Mal Vollzug.
   sonst eingestellt ist.
 - dash-to-panel speichert pro Bildschirm unter der Monitorkennung; ein
   Wert unter `"0"` wird beim nächsten Speichern verworfen.
+- **Clutter wertet `x_align` nur aus, wenn `x_expand` gesetzt ist.**
+  Sonst landet der Inhalt mittig – Programme und Uhr lagen deshalb
+  übereinander.
+- **In einem `FixedLayout` bekommt ein Kind die Größe, die es sich
+  wünscht.** Ein leeres `St.Widget` wünscht sich nichts; `width` im
+  Konstruktor blieb wirkungslos, die Rechtecke waren ein Pixel groß.
+- **Handler, die mit `connect` angemeldet werden, laufen nach dem
+  eingebauten.** Das Menü war schon offen, bevor unser `EVENT_STOP`
+  gelesen wurde.
+- **`skip_taskbar` ist ein X11-Hinweis.** Unter Wayland tut er
+  nichts – das Fenster der Schreibtischsymbole stand als Knopf in der
+  Leiste.
+- `should_show()` gehört `Gio.AppInfo`, nicht `Shell.App`. Die Suche
+  warf bei jedem Tastendruck eine Ausnahme und sah aus, als fände sie
+  nichts.
+- Gezeichnete Rechtecke ohne Stylesheet-Eintrag sind unsichtbar. Der
+  Code war richtig, es fehlte eine Farbe.
 
 Deshalb stehen im Quelltext ausführliche Begründungen. Nicht weil der
 Code kompliziert wäre, sondern weil der Grund für diese Zeilen
@@ -256,7 +309,11 @@ Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
 ## Stand
 
 Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
-Plasma 6.7.5 unter Arch. 134 Tests, die ohne Desktop auskommen.
+Plasma 6.7.5 unter Arch. 156 Tests, die ohne Desktop auskommen.
+
+Die eigene Erweiterung ist in der Debian-VM erprobt – Leiste,
+Startmenü, Suche, beide Menüs der rechten Maustaste und der Weg
+zurück zu GNOME.
 
 Offene Punkte stehen in der [TODO.md](TODO.md). Der größte: Das
 Plasma-Backend kennt die Stile und Leistenplätze noch nicht – dort ist
