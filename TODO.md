@@ -84,13 +84,28 @@ FENSTERWechsel nie angeboten hat.
       ausgeblendet und beim Abschalten vollständig wiederhergestellt,
       inklusive Reihenfolge.
 
+- [x] **Angeheftete Programme** (19.11.2026, in der VM erprobt): ein
+      Symbol je Programm statt je Fenster, an fester Stelle, ob es
+      läuft oder nicht. Laufende bekommen Beschriftung und einen
+      Laufstrich; drei Programme wurden per Klick aus der Leiste
+      gestartet. Die Liste kommt aus GNOMEs eigenem `favorite-apps`.
+
+- [x] **Startmenü** (19.11.2026, in der VM erprobt): Knopf mit
+      eigenem Symbol ganz links, Menü in der Ecke statt
+      bildschirmfüllender Übersicht. Links Kategorien aus den
+      .desktop-Dateien, rechts die Programme. FENSTERWechsel steht
+      als erste Gruppe darin.
+
+      Noch offen am Menü:
+      - Suchfeld
+      - Tastenkürzel (Super) zum Öffnen
+      - angeheftete Programme als Raster oben
+
       Noch offen an der Leiste selbst:
-      - angeheftete Programme
       - Rechtsklick-Menü je Fenster (schließen, maximieren)
       - Leistenplatz oben/links/rechts
       - Mehrschirm-Betrieb
 - [ ] Leistenplatz oben/links/rechts, Einstellungen aus gsettings
-- [ ] Startmenü mit Kategorien und Programmliste
 - [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)
 - [ ] Ecken-Snap – GNOME kann die Hälften selbst, nur die Viertel
       fehlen
