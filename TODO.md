@@ -138,6 +138,41 @@ Was per Rechtsklick auf die Leiste einstellbar sein soll:
 4. Farbe der Leiste
 5. Das Bild auf dem Menüknopf
 
+### Als Nächstes: Symbolsätze zur Auswahl
+
+Gewünscht von Stephan am 19.11.2026: „Baue noch die Iconsets als
+Optionen ein, aber nur soweit es lizenztechnisch sauber ist."
+
+**Die Lizenzprüfung ist durch.** In Debian 13 liegen drei brauchbare
+Sätze, alle drei in `main`, also DFSG-frei:
+
+| Paket | Größe | Charakter |
+|---|---|---|
+| `papirus-icon-theme` | 187 MB | farbig, kräftig |
+| `numix-icon-theme` | 49 MB | flach, bunt |
+| `faenza-icon-theme` | 89 MB | eckig, ältere Optik |
+
+Keiner sieht aus wie Windows – aber alle drei sehen **weniger nach
+GNOME** aus, und darum geht es: Vertrautheit kommt daher, dass
+Symbole bunt und unterscheidbar sind, nicht daher, dass sie
+nachgezeichnet wurden.
+
+Sätze, die Windows-Symbole nachzeichnen oder aus Windows entnehmen,
+kommen nicht in Frage. Sie stehen auch in keiner Debian-Quelle.
+
+**Noch zu bauen:**
+
+- Eine Auswahl im Einstellungsfenster mit den *installierten* Sätzen,
+  dazu ein Hinweis auf die verfügbaren samt `apt`-Befehl – genau wie
+  FENSTERWechsel es bei den Erweiterungen hält. Installiert wird
+  nichts.
+- **Der Konflikt mit der Ordnerfarbe muss dabei gelöst werden.**
+  Unser Ordnerfarben-Satz erbt von Adwaita und nimmt dessen
+  Ordner-SVGs als Vorlage. Wer Papirus wählt, bekommt also
+  Adwaita-Ordner in einem Papirus-System – oder verliert seine
+  Ordnerfarbe, je nachdem, was zuletzt gesetzt wurde. Der Satz müsste
+  vom *gewählten* Satz erben und dessen Ordner als Vorlage nehmen.
+
 ### Dazugekommen am 19.11.2026
 
 - **Die rechte Maustaste auf dem Menüknopf frei wählen.** Heute tut
