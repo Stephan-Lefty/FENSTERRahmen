@@ -46,6 +46,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Startknopf} from './startmenue.js';
+import {Leistenmenue} from './leistenmenue.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -617,8 +618,44 @@ export default class FensterleisteExtension extends Extension {
         this._leistePlatzieren();
         this._anstreichen();
         this._startknopfAnlegen();
+        this._leistenmenueAnlegen();
         this._systemUebernehmen();
         this._auffrischen();
+    }
+
+    /*
+     * Das Menue der rechten Maustaste auf der Leiste.
+     *
+     * DIE NEBENTASTE, NICHT "TASTE DREI"
+     *
+     * Clutter.BUTTON_SECONDARY statt der Zahl 3 - und das ist hier
+     * keine Stilfrage. Stephan am 19.11.2026: "Wichtig ist, dass
+     * wenn ich die Maus von rechts auf Linkshänder wechsle, dann
+     * diese Einstellungen auch mitwandern."
+     *
+     * libinput tauscht die Tasten auf Treiberebene, sobald
+     * org.gnome.desktop.peripherals.mouse left-handed gesetzt ist.
+     * Bei uns kommt dann die physisch LINKE Taste als Nebentaste an
+     * - genau so, wie es sein soll. Wer stattdessen die Zahl 3
+     * abfragt, fragt dasselbe; der Name sagt nur, was gemeint ist.
+     *
+     * Ein eigenes Umdrehen anhand von left-handed waere falsch: Es
+     * wuerde den Tausch ein zweites Mal machen und ihn damit
+     * aufheben.
+     */
+    _leistenmenueAnlegen() {
+        this._leistenmenue = new Leistenmenue(
+            this._eigene, () => this.openPreferences());
+
+        this._rechtsklick = this._leiste.connect(
+            'button-press-event', (_aktor, ereignis) => {
+                if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
+                    return Clutter.EVENT_PROPAGATE;
+
+                const [x, y] = ereignis.get_coords();
+                this._leistenmenue.oeffnenBei(x, y);
+                return Clutter.EVENT_STOP;
+            });
     }
 
     /*
@@ -656,6 +693,12 @@ export default class FensterleisteExtension extends Extension {
      * danach keine Uhr mehr - bis zum naechsten Anmelden. */
     _leisteAbbauen() {
         this._systemZurueckgeben();
+
+        if (this._leistenmenue) {
+            this._leistenmenue.destroy();
+            this._leistenmenue = null;
+        }
+        this._rechtsklick = null;
 
         if (this._start) {
             Main.panel.menuManager.removeMenu(this._start.menu);
