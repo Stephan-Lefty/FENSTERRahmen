@@ -124,17 +124,30 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
     /* --------------------------------------------- Menueknopf */
 
+    /*
+     * IM FENSTER STEHT "RECHTE MAUSTASTE", IM SCHEMA "nebentaste".
+     *
+     * Das ist kein Versehen. Der Schluessel heisst nebentaste, weil
+     * genau das zutrifft: Wer auf eine Linkshaender-Maus umstellt,
+     * drueckt sie links. "Rechte Maustaste" waere dort der falsche
+     * Name.
+     *
+     * In der Oberflaeche steht trotzdem "rechte Maustaste", weil
+     * Stephan es so wollte - und zu Recht: Niemand, der von Windows
+     * kommt, sucht eine Nebentaste. Praezise im Code, vertraut im
+     * Fenster.
+     */
     _menueknopf(e, fenster) {
         const gruppe = new Adw.PreferencesGroup({
-            title: 'Menüknopf',
-            description: 'Das Bild und was die Nebentaste darauf tut.',
+            title: 'Menübutton',
+            description: 'Das Icon und was die rechte Maustaste darauf tut.',
         });
 
         /* Das Bild. Ein Dateidialog und kein Texteingabefeld: Einen
          * Pfad abzutippen ist eine Gelegenheit, sich zu vertippen,
          * und das Ergebnis waere ein leerer Knopf ohne Fehlermeldung. */
         const bild = new Adw.ActionRow({
-            title: 'Bild auf dem Knopf',
+            title: 'Icon für Menübutton',
             subtitle: this._bildText(e),
         });
 
@@ -147,7 +160,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
         const zurueck = new Gtk.Button({
             icon_name: 'edit-undo-symbolic',
-            tooltip_text: 'Mitgeliefertes Symbol',
+            tooltip_text: 'Mitgeliefertes Icon',
             valign: Gtk.Align.CENTER,
         });
         zurueck.connect('clicked', () => {
@@ -158,7 +171,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
         gruppe.add(bild);
 
-        const was = this._auswahl(e, 'nebentaste', 'Nebentaste', NEBENTASTE);
+        const was = this._auswahl(e, 'nebentaste', 'Rechte Maustaste', NEBENTASTE);
         gruppe.add(was);
 
         /* Die Programmwahl - eine Liste, kein Eingabefeld. Wer
@@ -182,7 +195,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
     _bildText(e) {
         const pfad = e.get_string('menuesymbol');
-        return pfad || 'Mitgeliefertes Symbol';
+        return pfad || 'Mitgeliefertes Icon';
     }
 
     _bildWaehlen(e, fenster, zeile) {
@@ -192,7 +205,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         filter.add_mime_type('image/jpeg');
 
         const dialog = new Gtk.FileDialog({
-            title: 'Bild für den Menüknopf',
+            title: 'Icon für den Menübutton',
             default_filter: filter,
         });
 
