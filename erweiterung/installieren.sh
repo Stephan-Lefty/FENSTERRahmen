@@ -58,9 +58,38 @@ if ! GSETTINGS_SCHEMA_DIR="$ZIEL/schemas" gsettings list-keys "$SCHEMA" >/dev/nu
 fi
 
 echo "Schema übersetzt und gefunden."
+
+# ---------------------------------------------------------------
+# DIE ERWEITERUNG FUER DEN DATEIMANAGER
+#
+# Sie bringt "Ordnerfarbe" ins Kontextmenue - Rechtsklick auf einen
+# Ordner, acht Farben, Standardfarbe zum Abwaehlen.
+#
+# Sie liegt woanders als die Shell-Erweiterung und wird von einem
+# anderen Programm geladen, deshalb ein eigener Schritt. Sie braucht
+# python3-nautilus; fehlt das, wird sie trotzdem abgelegt und
+# wartet dort - installiert wird nichts, wie ueberall in diesem
+# Programm.
+# ---------------------------------------------------------------
+NAUTILUS_QUELLE="$(cd "$(dirname "$0")/nautilus" 2>/dev/null && pwd || true)"
+if [ -n "$NAUTILUS_QUELLE" ]; then
+    NAUTILUS_ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/nautilus-python/extensions"
+    mkdir -p "$NAUTILUS_ZIEL"
+    cp "$NAUTILUS_QUELLE"/*.py "$NAUTILUS_ZIEL/"
+    echo "Dateimanager-Erweiterung nach $NAUTILUS_ZIEL kopiert."
+
+    if ! python3 -c "import gi; gi.require_version('Nautilus', '4.0')" 2>/dev/null; then
+        echo
+        echo "HINWEIS: python3-nautilus fehlt – ohne das Paket bleibt der"
+        echo "Eintrag »Ordnerfarbe« im Kontextmenü aus:"
+        echo "    sudo apt install python3-nautilus"
+    fi
+fi
+
 echo
 echo "Einschalten mit:"
 echo "    gnome-extensions enable $UUID"
 echo
 echo "Unter Wayland wird eine neue Fassung erst nach dem Ab- und"
 echo "Anmelden geladen - die Shell behält den alten Code im Speicher."
+echo "Der Dateimanager braucht ein  nautilus -q  und einen Neustart."

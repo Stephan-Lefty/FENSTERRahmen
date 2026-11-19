@@ -205,149 +205,29 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         gruppe.add(zeile);
 
         /*
-         * Ein einzelner Ordner, mit eigener Farbe.
+         * EINZELNE ORDNER STEHEN HIER NUR ALS HINWEIS.
          *
-         * Eigener Farbwaehler und nicht der von oben: Der ganze Sinn
-         * ist, dass dieser eine Ordner ANDERS aussieht. Denselben
-         * Waehler fuer beides zu nehmen hiesse, erst die globale
-         * Farbe zu verstellen, um eine einzelne zu setzen.
+         * Es gab hier einen Farbwaehler und einen Ordnerdialog.
+         * Beides ist weg, seit der Rechtsklick im Dateimanager
+         * funktioniert - Stephan am 19.11.2026: "Dann brauchen wir
+         * das ja nicht in unserem Menü für einzelne Ordner."
+         *
+         * Genau. Wer einen bestimmten Ordner meint, hat ihn vor
+         * sich; zwei Fenster weiter einen Ordnerwaehler zu oeffnen,
+         * um ihn wiederzufinden, ist ein Umweg. Eine Funktion
+         * zweimal anzubieten, wenn eine davon am richtigen Ort
+         * sitzt, macht ein Programm nicht hilfreicher.
+         *
+         * Der Hinweis bleibt: Dass es ueberhaupt geht, sieht man dem
+         * Kontextmenue nicht an, bevor man es geoeffnet hat.
          */
-        /* Der Untertitel sagt, WIE es geht - nicht, was es ist.
-         *
-         * Vorher stand dort "Bleibt am Ordner, auch wenn
-         * FENSTERWechsel geht". Das ist wahr und beantwortet eine
-         * Frage, die niemand gestellt hat. Stephan fragte statt
-         * dessen: "Wie wähle ich die Farbe für einzelne Ordner aus?"
-         * (19.11.2026) - das Farbfeld sieht aus wie eine Anzeige und
-         * ist ein Knopf.
-         *
-         * Eine Zeile mit zwei Schritten muss die Reihenfolge
-         * nennen. */
         const einzeln = new Adw.ActionRow({
-            title: 'Einzelner Ordner',
-            subtitle: 'Erst auf das Farbfeld klicken, dann den Ordner wählen',
+            title: 'Einzelne Ordner anders färben',
+            subtitle: 'Rechtsklick auf den Ordner im Dateimanager, '
+                + 'dann »Ordnerfarbe«',
         });
-
-        const tonEinzeln = new Gtk.ColorButton({
-            valign: Gtk.Align.CENTER,
-            tooltip_text: 'Farbe für diesen einen Ordner wählen',
-        });
-        const rgbaEinzeln = new Gdk.RGBA();
-        rgbaEinzeln.parse('#e66100');
-        tonEinzeln.set_rgba(rgbaEinzeln);
-
-        const waehlen = new Gtk.Button({
-            label: 'Ordner wählen …',
-            valign: Gtk.Align.CENTER,
-        });
-        waehlen.connect('clicked', () => {
-            const f = tonEinzeln.get_rgba();
-            const hex = n => Math.round(n * 255).toString(16).padStart(2, '0');
-            this._ordnerWaehlen(
-                einzeln, `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`);
-        });
-
-        einzeln.add_suffix(tonEinzeln);
-        einzeln.add_suffix(waehlen);
         gruppe.add(einzeln);
 
-        return gruppe;
-    }
-
-    /*
-     * Einen Ordner auswaehlen und einfaerben.
-     *
-     * DAS ELTERNFENSTER KOMMT AUS get_root(), NICHT AUS DEM
-     * UEBERGEBENEN OBJEKT.
-     *
-     * Was fillPreferencesWindow bekommt, ist seit GNOME 47 ein
-     * Adw.PreferencesDialog - kein Gtk.Window. Ein Gtk.FileDialog
-     * verlangt aber eines; mit dem Dialog als Elternteil erscheint
-     * der Waehler ohne Bezug und faellt hinter das Fenster zurueck.
-     * get_root() liefert das echte Fenster, in dem die Zeile haengt.
-     */
-    _ordnerWaehlen(zeile, farbe) {
-        const dialog = new Gtk.FileDialog({title: 'Welcher Ordner?'});
-
-        dialog.select_folder(zeile.get_root(), null, (quelle, ergebnis) => {
-            let ordner;
-            try {
-                ordner = quelle.select_folder_finish(ergebnis);
-            } catch {
-                return;  /* Abgebrochen - kein Fehler, nur eine Antwort. */
-            }
-            if (!ordner?.get_path())
-                return;
-
-            this._rufe(null, zeile, [
-                'fensterwechsel', 'ordnerfarbe', farbe,
-                '--ordner', ordner.get_path(),
-            ]);
-        });
-    }
-
-    /*
-     * Einen Befehl aufrufen und das Ergebnis melden.
-     *
-     * Ohne Rueckmeldung waere ein Knopf, der nichts bewirkt, nicht
-     * von einem zu unterscheiden, der gewirkt hat - und genau diese
-     * Art Fehler hat dieses Programm schon zu oft gehabt.
-     */
-    _rufe(fenster, zeile, befehl) {
-        const urzustand = zeile.subtitle;
-        try {
-            const lauf = Gio.Subprocess.new(
-                befehl,
-                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
-
-            lauf.communicate_utf8_async(null, null, (quelle, ergebnis) => {
-                const [, ausgabe, fehler] = quelle.communicate_utf8_finish(ergebnis);
-                const erste = (ausgabe || fehler || '').split('\n')[0];
-                zeile.subtitle = erste || urzustand;
-            });
-        } catch (e) {
-            zeile.subtitle =
-                'FENSTERWechsel wurde nicht gefunden – '
-                + 'bitte im Terminal aufrufen.';
-        }
-    }
-
-    /* ------------------------------------------------- Symbole */
-
-    /*
-     * Die Programmsymbole einfaerben.
-     *
-     * Eine eigene Gruppe, weil hier eine Grenze erklaert werden
-     * muss: Das wirkt in Leiste und Startmenue, sonst nirgends. Wer
-     * das in einer Zeile unter "Aussehen" faende, erwartete zu Recht
-     * mehr.
-     */
-    _symbole(e) {
-        const gruppe = new Adw.PreferencesGroup({
-            title: 'Programmsymbole',
-            description: 'Gilt in Leiste und Startmenü. Dateimanager, '
-                + 'Schreibtischsymbole und andere Fenster zeichnen ihre '
-                + 'Symbole selbst – dorthin reicht es nicht.',
-        });
-
-        gruppe.add(this._auswahl(
-            e, 'symbolstil', 'Darstellung', SYMBOLSTILE,
-            'Einfarbig wird nach Helligkeit eingefärbt.'));
-
-        const ton = this._farbzeile(
-            e, 'symbolfarbe', 'Farbe der Symbole',
-            'Nur bei „Einfarbig“');
-
-        /* Grau, solange nicht eingefaerbt wird. Eine Farbe zu waehlen
-         * fuer etwas, das bunt oder grau bleibt, waere wieder eine
-         * Einstellung ohne Wirkung. */
-        const nachfuehren = () => {
-            ton.sensitive = e.get_string('symbolstil') === 'farbe';
-        };
-        e.connect('changed::symbolstil', nachfuehren);
-        nachfuehren();
-
-        gruppe.add(ton);
         return gruppe;
     }
 
@@ -541,7 +421,11 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
         /* get_root() und nicht das uebergebene Objekt: Das ist seit
          * GNOME 47 ein Adw.PreferencesDialog und kein Gtk.Window -
-         * siehe die ausfuehrliche Begruendung bei _ordnerWaehlen. */
+         * Ein Gtk.FileDialog verlangt ein Gtk.Window; was
+         * fillPreferencesWindow bekommt, ist seit GNOME 47 ein
+         * Adw.PreferencesDialog und damit keines. Mit dem Dialog als
+         * Elternteil erscheint der Waehler ohne Bezug und faellt
+         * hinter das Fenster zurueck. */
         dialog.open(zeile.get_root(), null, (quelle, ergebnis) => {
             try {
                 const datei = quelle.open_finish(ergebnis);
