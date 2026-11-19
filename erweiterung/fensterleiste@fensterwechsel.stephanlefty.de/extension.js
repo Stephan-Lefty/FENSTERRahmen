@@ -44,6 +44,8 @@ import GObject from 'gi://GObject';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {Startknopf} from './startmenue.js';
+
 /* Hoehe der Leiste in Pixeln. Spaeter aus gsettings; fuer den
  * Prototyp fest, damit die Machbarkeit nicht an Nebensachen haengt. */
 const LEISTENHOEHE = 44;
@@ -125,7 +127,19 @@ class Programmknopf extends St.Button {
 
         /* Ein schmaler Strich an der Leistenkante zeigt "laeuft" -
          * so, wie man es kennt. */
-        const stapel = new St.BoxLayout({vertical: true, y_expand: true});
+        /* Kein y_expand: Der Stapel soll genau so hoch sein wie sein
+         * Inhalt und als Ganzes mittig stehen. Mit y_expand verteilt
+         * St den Restplatz selbst, und das Symbol sass 6,5 Pixel
+         * ueber der Uhr (nachgemessen am Bildschirm, 19.11.2026).
+         *
+         * Den Rest besorgt das Polster ueber dem Symbol: Es ist so
+         * hoch wie der Laufstrich samt Abstand darunter. Ohne das
+         * zieht der Strich das Symbol nach oben - er zaehlt zur Hoehe
+         * des Stapels, obwohl er optisch zur Leistenkante gehoert. */
+        const stapel = new St.BoxLayout({
+            vertical: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
         stapel.add_child(kasten);
         stapel.add_child(new St.Widget({
             style_class: offen.length > 0
@@ -215,6 +229,16 @@ class Fensterleiste extends St.Widget {
             y_expand: true,
         });
         this.add_child(this._reihe);
+
+        /* Ganz links der Startknopf - die Stelle, an der ihn jeder
+         * Umsteiger zuerst sucht. Er wird von aussen eingehaengt,
+         * damit die Leiste nichts ueber das Menue wissen muss. */
+        this.startbereich = new St.BoxLayout({
+            style_class: 'fensterleiste-start',
+            x_expand: false,
+            y_align: Clutter.ActorAlign.FILL,
+        });
+        this._reihe.add_child(this.startbereich);
 
         this._kasten = new St.BoxLayout({
             style_class: 'fensterleiste-kasten',
@@ -371,8 +395,34 @@ export default class FensterleisteExtension extends Extension {
         this._groesseSignal = Main.layoutManager.connect(
             'monitors-changed', () => this._leistePlatzieren());
 
+        this._startknopfAnlegen();
         this._systemUebernehmen();
         this._auffrischen();
+    }
+
+    /*
+     * Der Startknopf mit dem eigenen Symbol.
+     *
+     * Er haengt in der Leiste, gehoert aber zu GNOMEs Menuesystem:
+     * PanelMenu.Button muss dem Menuemanager bekannt sein, sonst
+     * schliesst sich das Menue nicht, wenn man danebenklickt, und
+     * zwei geoeffnete Menues wissen nichts voneinander.
+     *
+     * Deshalb die Anmeldung bei Main.panel.menuManager - sie ist der
+     * Grund, warum man einen PanelMenu.Button nicht einfach
+     * irgendwohin haengen kann.
+     */
+    _startknopfAnlegen() {
+        const symbol = `${this.path}/bilder/startknopf.png`;
+        this._start = new Startknopf(symbol);
+
+        /* container ist die Huelle, die PanelMenu.Button sich selbst
+         * gibt. Sie muss mit umziehen - der Knopf allein liesse das
+         * Menue an der falschen Stelle aufgehen. */
+        this._start.container.get_parent()?.remove_child(this._start.container);
+        this._leiste.startbereich.add_child(this._start.container);
+
+        Main.panel.menuManager.addMenu(this._start.menu);
     }
 
     /* GNOMEs Uhr und Systemsymbole in die eigene Leiste holen.
@@ -429,6 +479,12 @@ export default class FensterleisteExtension extends Extension {
 
     disable() {
         this._systemZurueckgeben();
+
+        if (this._start) {
+            Main.panel.menuManager.removeMenu(this._start.menu);
+            this._start.destroy();
+            this._start = null;
+        }
 
         for (const {quelle, kennung} of this._signale ?? [])
             quelle.disconnect(kennung);

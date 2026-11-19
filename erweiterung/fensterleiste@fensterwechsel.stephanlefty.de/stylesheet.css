@@ -37,8 +37,12 @@
     background-color: rgba(255, 255, 255, 0.22);
 }
 
+/* Das Polster oben gleicht den Laufstrich unten aus - erst damit
+ * steht das Symbol auf derselben Hoehe wie die Uhr am anderen Ende
+ * der Leiste. 4px = Strich (2px) + sein Abstand (2px). */
 .fensterleiste-knopf-inhalt {
     spacing: 7px;
+    padding-top: 4px;
 }
 
 .fensterleiste-titel {
@@ -128,4 +132,124 @@
 .fensterleiste-system .clock {
     font-size: 10.5pt;
     padding: 0 4px;
+}
+
+/* ===================================================================
+ * STARTKNOPF UND MENUE
+ * =================================================================== */
+
+/* DER RAND LINKS MUSS DEM RECHTEN GLEICHEN.
+ *
+ * Rechts ergeben sich 15 Pixel aus dem Polster des Systembereichs
+ * (6px) und dem der Knoepfe darin (8px). Links sind es dieselben
+ * 15 - 7 hier, 8 am Knopf.
+ *
+ * Warum nicht einfach padding am Knopf: PanelMenu.Button rechnet
+ * seine Breite ueber -natural-hpadding, ein eigenes Attribut von St.
+ * Ein gewoehnliches "padding: 0 10px" stand zwar in der Datei und
+ * blieb wirkungslos - das Symbol klebte mit 2 Pixeln am Bildrand
+ * (nachgemessen am Bildschirm, 19.11.2026). */
+.fensterleiste-start {
+    padding-left: 7px;
+}
+
+/* Die eigene Klasse allein verliert gegen GNOMEs .panel-button -
+ * deshalb beide zusammen, das ist die genauere Angabe. Mit nur
+ * ".fw-startknopf" blieb der linke Rand bei 7 Pixeln statt 15. */
+.fensterleiste-start .fw-startknopf.panel-button {
+    -natural-hpadding: 8px;
+    -minimum-hpadding: 8px;
+    padding: 0 8px;
+    border-radius: 6px;
+}
+
+.fw-startknopf:hover,
+.fw-startknopf:active,
+.fw-startknopf:focus,
+.fw-startknopf:checked {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.fw-startknopf-symbol {
+    icon-size: 26px;
+}
+
+/* Das Menue selbst.
+ *
+ * Feste Masse, keine Prozentangaben: St rechnet Prozente gegen den
+ * Elternteil, und der ist hier der Bildschirm - eine Spalte mit
+ * "20%" waere auf einem breiten Schirm absurd breit. */
+.fw-menue-rahmen {
+    padding: 0;
+}
+
+.fw-menue-spalten {
+    spacing: 0;
+    height: 420px;
+}
+
+.fw-menue-gruppenspalte {
+    width: 210px;
+    padding: 6px 4px;
+    spacing: 1px;
+    border-right-width: 1px;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.fw-menue-rollbar {
+    width: 290px;
+}
+
+.fw-menue-liste {
+    padding: 6px 4px;
+    spacing: 1px;
+}
+
+.fw-menue-zeile,
+.fw-menue-gruppe {
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+
+.fw-menue-zeile:hover,
+.fw-menue-zeile:focus,
+.fw-menue-gruppe:hover,
+.fw-menue-gruppe:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Die gewaehlte Kategorie bleibt sichtbar, auch wenn die Maus
+ * laengst in der rechten Spalte steht - sonst weiss man nicht mehr,
+ * worin man gerade liest. */
+.fw-menue-gruppe.gewaehlt {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.fw-menue-zeile-inhalt {
+    spacing: 10px;
+}
+
+/* Die Farbe gehoert auf die Beschriftung, nicht auf den Knopf -
+ * dieselbe Falle wie in der Leiste: St.Label erbt "color" nicht
+ * zuverlaessig vom Elternteil. */
+.fw-menue-zeile-text {
+    font-size: 10.5pt;
+}
+
+.fw-menue-gruppe-symbol {
+    icon-size: 20px;
+}
+
+.fw-menue-fuss {
+    padding: 4px 10px;
+}
+
+.fw-menue-fussknopf {
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+.fw-menue-fussknopf:hover,
+.fw-menue-fussknopf:focus {
+    background-color: rgba(255, 255, 255, 0.12);
 }
