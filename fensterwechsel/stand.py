@@ -111,16 +111,23 @@ EINTRAEGE = (
         "das sind Ihre eigenen Einstellungen, nicht die ab Werk",
         "zurueck --warten",
     ),
-    (
-        "bericht",
-        # NICHT "Stand anzeigen": zu nah an "Standard", und damit
-        # verwechselbar mit einem Eintrag, der etwas umstellt. Dieser
-        # hier aendert nichts, und das muss man ihm ansehen.
-        "FW: Was ist aktiv?",
-        "Zeigt nur an, ändert nichts",
-        "bericht --warten",
-    ),
 )
+
+# KEIN Eintrag fuer den Bericht - bewusst (Stephan, 19.11.2026:
+# "Braucht man den Befehl Stand anzeigen überhaupt?").
+#
+# Nein. Die Zielgruppe sind Leute, die von Windows kommen; fuer die
+# ist ein Terminalfenster mit Pfeilen, Haken und Schemanamen keine
+# Hilfe. Und die Information steht ohnehin auf dem Bildschirm: Wer
+# die Taskleiste links sieht, hat den Windows-Stil; wer sie mittig
+# sieht, den von Windows 11; wer keine sieht, das Original.
+#
+# Die Hinweise auf fehlende Pakete gehen nicht verloren - die zeigt
+# "anwenden" ebenfalls an. Und wer wirklich nachsehen will, hat ein
+# Terminal und tippt "fensterwechsel bericht".
+#
+# Drei Eintraege statt vier. In einem Menue fuer Umsteiger zaehlt
+# jede Zeile, die nicht da ist.
 
 
 def _anwendungsordner() -> Path:
@@ -163,6 +170,7 @@ def lege_menueeintraege_an(symbol: str, desktop: str = "GNOME") -> tuple[Path, .
     """
     ordner = _anwendungsordner()
     ordner.mkdir(parents=True, exist_ok=True)
+    _entferne_abgeschaffte()
     angelegt = []
     for kennung, name, beschreibung, befehl in EINTRAEGE:
         pfad = eintrag_pfad(kennung)
@@ -175,11 +183,24 @@ def lege_menueeintraege_an(symbol: str, desktop: str = "GNOME") -> tuple[Path, .
     return tuple(angelegt)
 
 
+#: Eintraege, die es einmal gab und nicht mehr gibt. Sie werden bei
+#: jedem Anlegen mit entfernt - sonst bliebe bei jemandem, der eine
+#: aeltere Fassung benutzt hat, eine Leiche im Menue stehen.
+ABGESCHAFFT = ("bericht",)
+
+
 def entferne_menueeintraege() -> int:
     entfernt = 0
-    for kennung, *_ in EINTRAEGE:
+    for kennung in (*(e[0] for e in EINTRAEGE), *ABGESCHAFFT):
         pfad = eintrag_pfad(kennung)
         if pfad.is_file():
             pfad.unlink()
             entfernt += 1
     return entfernt
+
+
+def _entferne_abgeschaffte() -> None:
+    for kennung in ABGESCHAFFT:
+        pfad = eintrag_pfad(kennung)
+        if pfad.is_file():
+            pfad.unlink()

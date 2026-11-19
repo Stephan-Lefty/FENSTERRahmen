@@ -224,3 +224,38 @@ def test_kein_eintrag_heisst_wie_standard():
     for _, name, *_ in EINTRAEGE:
         assert "Standard" not in name
         assert "Stand anzeigen" not in name
+
+
+def test_abgeschaffte_eintraege_verschwinden(tmp_path, monkeypatch):
+    """Eine Leiche im Menü ist schlimmer als ein Eintrag zu wenig.
+
+    Wer eine ältere Fassung benutzt hat, hat noch den Eintrag "Stand
+    anzeigen" im Menü. Beim nächsten Anlegen muss er weg - sonst
+    klickt jemand darauf und bekommt einen Befehl, den es nicht mehr
+    gibt.
+    """
+    from fensterwechsel.stand import (
+        ABGESCHAFFT,
+        eintrag_pfad,
+        lege_menueeintraege_an,
+    )
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    (tmp_path / "applications").mkdir(parents=True)
+
+    # Eine Leiche aus einer älteren Fassung vortäuschen.
+    alt = eintrag_pfad(ABGESCHAFFT[0])
+    alt.write_text("[Desktop Entry]\nName=FW: Stand anzeigen\n")
+    assert alt.is_file()
+
+    lege_menueeintraege_an("/irgendwo.png", "GNOME")
+    assert not alt.exists(), "Der abgeschaffte Eintrag steht noch da"
+
+
+def test_drei_eintraege_reichen():
+    """Zwei Stile und der Weg zurück - mehr braucht das Menü nicht."""
+    from fensterwechsel.stand import EINTRAEGE
+
+    assert len(EINTRAEGE) == 3
+    kennungen = {e[0] for e in EINTRAEGE}
+    assert kennungen == {"stil-links", "stil-mittig", "original"}
