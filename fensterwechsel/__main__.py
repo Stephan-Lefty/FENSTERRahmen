@@ -778,6 +778,55 @@ def _ordnerfarbe_einzeln(ordner, farbe, faerben, befehl_bauen) -> int:
     return 0
 
 
+def _befehl_verknuepfen(args) -> int:
+    """Einen Ordner auf dem Schreibtisch verknüpfen oder die
+    Verknüpfung entfernen.
+
+    Ein eigener Befehl und keine Zeile in der Erweiterung für den
+    Dateimanager: Die wird nur beim Start von Nautilus geladen, also
+    läuft dort nach jeder Änderung erst einmal der alte Code. Was
+    hier steht, gilt sofort und auf jedem Weg.
+    """
+    import os
+
+    from .ordnerfarben import schreibtisch, verknuepfe_mit_schreibtisch
+
+    ordner = Path(args.ordner).expanduser()
+
+    if args.entfernen:
+        ort = schreibtisch()
+        if ort is None:
+            print("Kein Schreibtischordner gefunden.", file=sys.stderr)
+            return 1
+
+        ziel = ort / ordner.name
+        # NUR Verknüpfungen, und nur die auf genau diesen Ordner.
+        # Ohne diese Prüfung ließe sich mit einem Tippfehler ein
+        # echter Ordner auf dem Schreibtisch löschen.
+        if not ziel.is_symlink() or ziel.resolve() != ordner.resolve():
+            print(f"Keine Verknüpfung auf {ordner.name} gefunden.",
+                  file=sys.stderr)
+            return 1
+
+        os.unlink(ziel)
+        print(f"{ordner.name} ist nicht mehr auf dem Schreibtisch.")
+        return 0
+
+    ziel, mitfarbe = verknuepfe_mit_schreibtisch(ordner)
+    if ziel is None:
+        print(
+            f"Nicht verknüpft: {ordner} ist kein Ordner, oder auf dem "
+            "Schreibtisch liegt schon etwas dieses Namens.",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(f"{ordner.name} liegt jetzt auf dem Schreibtisch.")
+    if mitfarbe:
+        print("  Die Farbe ist mitgekommen.")
+    return 0
+
+
 def _ordnerfarbe_zuruecksetzen(entferne_satz) -> int:
     """Zurück zum Symbolsatz des Systems.
 
@@ -907,6 +956,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Zurück zu den Symbolen des Systems",
     )
 
+    verknuepfen = unter.add_parser(
+        "verknuepfen",
+        parents=[gemeinsam],
+        help="Einen Ordner auf dem Schreibtisch verknüpfen – mit seiner Farbe",
+    )
+    verknuepfen.add_argument("ordner", help="Welcher Ordner")
+    verknuepfen.add_argument(
+        "--entfernen",
+        action="store_true",
+        help="Die Verknüpfung wieder löschen",
+    )
+
     args = zerleger.parse_args(argv)
 
     # Beide Stellen zusammenfuehren. Der Unterbefehl gewinnt, wenn dort
@@ -920,6 +981,7 @@ def main(argv: list[str] | None = None) -> int:
         "zurueck": _befehl_zurueck,
         "menue": _befehl_menue,
         "ordnerfarbe": _befehl_ordnerfarbe,
+        "verknuepfen": _befehl_verknuepfen,
     }[args.befehl](args)
 
     if getattr(args, "warten", False):

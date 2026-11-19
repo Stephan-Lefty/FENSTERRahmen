@@ -319,6 +319,85 @@ def verknuepfungen_zu(ordner: Path) -> list[Path]:
     return gefunden
 
 
+def symbol_von(ordner: Path, ausfuehren=None) -> str | None:
+    """Welches eigene Symbol dieser Ordner traegt, falls eines.
+
+    Ueber gio und nicht ueber Gio.File: Die Metadaten liegen beim
+    Dateimanager-Dienst und nicht im Dateisystem - und das Werkzeug
+    ist der Weg, der auch in der Kommandozeile funktioniert.
+    """
+    import subprocess
+
+    lauf = ausfuehren or subprocess.run
+    try:
+        ergebnis = lauf(
+            ["gio", "info", "-a", "metadata::custom-icon", str(ordner)],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, Exception):
+        return None
+
+    for zeile in (ergebnis.stdout or "").splitlines():
+        if "metadata::custom-icon:" in zeile:
+            wert = zeile.split(":", 1)[1].strip()
+            # "metadata::custom-icon: file:///..." - der Doppelpunkt
+            # in "file://" darf nicht mitgeteilt werden, deshalb
+            # wird am ersten getrennt und der Rest gesucht.
+            stelle = wert.find("file://")
+            return wert[stelle:] if stelle >= 0 else None
+    return None
+
+
+def verknuepfe_mit_schreibtisch(ordner: Path) -> tuple[Path | None, bool]:
+    """Eine Verknuepfung anlegen. Liefert (Pfad, Farbe mitgenommen).
+
+    Gemeldet von Stephan am 19.11.2026: "Auf rot geändert, dann
+    geschlossen, neu geöffnet, dann ist der Ordner rot. Dann
+    Verknüpfung auf Schreibtisch - die ist aber wieder blau."
+
+    Eine Verknuepfung ist eine eigene Datei mit eigenen
+    Eigenschaften und erbt nichts von ihrem Ziel. Sie bekommt die
+    Farbe also nur, wenn jemand sie ihr gibt - und das passiert
+    hier, nicht in der Erweiterung fuer den Dateimanager. Die wird
+    nur beim Start von Nautilus geladen und hat deshalb schon
+    einmal den alten Code ausgefuehrt.
+
+    EIN SYMBOLISCHER LINK UND KEINE KOPIE. Eine Kopie waere ein
+    zweiter Ordner, der sofort auseinanderlaeuft - und wer ihn auf
+    dem Schreibtisch loescht, haette seine Dateien geloescht.
+    """
+    import os
+    import subprocess
+
+    ort = schreibtisch()
+    if ort is None or not ordner.is_dir():
+        return None, False
+
+    ziel = ort / ordner.name
+    if ziel.exists() or ziel.is_symlink():
+        # Da liegt schon etwas. Lieber nichts tun als fremde Daten
+        # ueberschreiben.
+        return None, False
+
+    try:
+        os.symlink(ordner.resolve(), ziel)
+    except OSError:
+        return None, False
+
+    symbol = symbol_von(ordner)
+    if not symbol:
+        return ziel, False
+
+    try:
+        subprocess.run(
+            ["gio", "set", str(ziel), "metadata::custom-icon", symbol],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ziel, False
+    return ziel, True
+
+
 def einzelsymbol_befehl(ordner: Path, symbol: Path) -> list[str]:
     """Der Befehl, der einem Ordner sein Symbol gibt.
 
