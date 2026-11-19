@@ -183,17 +183,42 @@
     padding: 0;
 }
 
+.fw-menue-suchzeile {
+    padding: 8px 10px 4px 10px;
+}
+
+/* Keine eigene Farbe: StEntry bringt in GNOMEs Thema Hintergrund,
+ * Hover und einen Fokusrahmen in der Akzentfarbe des Benutzers mit.
+ * Nur die Breite ist unsere Sache. */
+.fw-menue-suche {
+    width: 480px;
+    padding: 7px 10px;
+    border-radius: 9px;
+}
+
+.fw-menue-suche-symbol {
+    icon-size: 16px;
+    padding-right: 7px;
+}
+
+.fw-menue-leer {
+    padding: 14px 10px;
+    font-size: 10.5pt;
+}
+
 .fw-menue-spalten {
     spacing: 0;
     height: 420px;
 }
 
+/* Die Trennlinie in GNOMEs eigenem Wert - derselbe, mit dem die
+ * Shell ihre Menuetrenner zeichnet. */
 .fw-menue-gruppenspalte {
     width: 210px;
     padding: 6px 4px;
     spacing: 1px;
     border-right-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.1);
 }
 
 .fw-menue-rollbar {
@@ -205,24 +230,29 @@
     spacing: 1px;
 }
 
+/* Hover, Fokus und Rundung kommen aus .popup-menu-item, also aus
+ * GNOMEs Thema. Hier steht nur, was dort nicht geregelt ist: wie eng
+ * die Zeilen stehen. */
 .fw-menue-zeile,
 .fw-menue-gruppe {
     padding: 6px 8px;
-    border-radius: 6px;
-}
-
-.fw-menue-zeile:hover,
-.fw-menue-zeile:focus,
-.fw-menue-gruppe:hover,
-.fw-menue-gruppe:focus {
-    background-color: rgba(255, 255, 255, 0.12);
 }
 
 /* Die gewaehlte Kategorie bleibt sichtbar, auch wenn die Maus
  * laengst in der rechten Spalte steht - sonst weiss man nicht mehr,
- * worin man gerade liest. */
+ * worin man gerade liest.
+ *
+ * In der Akzentfarbe des Systems: Sie ist das, was GNOME fuer
+ * "ausgewaehlt" verwendet, und der Benutzer stellt sie selbst ein.
+ * Eine feste Farbe waere bei jeder anderen Einstellung ein
+ * Fremdkoerper. */
 .fw-menue-gruppe.gewaehlt {
-    background-color: rgba(255, 255, 255, 0.18);
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+}
+
+.fw-menue-gruppe.gewaehlt .fw-menue-zeile-text {
+    color: -st-accent-fg-color;
 }
 
 .fw-menue-zeile-inhalt {
@@ -246,10 +276,4 @@
 
 .fw-menue-fussknopf {
     padding: 6px 10px;
-    border-radius: 6px;
-}
-
-.fw-menue-fussknopf:hover,
-.fw-menue-fussknopf:focus {
-    background-color: rgba(255, 255, 255, 0.12);
 }

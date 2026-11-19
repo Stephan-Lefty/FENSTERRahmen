@@ -79,7 +79,12 @@ const Programmzeile = GObject.registerClass(
 class Programmzeile extends St.Button {
     _init(programm, beiKlick) {
         super._init({
-            style_class: 'fw-menue-zeile',
+            /* popup-menu-item ist GNOMEs eigene Klasse. Damit kommen
+             * Rundung, Hover, Fokus und Abstaende aus dem Thema des
+             * Systems - und zwar auch dann, wenn es sich aendert:
+             * heller Modus, hoher Kontrast, eine neue GNOME-Fassung.
+             * Eigene Farben waeren an genau diesen Tagen falsch. */
+            style_class: 'popup-menu-item fw-menue-zeile',
             can_focus: true,
             x_expand: true,
             x_align: Clutter.ActorAlign.FILL,
@@ -102,10 +107,16 @@ class Programmzeile extends St.Button {
         }));
         this.set_child(reihe);
 
-        this.connect('clicked', () => {
-            programm.activate();
-            beiKlick();
-        });
+        this._programm = programm;
+        this._beiKlick = beiKlick;
+        this.connect('clicked', () => this.starten());
+    }
+
+    /* Auch von aussen aufrufbar: Die Eingabetaste im Suchfeld startet
+     * damit den ersten Treffer, ohne ihn anklicken zu muessen. */
+    starten() {
+        this._programm.activate();
+        this._beiKlick();
     }
 });
 
@@ -114,7 +125,7 @@ const Gruppenzeile = GObject.registerClass(
 class Gruppenzeile extends St.Button {
     _init(titel, symbolname, beiAuswahl) {
         super._init({
-            style_class: 'fw-menue-gruppe',
+            style_class: 'popup-menu-item fw-menue-gruppe',
             can_focus: true,
             x_expand: true,
             x_align: Clutter.ActorAlign.FILL,
@@ -188,12 +199,50 @@ class Startknopf extends PanelMenu.Button {
          * nachtraeglich installiertes Programm soll da sein, ohne dass
          * man sich abmeldet. */
         this.menu.connect('open-state-changed', (_menu, offen) => {
-            if (offen)
-                this._fuellen();
+            if (!offen) {
+                this._suchfeld?.set_text('');
+                return;
+            }
+
+            this._fuellen();
+
+            /*
+             * Der Tastaturfokus muss WARTEN.
+             *
+             * PopupMenu setzt den Fokus beim Oeffnen selbst - auf den
+             * ersten bedienbaren Eintrag. Wer ihn vorher aufs
+             * Suchfeld legt, verliert ihn eine Umdrehung spaeter
+             * wieder, ohne dass irgendwo etwas schiefgeht: Man tippt
+             * und nichts erscheint.
+             *
+             * Deshalb erst, wenn die Shell mit dem Oeffnen fertig
+             * ist. Der Zeitgeber wird gemerkt und beim naechsten
+             * Oeffnen ersetzt - ein haengender Zeitgeber auf einem
+             * zerstoerten Menue ist eine Ausnahme beim Abschalten.
+             */
+            if (this._fokusZeitgeber)
+                GLib.source_remove(this._fokusZeitgeber);
+
+            this._fokusZeitgeber = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                this._fokusZeitgeber = 0;
+                if (this.menu.isOpen)
+                    this._suchfeld?.grab_key_focus();
+                return GLib.SOURCE_REMOVE;
+            });
         });
     }
 
+    destroy() {
+        if (this._fokusZeitgeber) {
+            GLib.source_remove(this._fokusZeitgeber);
+            this._fokusZeitgeber = 0;
+        }
+        super.destroy();
+    }
+
     _bauen() {
+        this._suchfeldBauen();
+
         const rahmen = new PopupMenu.PopupBaseMenuItem({
             reactive: false,
             can_focus: false,
@@ -262,9 +311,94 @@ class Startknopf extends PanelMenu.Button {
         this.menu.addMenuItem(fusszeile);
     }
 
+    /*
+     * DAS SUCHFELD
+     *
+     * Es steht ganz oben und hat beim Oeffnen den Tastaturfokus:
+     * Startknopf druecken, lostippen, Eingabe - ohne die Maus noch
+     * einmal anzufassen. Das ist der Weg, den geuebte Umsteiger
+     * gewohnt sind, und fuer alle anderen stoert ein leeres Feld
+     * nicht.
+     */
+    _suchfeldBauen() {
+        const zeile = new PopupMenu.PopupBaseMenuItem({
+            reactive: false,
+            can_focus: false,
+            style_class: 'fw-menue-suchzeile',
+        });
+
+        this._suchfeld = new St.Entry({
+            style_class: 'fw-menue-suche',
+            hint_text: 'Programme durchsuchen',
+            track_hover: true,
+            can_focus: true,
+            x_expand: true,
+        });
+        this._suchfeld.set_primary_icon(new St.Icon({
+            style_class: 'fw-menue-suche-symbol',
+            icon_name: 'edit-find-symbolic',
+        }));
+
+        this._suchfeld.clutter_text.connect('text-changed', () => {
+            this._anzeigen();
+        });
+
+        /* Eingabetaste startet den ersten Treffer. Ohne das muesste
+         * man nach dem Tippen doch wieder zur Maus greifen - und
+         * genau das soll das Suchfeld ersparen. */
+        this._suchfeld.clutter_text.connect('activate', () => {
+            const erstes = this._liste.get_first_child();
+            if (erstes?.starten)
+                erstes.starten();
+        });
+
+        /* Pfeil nach unten springt aus dem Feld in die Liste.
+         * Darunter uebernimmt St die Navigation von selbst. */
+        this._suchfeld.clutter_text.connect('key-press-event', (_feld, ereignis) => {
+            if (ereignis.get_key_symbol() === Clutter.KEY_Down) {
+                this._liste.get_first_child()?.grab_key_focus();
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+
+        zeile.add_child(this._suchfeld);
+        this.menu.addMenuItem(zeile);
+    }
+
+    /*
+     * Suchen mit GNOMEs eigener Suche.
+     *
+     * Gio.DesktopAppInfo.search() ist dieselbe Funktion, die auch die
+     * Uebersicht benutzt. Sie kennt die Schluesselwoerter aus den
+     * .desktop-Dateien, deren Uebersetzungen und die generischen
+     * Namen - "Browser" findet damit Firefox, "Rechner" den
+     * Taschenrechner.
+     *
+     * Selbst ueber die Programmnamen zu filtern waere drei Zeilen
+     * kuerzer und deutlich schlechter: Wer "Tabelle" eingibt, faende
+     * dann nichts.
+     *
+     * Die Rueckgabe ist nach Treffsicherheit gruppiert - die beste
+     * Gruppe zuerst. Deshalb wird nur flachgeklopft, nicht sortiert.
+     */
+    _suchen(text) {
+        const verwaltung = Shell.AppSystem.get_default();
+        const treffer = [];
+
+        for (const gruppe of Gio.DesktopAppInfo.search(text)) {
+            for (const kennung of gruppe) {
+                const app = verwaltung.lookup_app(kennung);
+                if (app?.should_show())
+                    treffer.push(app);
+            }
+        }
+        return treffer;
+    }
+
     _fussknopf(symbolname, hinweis, beiKlick) {
         const knopf = new St.Button({
-            style_class: 'fw-menue-fussknopf',
+            style_class: 'popup-menu-item fw-menue-fussknopf',
             can_focus: true,
             child: new St.Icon({icon_name: symbolname, icon_size: 18}),
         });
@@ -390,13 +524,69 @@ class Startknopf extends PanelMenu.Button {
             this._zeilen.push(zeile);
         }
 
-        if (sichtbar.length) {
-            this._gruppeZeigen(
-                sichtbar[0].schluessel, nachGruppe, this._zeilen[0]);
+        /* Merken, womit die rechte Spalte gefuellt wird, wenn das
+         * Suchfeld wieder leer ist. */
+        this._nachGruppe = nachGruppe;
+        this._erste = sichtbar.length
+            ? {schluessel: sichtbar[0].schluessel, zeile: this._zeilen[0]}
+            : null;
+
+        this._anzeigen();
+    }
+
+    /*
+     * Die Weiche: Suchtreffer oder Kategorie.
+     *
+     * Eine Stelle, an der entschieden wird, was rechts steht. Zwei
+     * getrennte Wege - einer fuer die Suche, einer fuer die
+     * Kategorien - waeren zwei Gelegenheiten, die Liste in einem
+     * Zustand zu hinterlassen, der zur Markierung links nicht passt.
+     */
+    _anzeigen() {
+        const text = this._suchfeld?.get_text()?.trim() ?? '';
+
+        if (!text) {
+            if (this._erste) {
+                this._gruppeZeigen(
+                    this._erste.schluessel, this._nachGruppe, this._erste.zeile);
+            }
+            return;
+        }
+
+        /* Waehrend gesucht wird, ist keine Kategorie gewaehlt: Die
+         * Treffer kommen aus allen. Eine stehengebliebene Markierung
+         * waere eine falsche Auskunft darueber, was man gerade sieht. */
+        for (const z of this._zeilen ?? [])
+            z.auswaehlen(false);
+
+        const treffer = this._suchen(text);
+        this._liste.destroy_all_children();
+
+        if (!treffer.length) {
+            this._liste.add_child(new St.Label({
+                text: 'Nichts gefunden',
+                style_class: 'fw-menue-leer',
+            }));
+            return;
+        }
+
+        for (const programm of treffer.slice(0, 20)) {
+            this._liste.add_child(
+                new Programmzeile(programm, () => this.menu.close()));
         }
     }
 
     _gruppeZeigen(schluessel, nachGruppe, zeile) {
+        /* Wer eine Kategorie waehlt, waehlt sie statt der Suche.
+         * Bliebe der Suchtext stehen, zeigte das Feld eine Suche an,
+         * deren Ergebnis gerade ueberschrieben wurde.
+         *
+         * Das Leeren loest text-changed aus und damit _anzeigen() -
+         * deshalb erst leeren, dann fuellen, sonst raeumt der
+         * Rueckruf die eben gebaute Liste wieder ab. */
+        if (this._suchfeld?.get_text())
+            this._suchfeld.set_text('');
+
         for (const z of this._zeilen ?? [])
             z.auswaehlen(z === zeile);
 
