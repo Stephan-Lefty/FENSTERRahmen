@@ -47,8 +47,16 @@ const PLAETZE = [
     ['rechts', 'Rechts'],
 ];
 
+/* "Original" statt "Bunt" - Stephans Wortwahl (19.11.2026). Es
+ * trifft es besser: Gemeint ist nicht, dass die Symbole bunt sind,
+ * sondern dass sie unveraendert bleiben. Manche sind ohnehin
+ * einfarbig.
+ *
+ * Der Schluesselwert bleibt 'bunt': Ihn umzubenennen wuerde bei
+ * jedem, der schon umgestellt hat, auf die Vorgabe zuruecksetzen -
+ * fuer ein Wort in der Oberflaeche ein schlechter Tausch. */
 const SYMBOLSTILE = [
-    ['bunt', 'Bunt'],
+    ['bunt', 'Original'],
     ['grau', 'Graustufen'],
     ['farbe', 'Einfarbig'],
 ];

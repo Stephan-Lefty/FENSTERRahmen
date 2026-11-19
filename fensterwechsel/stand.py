@@ -127,6 +127,20 @@ EINTRAEGE = (
         None,
     ),
     (
+        "bildschirmfoto",
+        # OHNE "FW:" - das hier ist kein FENSTERWechsel-Befehl,
+        # sondern ein Programm, das es sonst nirgends gibt.
+        "Bildschirmfoto",
+        "Bereich, Fenster oder ganzen Bildschirm aufnehmen – auch als "
+        "Video",
+        # Leer: Der Aufruf steht in EXTERNE_BEFEHLE.
+        "",
+        # Ein Symbolname, keine Datei - es gibt eines im System.
+        # Geprueft in der Debian-VM: liegt in Adwaita unter
+        # symbolic/legacy/ und in AdwaitaLegacy als PNG.
+        "applets-screenshooter",
+    ),
+    (
         "original",
         # {desktop} wird beim Anlegen ersetzt - der Eintrag heisst
         # also "FW: GNOME zurück" oder "FW: Plasma zurück", je
@@ -177,7 +191,54 @@ def eintrag_pfad(kennung: str) -> Path:
 
 #: Eintraege, die NICHT fensterwechsel aufrufen, sondern etwas
 #: anderes. Der Schluessel ist die Kennung, der Wert die Exec-Zeile.
-EXTERNE_BEFEHLE: dict[str, str] = {}
+#:
+#: BILDSCHIRMFOTO
+#:
+#: Gefragt von Stephan am 19.11.2026: "Wo ist Bildschirmfoto als App
+#: versteckt? Da komme ich nur ran, wenn ich ein Programmfenster
+#: offen habe."
+#:
+#: Gar nicht - es gibt sie nicht. Seit GNOME 42 steckt das
+#: Bildschirmfoto in der Shell selbst, hat keine .desktop-Datei und
+#: taucht deshalb in keiner Programmliste auf. Erreichbar ist es
+#: ueber die Druck-Taste und ueber die Schnelleinstellungen.
+#:
+#: Fuer Umsteiger ist das eine Luecke: Sie kennen es als Programm,
+#: nicht als Taste. Dieser Eintrag schliesst sie, ohne das alte
+#: gnome-screenshot nachzuinstallieren - das koennte weniger und ist
+#: seit GNOME 42 abgeloest.
+#:
+#: UEBER DAS PORTAL, NICHT UEBER DIE SHELL.
+#:
+#: Die Shell hat eine Methode InteractiveScreenshot, die genau das
+#: Richtige tut - und sie weist fremde Aufrufer ab:
+#:
+#:     GDBus.Error:org.freedesktop.DBus.Error.AccessDenied:
+#:     InteractiveScreenshot is not allowed
+#:
+#: Das ist keine Schikane, sondern der Grund, warum es Portale gibt:
+#: Ein beliebiges Programm soll den Bildschirm nicht ungefragt
+#: abfotografieren koennen. Der vorgesehene Weg fuehrt ueber
+#: org.freedesktop.portal.Screenshot, und das Portal oeffnet
+#: dieselbe Oberflaeche der Shell.
+#:
+#: interactive=true ist der Unterschied zwischen "frag den Benutzer,
+#: was er aufnehmen will" und "knips sofort den ganzen Bildschirm".
+#: Wer auf ein Programmsymbol klickt, erwartet das Erste.
+#:
+#: Beide Wege wurden am 19.11.2026 in der Debian-VM ausprobiert -
+#: der erste scheiterte, der zweite oeffnete das Aufnahmefenster mit
+#: Auswahl, Bildschirm, Fenster und Videoaufnahme.
+BILDSCHIRMFOTO_AUFRUF = (
+    "gdbus call --session --dest org.freedesktop.portal.Desktop "
+    "--object-path /org/freedesktop/portal/desktop "
+    "--method org.freedesktop.portal.Screenshot.Screenshot "
+    "'' \"{'interactive': <true>}\""
+)
+
+EXTERNE_BEFEHLE: dict[str, str] = {
+    "bildschirmfoto": BILDSCHIRMFOTO_AUFRUF,
+}
 
 
 def eintrag_text(
@@ -191,6 +252,18 @@ def eintrag_text(
     Benutzer saesse vor einem Desktop, der sich scheinbar nicht
     geaendert hat - genau der Fehler, den dieses Programm an anderer
     Stelle schon zweimal gemacht hat.
+
+    KLEINGESCHRIEBEN, UND ZWAR AUSDRUECKLICH.
+
+    Python schreibt einen Wahrheitswert als "True" und "False".
+    Die XDG-Spezifikation kennt nur "true" und "false" - alles andere
+    ist kein gueltiger Wert. Hier stand bis zum 19.11.2026
+    f"{terminal}" und damit "Terminal=True"; aufgefallen ist es erst,
+    als der erste Eintrag OHNE Terminal dazukam und ein Test die
+    Kleinschreibung einforderte.
+
+    Dass es trotzdem funktionierte, spricht fuer die Nachsicht von
+    GLib und nicht fuer die Zeile.
     """
     return f"""[Desktop Entry]
 Type=Application
@@ -198,7 +271,7 @@ Name={name}
 Comment={beschreibung}
 Exec={befehl}
 Icon={symbol}
-Terminal={terminal}
+Terminal={"true" if terminal else "false"}
 Categories=System;Settings;
 Keywords=Umstieg;Oberfläche;Taskleiste;Startmenü;FENSTERWechsel;
 """
@@ -306,9 +379,22 @@ def lege_menueeintraege_an(
     angelegt = []
     for kennung, name, beschreibung, befehl, eigenes in passend:
         pfad = eintrag_pfad(kennung)
-        # Eigenes Symbol, wo eines hinterlegt ist - sonst das
-        # Programmsymbol.
-        bild = str(_bilderordner() / eigenes) if eigenes else symbol
+        # Drei Faelle, und die Endung entscheidet:
+        #
+        #   "x.png"  eine Datei im Bilderordner
+        #   "x"      ein Symbolname aus dem Symbolsatz des Systems
+        #   None     das Programmsymbol
+        #
+        # Der mittlere Fall kam mit dem Bildschirmfoto dazu: Dafuer
+        # gibt es ein passendes Symbol im System, und ein eigenes
+        # danebenzulegen hiesse, dasselbe Bild ein zweites Mal zu
+        # pflegen - in einer anderen Aufloesung als der Rest.
+        if not eigenes:
+            bild = symbol
+        elif eigenes.endswith(".png"):
+            bild = str(_bilderordner() / eigenes)
+        else:
+            bild = eigenes
 
         # Fremde Befehle laufen ohne Terminalfenster - sie öffnen
         # ihre eigene Oberfläche und melden nichts.

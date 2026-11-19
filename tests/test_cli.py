@@ -174,10 +174,16 @@ def test_jeder_menueeintrag_wartet():
     gerade die Meldung "abmelden und wieder anmelden" nach dem
     Umstellen muss jemand sehen können, sonst wartet er vergeblich
     auf eine Änderung.
+
+    Gilt nur für unsere eigenen Befehle. Das Bildschirmfoto ruft die
+    Shell über D-Bus, hat gar kein Terminalfenster und könnte darin
+    auch nichts zeigen.
     """
-    from fensterwechsel.stand import EINTRAEGE
+    from fensterwechsel.stand import EINTRAEGE, EXTERNE_BEFEHLE
 
     for kennung, _, _, befehl, _ in EINTRAEGE:
+        if kennung in EXTERNE_BEFEHLE:
+            continue
         assert befehl is not None, kennung
         assert "--warten" in befehl, f"{kennung} wartet nicht"
 
@@ -257,8 +263,8 @@ def test_abgeschaffte_eintraege_verschwinden(tmp_path, monkeypatch):
     assert not alt.exists(), "Der abgeschaffte Eintrag steht noch da"
 
 
-def test_genau_drei_eintraege():
-    """Klassisch, modern, zurück - mehr braucht es nicht.
+def test_nur_drei_umstell_eintraege():
+    """Klassisch, modern, zurück - mehr Umstellwege braucht es nicht.
 
     Die vier Leistenplätze gab es zwischendurch als eigene Einträge
     und danach als einen Sammel-Eintrag zu dash-to-panels Dialog.
@@ -269,12 +275,66 @@ def test_genau_drei_eintraege():
     "Also brauchen wir bei FENSTERWechsel nur klassisch, modern und
     Gnome." Ein Menüeintrag, der zu einer Tür führt, vor der man
     ohnehin steht, ist keiner.
-    """
-    from fensterwechsel.stand import EINTRAEGE
 
-    assert {e[0] for e in EINTRAEGE} == {
-        "stil-links", "stil-mittig", "original",
-    }
+    Das Bildschirmfoto zählt hier nicht mit: Es stellt nichts um,
+    sondern schließt eine Lücke im System - seit GNOME 42 gibt es
+    dafür kein Programm mehr, nur eine Taste.
+    """
+    from fensterwechsel.stand import EINTRAEGE, EXTERNE_BEFEHLE
+
+    umstellen = {e[0] for e in EINTRAEGE} - set(EXTERNE_BEFEHLE)
+    assert umstellen == {"stil-links", "stil-mittig", "original"}
+
+
+def test_bildschirmfoto_ruft_die_shell_und_kein_programm():
+    """Es gibt kein Programm, das wir aufrufen könnten.
+
+    Seit GNOME 42 steckt das Bildschirmfoto in der Shell selbst und
+    hat keine .desktop-Datei - deshalb taucht es in keiner
+    Programmliste auf. Der Eintrag ruft die Shell über D-Bus.
+
+    InteractiveScreenshot und nicht Screenshot: Das Erste öffnet das
+    Aufnahmefenster mit der Auswahl Bereich / Fenster / Bildschirm,
+    das Zweite knipst sofort. Wer auf ein Programmsymbol klickt,
+    erwartet das Erste.
+    """
+    from fensterwechsel.stand import EXTERNE_BEFEHLE
+
+    aufruf = EXTERNE_BEFEHLE["bildschirmfoto"]
+
+    # Über das Portal, nicht über die Shell: Deren eigene Methode
+    # InteractiveScreenshot weist fremde Aufrufer ab ("is not
+    # allowed") - probiert am 19.11.2026 in der Debian-VM.
+    assert "org.freedesktop.portal.Screenshot" in aufruf
+    assert "org.gnome.Shell.Screenshot" not in aufruf, (
+        "Die Shell lässt sich von fremden Programmen nicht direkt "
+        "zum Bildschirmfoto auffordern"
+    )
+
+    # Der Unterschied zwischen "frag, was aufgenommen werden soll"
+    # und "knips sofort".
+    assert "interactive" in aufruf
+
+    assert "gnome-screenshot" not in aufruf, (
+        "Das alte Programm ist seit GNOME 42 abgelöst und in Debian 13 "
+        "nicht installiert"
+    )
+
+
+def test_bildschirmfoto_oeffnet_kein_terminalfenster():
+    """Es zeigt seine eigene Oberfläche und meldet nichts.
+
+    Die Umstell-Einträge haben Terminal=true, weil sie berichten, was
+    sie getan haben. Hier wäre ein schwarzes Fenster nur im Weg - und
+    es stünde mit auf dem Bildschirmfoto.
+    """
+    from fensterwechsel.stand import EXTERNE_BEFEHLE, eintrag_text
+
+    text = eintrag_text(
+        "Bildschirmfoto", "Test", EXTERNE_BEFEHLE["bildschirmfoto"],
+        "applets-screenshooter", terminal=False,
+    )
+    assert "Terminal=false" in text
 
 
 def test_stil_eintraege_geben_keine_leiste_vor():

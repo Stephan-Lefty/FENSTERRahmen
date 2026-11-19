@@ -92,6 +92,23 @@ const GRUPPEN = [
  */
 const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERWechsel.';
 
+/*
+ * Welche der eigenen Eintraege aus dem Menue bleiben.
+ *
+ * NICHT alle mit dem Praefix: Das Bildschirmfoto traegt es auch und
+ * gehoert trotzdem hinein - es stellt nichts um, sondern schliesst
+ * eine Luecke. Seit GNOME 42 steckt das Bildschirmfoto in der Shell
+ * und hat kein Programm mehr; wer es sucht, sucht es unter den
+ * Programmen.
+ *
+ * Deshalb eine Liste der Umstellwege statt einer Praefixpruefung.
+ * Haette hier weiter "alles mit dem Praefix" gestanden, waere der
+ * neue Eintrag unsichtbar gewesen - angelegt, vorhanden, und genau
+ * an der Stelle nicht zu sehen, fuer die er gemacht ist.
+ */
+const UMSTELLWEGE = ['stil-links', 'stil-mittig', 'original'].map(
+    k => `${EIGENES_PRAEFIX}${k}.desktop`);
+
 /* Ein Eintrag in der Programmliste. */
 const Programmzeile = GObject.registerClass(
 class Programmzeile extends St.Button {
@@ -536,9 +553,9 @@ class Startknopf extends PanelMenu.Button {
             if (!app)
                 continue;
 
-            /* Die eigenen Eintraege gehoeren nicht in dieses Menue -
-             * siehe oben. Sie stehen am Rechtsklick auf die Leiste. */
-            if (programm.get_id().startsWith(EIGENES_PRAEFIX))
+            /* Die Umstellwege gehoeren nicht in dieses Menue - siehe
+             * oben. Sie stehen am Rechtsklick auf die Leiste. */
+            if (UMSTELLWEGE.includes(programm.get_id()))
                 continue;
 
             let untergebracht = false;
