@@ -19,9 +19,16 @@ import subprocess
 import sys
 
 from . import __version__
-from .backend import Bericht, Stand
+from .backend import STIL_LINKS, STILE, Bericht, Stand
 from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht
 from .merkmale import KATALOG, finde
+from .stand import (
+    ORIGINAL,
+    entferne_menueeintraege,
+    lege_menueeintraege_an,
+    lies_stand,
+    schreibe_stand,
+)
 from .sicherung import (
     hole_gnome_zurueck,
     hole_plasma_zurueck,
@@ -82,7 +89,9 @@ def _zeige_bericht(bericht: Bericht) -> None:
 
 def _befehl_bericht(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
-    _zeige_bericht(erstelle_bericht(desktop, EchteUmgebung()))
+    stil = getattr(args, 'stil', None) or STIL_LINKS
+    _zeige_bericht(erstelle_bericht(desktop, EchteUmgebung(stil)))
+    print(f"\nJetziger Stand: {lies_stand()}")
     return 0
 
 
@@ -113,7 +122,8 @@ def _umbrechen(text: str, breite: int) -> list[str]:
 
 def _befehl_anwenden(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
-    bericht = erstelle_bericht(desktop, EchteUmgebung())
+    stil = args.stil or STIL_LINKS
+    bericht = erstelle_bericht(desktop, EchteUmgebung(stil))
     schritte = bericht.schritte
 
     if not schritte:
@@ -152,6 +162,19 @@ def _befehl_anwenden(args) -> int:
     if fehlgeschlagen:
         print(f"{fehlgeschlagen} fehlgeschlagen - siehe oben.", file=sys.stderr)
 
+    schreibe_stand(stil)
+
+    # Die Menüeinträge gehören zum Ergebnis, nicht zu einem eigenen
+    # Befehl: Wer umgestellt hat, soll den Weg zurück finden, ohne
+    # ein Terminal zu öffnen.
+    try:
+        from .gnome import startknopf_symbol
+
+        angelegt = lege_menueeintraege_an(startknopf_symbol())
+        print(f"{len(angelegt)} Einträge unter Systemwerkzeuge angelegt.")
+    except OSError as fehler:
+        print(f"Menüeinträge nicht angelegt: {fehler}", file=sys.stderr)
+
     if desktop == "gnome":
         print(
             "\nDie Shell muss neu geladen werden, damit die Erweiterungen "
@@ -181,6 +204,10 @@ def _befehl_zurueck(args) -> int:
         # wirklich aus sind - ohne das blieben sie eingeschaltet,
         # weil ihr Schluessel vorher gar nicht gesetzt war und
         # deshalb nicht im Abzug steht.
+        schreibe_stand(ORIGINAL)
+        entfernt = entferne_menueeintraege()
+        if entfernt:
+            print(f"{entfernt} Menüeinträge entfernt.")
         print(
             "Zurückgeholt. Damit die Shell es übernimmt: abmelden und "
             "wieder anmelden."
@@ -230,6 +257,14 @@ def main(argv: list[str] | None = None) -> int:
         dest="desktop_unterbefehl",
         choices=sorted(BACKENDS),
         help="Desktop vorgeben statt erkennen lassen",
+    )
+    gemeinsam.add_argument(
+        "--stil",
+        choices=STILE,
+        help=(
+            "links = Windows 7 bis 10 (Vorgabe), "
+            "mittig = Windows 11"
+        ),
     )
     zerleger.add_argument(
         "--desktop",

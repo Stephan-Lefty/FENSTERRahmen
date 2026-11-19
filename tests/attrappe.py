@@ -21,6 +21,8 @@ class Attrappe:
         befehle: set[str] | None = None,
         schemata: dict[str, dict[str, tuple[str, ...]]] | None = None,
         schemadirs: dict[str, str] | None = None,
+        dateien: set[str] | None = None,
+        stil: str = "links",
     ) -> None:
         self.befehle = befehle if befehle is not None else set()
         self.schemata = schemata if schemata is not None else {}
@@ -28,6 +30,8 @@ class Attrappe:
         # Zwischenspeicher liegen. Debians ArcMenu-Paket ist der Fall,
         # fuer den das gebaut ist.
         self.schemadirs = schemadirs if schemadirs is not None else {}
+        self.dateien = dateien if dateien is not None else set()
+        self.stil = stil
 
     def befehl_da(self, name: str) -> bool:
         return name in self.befehle
@@ -39,6 +43,9 @@ class Attrappe:
 
     def schemadir_fuer(self, schema: str) -> str | None:
         return self.schemadirs.get(schema)
+
+    def datei_da(self, pfad: str) -> bool:
+        return pfad in self.dateien
 
 
 #: Wo Debians ArcMenu-Paket sein Schema tatsaechlich findet. Kein
@@ -64,6 +71,7 @@ def gnome_vollstaendig() -> Attrappe:
             "org.gnome.nautilus.preferences": {"click-policy": ("single", "double")},
         },
         schemadirs={"org.gnome.shell.extensions.arcmenu": ARCMENU_ORDNER},
+        dateien={"/usr/share/icons/AdwaitaLegacy/index.theme"},
     )
 
 

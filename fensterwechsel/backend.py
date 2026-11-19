@@ -97,16 +97,48 @@ class Antwort:
                 raise ValueError(f"{self.stand.value} braucht einen Hinweis")
 
 
+#: Die zwei Spielarten des vertrauten Stils.
+#:
+#: LINKS  ist Windows 7 bis 10: Startknopf und Programme am linken
+#:        Rand, Startmenue mit Kategorien UND vollstaendiger
+#:        Programmliste.
+#: MITTIG ist Windows 11: Symbole in der Leistenmitte, Startmenue mit
+#:        angehefteten Programmen als Raster.
+#:
+#: LINKS ist die Vorgabe, weil die Programmliste dort ohne weiteren
+#: Klick sichtbar ist. MITTIG gibt es, weil neuere Umsteiger genau das
+#: gewohnt sind - die Wahl trifft der Benutzer, nicht dieses Programm.
+STIL_LINKS = "links"
+STIL_MITTIG = "mittig"
+STILE = (STIL_LINKS, STIL_MITTIG)
+
+
 class Umgebung(Protocol):
     """Was ein Backend ueber das laufende System wissen muss.
 
     Ein schmales Protokoll, damit die Tests es mit wenigen Zeilen
     nachstellen koennen. Alles, was hier nicht drinsteht, darf ein
     Backend nicht wissen wollen.
+
+    Der Stil haengt hier und nicht an den Handler-Signaturen: Nur zwei
+    der neun Merkmale interessieren sich dafuer, und alle achtzehn
+    Funktionen um einen Parameter zu erweitern, den sechzehn davon
+    ignorieren, waere Laerm.
     """
+
+    stil: str
 
     def befehl_da(self, name: str) -> bool:
         """Liegt das Programm im Pfad?"""
+        ...
+
+    def datei_da(self, pfad: str) -> bool:
+        """Gibt es diese Datei?
+
+        Fuer Dinge, die weder Befehl noch gsettings-Schema sind - etwa
+        die Symbole fuer die Menue-Kategorien, die als Dateien in einem
+        Icon-Theme liegen.
+        """
         ...
 
     def schema_werte(self, schema: str, schluessel: str) -> tuple[str, ...] | None:

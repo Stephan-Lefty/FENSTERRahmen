@@ -12,7 +12,7 @@ import shutil
 import subprocess
 
 from . import gnome, plasma
-from .backend import Bericht, Umgebung
+from .backend import STIL_LINKS, Bericht, Umgebung
 from .merkmale import KATALOG
 
 BACKENDS = {
@@ -59,8 +59,14 @@ def erkenne_desktop(umgebungsvariablen: dict[str, str] | None = None) -> str | N
 class EchteUmgebung:
     """Fragt das laufende System. Im Test durch Attrappe ersetzt."""
 
+    def __init__(self, stil: str = STIL_LINKS) -> None:
+        self.stil = stil
+
     def befehl_da(self, name: str) -> bool:
         return shutil.which(name) is not None
+
+    def datei_da(self, pfad: str) -> bool:
+        return os.path.exists(pfad)
 
     def schema_werte(self, schema: str, schluessel: str) -> tuple[str, ...] | None:
         """Fragt gsettings nach den erlaubten Werten eines Schluessels.

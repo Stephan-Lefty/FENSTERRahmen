@@ -318,3 +318,56 @@ def test_startknopf_symbol_hat_durchsichtige_ecken():
         pytest.skip("ImageMagick nicht vorhanden")
     # Die Ecke muss vollständig durchsichtig sein.
     assert "a(0,0,0,0)" in ergebnis.stdout, ergebnis.stdout
+
+
+# ----------------------------------------------------- Die zwei Stile
+
+
+def test_stil_links_setzt_symbole_an_den_rand():
+    antwort = gnome.taskleiste_unten(gnome_vollstaendig())
+    wert = [s for s in antwort.schritte if s.befehl[-2] == "panel-element-positions"][0].befehl[-1]
+    assert '"element":"taskbar","visible":true,"position":"stackedTL"' in wert
+
+
+def test_stil_mittig_zentriert_auf_dem_bildschirm():
+    """centerMonitor, nicht centerBox.
+
+    centerBox zentriert zwischen den Nachbarelementen, nicht auf dem
+    Bildschirm - bei einer Uhr rechts säße die Leiste sichtbar schief.
+    """
+    umgebung = gnome_vollstaendig()
+    umgebung.stil = "mittig"
+    antwort = gnome.taskleiste_unten(umgebung)
+    wert = [s for s in antwort.schritte if s.befehl[-2] == "panel-element-positions"][0].befehl[-1]
+    assert '"element":"taskbar","visible":true,"position":"centerMonitor"' in wert
+
+
+def test_stil_links_waehlt_mint():
+    antwort = gnome.startmenue_mit_programmliste(gnome_vollstaendig())
+    gesetzt = [s for s in antwort.schritte if s.befehl[-2] == "menu-layout"][0]
+    assert gesetzt.befehl[-1] == "'Mint'"
+
+
+def test_stil_mittig_waehlt_eleven():
+    """Nur hier ist Eleven richtig - als Vorgabe wäre es falsch.
+
+    Eleven versteckt die Programmliste hinter einem Knopf. Wer den
+    Windows-11-Stil ausdrücklich wählt, will genau das; wer nichts
+    wählt, bekommt die Liste sofort.
+    """
+    umgebung = gnome_vollstaendig()
+    umgebung.stil = "mittig"
+    antwort = gnome.startmenue_mit_programmliste(umgebung)
+    gesetzt = [s for s in antwort.schritte if s.befehl[-2] == "menu-layout"][0]
+    assert gesetzt.befehl[-1] == "'Eleven'"
+
+
+def test_fehlende_menuesymbole_werden_gemeldet():
+    """Ein Menü mit halben Symbolen sieht nach Fehler aus."""
+    ohne = Attrappe(
+        befehle={"gsettings"},
+        schemata={ARCMENU: {"menu-layout": ("Default", "Mint")}},
+        dateien=set(),
+    )
+    antwort = gnome.startmenue_mit_programmliste(ohne)
+    assert "adwaita-icon-theme-legacy" in antwort.hinweis

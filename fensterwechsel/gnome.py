@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .backend import Antwort, Schritt, Stand, Umgebung
+from .backend import STIL_LINKS, STIL_MITTIG, Antwort, Schritt, Stand, Umgebung
 
 NAME = "GNOME"
 
@@ -56,9 +56,23 @@ PAKETE = {
 # Liste ebenfalls sofort zeigt. "Eleven"/"11" steht bewusst NICHT hier:
 # Es versteckt die Programmliste hinter einem Knopf und verfehlt damit
 # das Merkmal, um das es geht.
-LAYOUT_WUNSCH = ("Mint", "mint", "Redmond", "redmond")
+LAYOUT_WUNSCH = {
+    # Windows 7 bis 10: Kategorien UND Programmliste, beides sofort da.
+    STIL_LINKS: ("Mint", "mint", "Redmond", "redmond"),
+    # Windows 11: angeheftete Programme als Raster. Die Programmliste
+    # steckt hier hinter einem Knopf - fuer dieses Layout ist das
+    # richtig, weil es genau das nachbildet, was Windows-11-Umsteiger
+    # kennen. Als VORGABE waere es falsch, deshalb steht es nur hier.
+    STIL_MITTIG: ("Eleven", "11", "Windows", "windows"),
+}
 
 ARCMENU_SCHEMA = "org.gnome.shell.extensions.arcmenu"
+
+# Woran sich erkennen laesst, ob die Kategorie-Symbole fuer das
+# Startmenue vorhanden sind. Eine einzelne Datei als Stellvertreter -
+# sie kommt aus adwaita-icon-theme-legacy und ist genau dann da, wenn
+# auch die anderen da sind.
+MENUESYMBOL_PROBE = "/usr/share/icons/AdwaitaLegacy/index.theme"
 
 # Was in der Leiste liegt und wo. dash-to-panel legt das pro Bildschirm
 # ab und benutzt seit Fassung 56 die Seriennummer des Monitors als
@@ -76,19 +90,32 @@ ARCMENU_SCHEMA = "org.gnome.shell.extensions.arcmenu"
 #
 # Die Reihenfolge der Eintraege ist die Reihenfolge in der Leiste:
 # links die Programme, rechts Uhr und Systemmenue - wie bei Windows.
-ELEMENTE = (
-    '{"0":['
-    '{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
-    '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
-    '{"element":"leftBox","visible":true,"position":"stackedTL"},'
-    '{"element":"taskbar","visible":true,"position":"stackedTL"},'
-    '{"element":"centerBox","visible":true,"position":"stackedBR"},'
-    '{"element":"rightBox","visible":true,"position":"stackedBR"},'
-    '{"element":"dateMenu","visible":true,"position":"stackedBR"},'
-    '{"element":"systemMenu","visible":true,"position":"stackedBR"},'
-    '{"element":"desktopButton","visible":true,"position":"stackedBR"}'
-    "]}"
-)
+def elemente(stil: str) -> str:
+    """Die Aufteilung der Leiste - je nach Stil.
+
+    Der einzige Unterschied ist die Position der Fensterliste:
+
+        STIL_LINKS   "stackedTL"    Symbole am linken Rand (Win 7-10)
+        STIL_MITTIG  "centerMonitor" Symbole in der Mitte (Win 11)
+
+    "centerMonitor" statt "centerBox": Letzteres zentriert zwischen
+    den Nachbarelementen, nicht auf dem Bildschirm - bei einer Uhr
+    rechts saesse die Leiste dann sichtbar schief.
+    """
+    taskleiste = "centerMonitor" if stil == STIL_MITTIG else "stackedTL"
+    return (
+        '{"0":['
+        '{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
+        '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
+        '{"element":"leftBox","visible":true,"position":"stackedTL"},'
+        f'{{"element":"taskbar","visible":true,"position":"{taskleiste}"}},'
+        '{"element":"centerBox","visible":true,"position":"stackedBR"},'
+        '{"element":"rightBox","visible":true,"position":"stackedBR"},'
+        '{"element":"dateMenu","visible":true,"position":"stackedBR"},'
+        '{"element":"systemMenu","visible":true,"position":"stackedBR"},'
+        '{"element":"desktopButton","visible":true,"position":"stackedBR"}'
+        "]}"
+    )
 
 # Super+E und Freunde gibt es in GNOME nicht ab Werk; sie werden als
 # eigene Kuerzel angelegt. Jedes braucht drei Schluessel in einem
@@ -210,7 +237,7 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
             _aktiviere(uuid),
             _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand", umgebung),
             _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel", umgebung),
-            _setze(schema, "panel-element-positions", ELEMENTE, "Punkteraster ausblenden, Uhr nach rechts", umgebung),
+            _setze(schema, "panel-element-positions", elemente(umgebung.stil), "Leiste aufteilen, Punkteraster ausblenden", umgebung),
             _setze(schema, "group-apps", "true", "Fenster eines Programms zusammenfassen", umgebung),
             _setze(schema, "show-favorites", "true", "Angepinnte Programme zeigen", umgebung),
             _setze(schema, "show-running-apps", "true", "Offene Fenster zeigen", umgebung),
@@ -231,7 +258,30 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
     if werte is None:
         return Antwort(Stand.FEHLT, hinweis=_fehlt_hinweis(uuid))
 
-    layout = next((w for w in LAYOUT_WUNSCH if w in werte), None)
+    # Die Kategorien im Startmenue brauchen Symbole, und GNOME 48 hat
+    # sie aus Adwaita entfernt. Die .directory-Dateien verlangen
+    # "applications-office", "applications-internet" und so weiter;
+    # Adwaita liefert nur noch einen Teil davon als -symbolic. Das
+    # Ergebnis ist ein Menue, in dem die Haelfte der Kategorien ein
+    # Symbol hat und die andere nicht - was nach einem Fehler aussieht
+    # und nicht nach einer Entscheidung (gemeldet von Stephan am
+    # 19.11.2026).
+    #
+    # Das Paket adwaita-icon-theme-legacy schliesst die Luecke, ohne
+    # dass ein Theme umgestellt werden muss: Adwaitas index.theme hat
+    # "Inherits=AdwaitaLegacy,hicolor" - installieren genuegt. Deshalb
+    # wird es gemeldet und nicht gesetzt.
+    if not umgebung.datei_da(MENUESYMBOL_PROBE):
+        menue_hinweis = (
+            " Die Kategorie-Symbole im Menü fehlen (GNOME 48 hat sie aus "
+            "Adwaita entfernt). Nachinstallieren mit: "
+            "sudo apt install adwaita-icon-theme-legacy"
+        )
+    else:
+        menue_hinweis = ""
+
+    wunsch = LAYOUT_WUNSCH.get(umgebung.stil, LAYOUT_WUNSCH[STIL_LINKS])
+    layout = next((w for w in wunsch if w in werte), None)
     if layout is None:
         # Kein bekanntes Layout - lieber nichts setzen als einen Wert,
         # bei dem das Menue still auf Default zurueckfaellt.
@@ -293,6 +343,7 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
                 umgebung,
             ),
         ),
+        hinweis=menue_hinweis.strip(),
     )
 
 
