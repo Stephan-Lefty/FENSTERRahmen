@@ -23,6 +23,7 @@
 
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -40,6 +41,10 @@ const PLAETZE = [
     ['links', 'Links'],
     ['rechts', 'Rechts'],
 ];
+
+/* Das Praefix der eigenen Menueeintraege. Selbst vergeben in
+ * stand.py - deshalb verlaesslich und kein geratener Name. */
+const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERWechsel.';
 
 /*
  * Ein Schieberegler als Menueeintrag.
@@ -168,6 +173,37 @@ export class Leistenmenue {
         const mehr = new PopupMenu.PopupMenuItem('Weitere Einstellungen …');
         mehr.connect('activate', () => this._oeffneEinstellungen());
         this.menu.addMenuItem(mehr);
+
+        /*
+         * ZURUECK ZU GNOME
+         *
+         * Festgelegt von Stephan am 19.11.2026: "FENSTERWechsel
+         * können wir jetzt bei dem Menü rausnehmen, wenn du auf den
+         * Rechtsklick der Taskleiste auch noch GNOME einpflegst."
+         *
+         * Damit liegt alles, was die Oberflaeche betrifft, an einer
+         * Stelle - und das Startmenue zeigt nur noch Programme.
+         *
+         * Aufgerufen wird der vorhandene Menueeintrag und kein
+         * eigener Befehl: Er traegt Terminal=true, also sieht man,
+         * was passiert, und bekommt die Meldungen am Ende zu lesen.
+         * Ein stiller Aufruf im Hintergrund waere bei einem Schritt,
+         * der die ganze Oberflaeche umstellt, das Falsche.
+         */
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
+        const zurueck = new PopupMenu.PopupMenuItem('Zurück zu GNOME');
+        zurueck.connect('activate', () => {
+            const eintrag = Shell.AppSystem.get_default()
+                .lookup_app(`${EIGENES_PRAEFIX}original.desktop`);
+            if (eintrag)
+                eintrag.activate();
+            else
+                Main.notify('FENSTERWechsel',
+                    'Der Eintrag zum Zurückstellen fehlt. '
+                    + 'Im Terminal:  fensterwechsel zurueck');
+        });
+        this.menu.addMenuItem(zurueck);
 
         /* Beim Oeffnen nachsehen, was gilt. Die Werte koennen sich
          * ueber das Einstellungsfenster oder die Kommandozeile

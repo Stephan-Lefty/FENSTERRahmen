@@ -60,19 +60,35 @@ const GRUPPEN = [
 /*
  * Die eigenen Eintraege - Klassisch, Modern, zurueck.
  *
- * Sie stehen als erste Gruppe im Menue, nicht unter "System". Wer
- * die Oberflaeche umstellen will, sucht sie nicht unter
- * Systemwerkzeugen; und wer gerade erst umgestiegen ist, findet sie
- * dort erst recht nicht.
+ * Sie standen bis zum 19.11.2026 als erste Gruppe in diesem Menue.
+ * Jetzt stehen sie gar nicht mehr darin, auf Stephans Entscheidung:
+ *
+ *   "FENSTERWechsel können wir jetzt bei dem Menü rausnehmen, wenn
+ *    du auf den Rechtsklick der Taskleiste auch noch GNOME
+ *    einpflegst."
+ *
+ * Das ist die sauberere Teilung: Alles, was die Oberflaeche
+ * betrifft, liegt am Rechtsklick auf die Leiste - Stil, Rand,
+ * Sichtbarkeit, Arbeitsflaechen und der Weg zurueck zu GNOME. Das
+ * Startmenue zeigt Programme, und nur die.
+ *
+ * Herausgenommen werden sie ganz und nicht bloss aus der Gruppe:
+ * Sonst stuenden sie unter "System" - ihre .desktop-Dateien tragen
+ * "Categories=System;Settings;" - und waeren dort zwischen zwei
+ * Dutzend Systemwerkzeugen genau das, was sie nicht sein sollen.
+ *
+ * KEIN WEG GEHT DABEI VERLOREN. Dieses Menue laeuft nur, wenn die
+ * eigene Leiste laeuft - und dann ist der Rechtsklick da. Im
+ * GNOME-Modus laeuft es nicht, und dort stehen die Eintraege wie
+ * bisher in GNOMEs Uebersicht.
  *
  * Erkannt werden sie am Praefix ihrer .desktop-Dateien. Der ist
  * nicht geraten, sondern selbst vergeben: stand.py legt sie als
  * "de.stephanlefty.FENSTERWechsel.<kennung>.desktop" an. Ueber die
- * Kategorie ginge es nicht - dort steht "System;Settings;", und das
- * teilen sie sich mit zwei Dutzend anderen.
+ * Kategorie ginge es nicht - die teilen sie sich mit allen anderen
+ * Systemwerkzeugen.
  */
 const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERWechsel.';
-const EIGENE_GRUPPE = '__fensterwechsel';
 
 /* Ein Eintrag in der Programmliste. */
 const Programmzeile = GObject.registerClass(
@@ -501,7 +517,6 @@ class Startknopf extends PanelMenu.Button {
      */
     _einlesen() {
         const nachGruppe = new Map(GRUPPEN.map(g => [g.schluessel, []]));
-        nachGruppe.set(EIGENE_GRUPPE, []);
         const sonstige = [];
 
         for (const programm of Shell.AppSystem.get_default().get_installed()) {
@@ -517,14 +532,10 @@ class Startknopf extends PanelMenu.Button {
             if (!app)
                 continue;
 
-            /* Die eigenen Eintraege kommen in ihre Gruppe und NUR
-             * dorthin. Sie zusaetzlich unter "System" zu fuehren
-             * hiesse, denselben Eintrag zweimal anzubieten - und wer
-             * zwei findet, fragt sich, worin sie sich unterscheiden. */
-            if (programm.get_id().startsWith(EIGENES_PRAEFIX)) {
-                nachGruppe.get(EIGENE_GRUPPE).push(app);
+            /* Die eigenen Eintraege gehoeren nicht in dieses Menue -
+             * siehe oben. Sie stehen am Rechtsklick auf die Leiste. */
+            if (programm.get_id().startsWith(EIGENES_PRAEFIX))
                 continue;
-            }
 
             let untergebracht = false;
             for (const gruppe of GRUPPEN) {
@@ -544,25 +555,8 @@ class Startknopf extends PanelMenu.Button {
         if (sonstige.length)
             nachGruppe.set('__rest', sonstige);
 
-        for (const [schluessel, liste] of nachGruppe) {
-            if (schluessel === EIGENE_GRUPPE)
-                continue;
+        for (const liste of nachGruppe.values())
             liste.sort((a, b) => a.get_name().localeCompare(b.get_name()));
-        }
-
-        /* Die eigenen Eintraege NICHT alphabetisch: Dann stuende
-         * "zurück" vor "Klassisch" und "Modern", und der Ausstieg
-         * waere der erste Vorschlag. Die Reihenfolge ist dieselbe
-         * wie in stand.py - erst die beiden Stile, dann zurueck. */
-        const RANG = ['stil-links', 'stil-mittig', 'original'];
-        nachGruppe.get(EIGENE_GRUPPE).sort((a, b) => {
-            const platz = kennung => {
-                const i = RANG.findIndex(
-                    r => kennung === `${EIGENES_PRAEFIX}${r}.desktop`);
-                return i < 0 ? RANG.length : i;
-            };
-            return platz(a.get_id()) - platz(b.get_id());
-        });
 
         return nachGruppe;
     }
@@ -574,17 +568,6 @@ class Startknopf extends PanelMenu.Button {
         this._zeilen = [];
 
         const sichtbar = [];
-
-        /* Die eigene Gruppe steht oben - aber nur, wenn es sie gibt.
-         * Vor dem ersten Lauf von FENSTERWechsel ist sie leer, und
-         * eine leere Gruppe ist eine Sackgasse. */
-        if ((nachGruppe.get(EIGENE_GRUPPE) ?? []).length > 0) {
-            sichtbar.push({
-                schluessel: EIGENE_GRUPPE,
-                titel: 'FENSTERWechsel',
-                symbol: this._symbolpfad,
-            });
-        }
 
         sichtbar.push(...GRUPPEN.filter(
             g => (nachGruppe.get(g.schluessel) ?? []).length > 0));
