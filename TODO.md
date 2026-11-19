@@ -44,6 +44,49 @@ geprüft, aber noch nicht scharf gelaufen.
 - [ ] `fensterwechsel anwenden --wirklich` auf der Arch-VM
 - [ ] Zurückholen aus der Dateikopie prüfen (siehe unten)
 
+## Eigener Unterbau statt fremder Erweiterungen
+
+Entschieden am 19.11.2026: FENSTERWechsel soll ohne Erweiterungen
+Dritter auskommen und sauber auf Debian/GNOME und Arch/KDE laufen.
+
+**Für Plasma ist das Ziel bereits erreicht** – dort kommen sechs der
+neun Merkmale ab Werk, ohne eine einzige Erweiterung. Die Arbeit
+betrifft nur GNOME.
+
+Vier Erweiterungen wären zu ersetzen. Der vorhandene Umfang sagt
+wenig darüber, was wir davon brauchen:
+
+| Erweiterung | vorhanden | davon gebraucht |
+|---|---|---|
+| dash-to-panel | 16.024 Zeilen | Leiste, Fensterliste, Symbole |
+| ArcMenu | 10.105 Zeilen | ein Menü mit Kategorien |
+| ding | 1.337 Zeilen | Papierkorb, persönlicher Ordner |
+| tiling-assistant | 671 Zeilen | nur Ecken-Snap |
+
+Schätzung für einen eigenen Ersatz: 3.500 bis 4.000 Zeilen GJS.
+Nicht 28.000 – der Löwenanteil der Originale sind Einstellungsdialoge
+(allein 3.784 Zeilen bei dash-to-panel) und Funktionen, die
+FENSTERWechsel nie angeboten hat.
+
+### Stand
+
+- [x] **Fensterleiste** – Prototyp unter `erweiterung/` (232 Zeilen):
+      Leiste am unteren Rand, offene Fenster als Knöpfe, Klick holt
+      nach vorn oder minimiert. Noch nicht in der VM erprobt.
+- [ ] Leistenplatz oben/links/rechts, Einstellungen aus gsettings
+- [ ] Startmenü mit Kategorien und Programmliste
+- [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)
+- [ ] Ecken-Snap – GNOME kann die Hälften selbst, nur die Viertel
+      fehlen
+
+### Warum kein Fork
+
+Dash to Panel zu forken wäre lizenzrechtlich erlaubt (GPL-2.0) und
+trotzdem der schlechtere Weg: 16.000 Zeilen fremder Code, dessen
+Geschichte man nicht kennt, und zweimal im Jahr ein GNOME-Bruch, den
+man darin suchen muss. Selbst geschriebene 1.200 Zeilen repariert man
+in Stunden statt Wochen.
+
 ## Noch nicht gebaut
 
 - **Jedes `anwenden` überschreibt die Sicherung.** Wer zweimal

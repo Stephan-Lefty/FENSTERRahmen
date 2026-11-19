@@ -1,0 +1,39 @@
+/* FENSTERWechsel: Fensterleiste
+ *
+ * Bewusst schlicht und ohne Farben aus dem Theme: Die Leiste soll
+ * sich einfuegen, nicht auffallen. Wer sie anders will, aendert
+ * spaeter gsettings - nicht diese Datei.
+ */
+
+.fensterleiste {
+    background-color: rgba(0, 0, 0, 0.78);
+}
+
+.fensterleiste-kasten {
+    spacing: 4px;
+    padding: 3px 6px;
+}
+
+.fensterleiste-knopf {
+    padding: 2px 10px;
+    border-radius: 6px;
+    color: #ffffff;
+    transition-duration: 100ms;
+}
+
+.fensterleiste-knopf:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.fensterleiste-knopf:active,
+.fensterleiste-knopf:focus {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.fensterleiste-knopf-inhalt {
+    spacing: 7px;
+}
+
+.fensterleiste-titel {
+    font-size: 11pt;
+}
