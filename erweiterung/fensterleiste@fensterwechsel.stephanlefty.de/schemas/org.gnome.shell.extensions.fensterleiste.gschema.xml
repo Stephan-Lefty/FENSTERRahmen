@@ -38,6 +38,11 @@
     <value nick="rechts" value="3"/>
   </enum>
 
+  <enum id="de.stephanlefty.fensterwechsel.flaechenanzeige">
+    <value nick="zahlen" value="0"/>
+    <value nick="vorschau" value="1"/>
+  </enum>
+
   <enum id="de.stephanlefty.fensterwechsel.nebentaste">
     <value nick="menue" value="0"/>
     <value nick="einstellungen" value="1"/>
@@ -123,6 +128,17 @@
         Aus als Vorgabe: Wer von Windows kommt, kennt keine
         Arbeitsflaechen und sieht zuerst nur eine Reihe Zahlen, die
         er nicht einordnen kann. Wer sie kennt, findet den Schalter.
+      </description>
+    </key>
+
+    <key name="flaechenanzeige" enum="de.stephanlefty.fensterwechsel.flaechenanzeige">
+      <default>'zahlen'</default>
+      <summary>Wie die Arbeitsflaechen gezeigt werden</summary>
+      <description>
+        zahlen: schlichte Knoepfe mit 1, 2, 3. vorschau: kleine
+        Kaestchen, in denen die offenen Fenster als Rechtecke an
+        ihrer Stelle stehen - man sieht, wo etwas offen ist, ohne
+        hinzuwechseln.
       </description>
     </key>
 

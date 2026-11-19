@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from pathlib import Path
 
 from . import __version__
 from .backend import LEISTE_UNTEN, LEISTENPLAETZE, STIL_LINKS, STILE, Bericht, Stand
@@ -227,6 +228,7 @@ def _befehl_anwenden(args) -> int:
         print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
     _sorge_fuer_gruppe(desktop)
     _sorge_fuer_anheftung(desktop)
+    _sorge_fuer_hintergruende(desktop)
 
     if desktop == "gnome":
         _melde_ob_neustart_noetig()
@@ -251,6 +253,21 @@ def _erklaere_leiste_verschieben() -> None:
     Der Wortlaut ist nicht geraten, sondern aus der Übersetzung der
     Erweiterung ausgelesen.
     """
+    # Der Tipp muss sagen, was DA ist - nicht, was einmal da war.
+    # Läuft die eigene Leiste, gibt es kein Dash to Panel mehr, und
+    # ein Verweis darauf schickt jemanden in ein Menü, das er nicht
+    # findet.
+    from .erkennung import EchteUmgebung
+    from .gnome import eigene_leiste_da
+
+    if eigene_leiste_da(EchteUmgebung()):
+        print(
+            "\nTipp: Rechtsklick auf die Leiste öffnet ihre Einstellungen –\n"
+            "Stil, Rand, Sichtbarkeit und die Arbeitsflächen. Farbe und das\n"
+            "Icon des Menübuttons stehen unter »Weitere Einstellungen«."
+        )
+        return
+
     print(
         "\nTipp: Die Leiste lässt sich verschieben – Rechtsklick auf die\n"
         "Leiste, dann »Einstellungen für Dash to Panel«. Dort stehen oben\n"
@@ -326,6 +343,32 @@ def _sorge_fuer_menueeintraege(desktop: str = "gnome", stand: str = ORIGINAL) ->
     except OSError as fehler:
         print(f"Menüeinträge nicht angelegt: {fehler}", file=sys.stderr)
         return 0
+
+
+def _sorge_fuer_hintergruende(desktop: str) -> None:
+    """Trägt die mitgelieferten Bilder in GNOMEs Hintergrund-Auswahl ein.
+
+    Gewünscht von Stephan am 19.11.2026: "Unsere Wallpaper müssen wir
+    zu den GNOME/Debian-Wallpapers dazupacken, damit die am selben
+    Ort sind."
+
+    Nur unter GNOME: Plasma führt seine Hintergründe anders, und ein
+    Eintrag, der dort nichts bewirkt, gehört nicht geschrieben.
+    """
+    if desktop != "gnome":
+        return
+
+    try:
+        from .gnome import bild
+        from .hintergruende import trage_ein
+
+        # bild("x") liefert den vollen Pfad einer Datei im
+        # Bilderordner - dessen Elternteil ist der Ordner selbst.
+        # bild("") wäre der Ordner MIT Schrägstrich, und .parent
+        # führte eine Ebene zu weit nach oben.
+        trage_ein(Path(bild("probe.png")).parent)
+    except OSError as fehler:
+        print(f"Hintergrundbilder nicht eingetragen: {fehler}", file=sys.stderr)
 
 
 def _sorge_fuer_gruppe(desktop: str) -> None:
@@ -518,6 +561,16 @@ def _befehl_zurueck(args) -> int:
 
         _sorge_fuer_menueeintraege("gnome", ORIGINAL)
         _sorge_fuer_gruppe("gnome")
+
+        # Die eigenen Hintergrundbilder aus GNOMEs Auswahl nehmen:
+        # Wer zurückholt, soll dort nichts mehr von uns finden.
+        try:
+            from .hintergruende import entferne
+
+            entferne()
+        except OSError:
+            pass
+
         print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
         print(
             "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "

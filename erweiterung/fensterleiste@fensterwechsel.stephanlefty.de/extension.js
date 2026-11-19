@@ -649,7 +649,8 @@ export default class FensterleisteExtension extends Extension {
         /* Auch das Knopfbild loest einen Neuaufbau aus: Das Symbol
          * steckt im Startknopf, und der entsteht beim Aufbau. */
         this._umbauSignale = [
-            'stil', 'leistenplatz', 'menuesymbol', 'arbeitsflaechen',
+            'stil', 'leistenplatz', 'menuesymbol',
+            'arbeitsflaechen', 'flaechenanzeige',
         ].map(schluessel => this._eigene.connect(
             `changed::${schluessel}`, () => this._neuBauen()));
 
@@ -727,7 +728,9 @@ export default class FensterleisteExtension extends Extension {
         if (!this._eigene.get_boolean('arbeitsflaechen'))
             return;
 
-        this._flaechen = new Flaechenwaehler(this._leiste.senkrecht);
+        this._flaechen = new Flaechenwaehler(
+            this._leiste.senkrecht,
+            this._eigene.get_string('flaechenanzeige'));
         this._leiste.flaechenbereich.add_child(this._flaechen);
     }
 

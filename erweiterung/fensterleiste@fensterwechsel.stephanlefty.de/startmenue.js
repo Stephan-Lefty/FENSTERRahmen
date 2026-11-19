@@ -455,7 +455,22 @@ class Startknopf extends PanelMenu.Button {
         for (const gruppe of Gio.DesktopAppInfo.search(text)) {
             for (const kennung of gruppe) {
                 const app = verwaltung.lookup_app(kennung);
-                if (app?.should_show())
+                /*
+                 * should_show() gehoert Gio.AppInfo, NICHT Shell.App.
+                 *
+                 * Hier stand app.should_show(), und das warf bei
+                 * JEDEM Tastendruck eine Ausnahme - die Trefferliste
+                 * blieb leer, als faende die Suche nichts. Auf dem
+                 * Bildschirm sah es nach "Suche kaputt" aus, im
+                 * Journal stand der Grund (gemeldet von Stephan am
+                 * 19.11.2026).
+                 *
+                 * Die Verwechslung liegt nahe, weil get_installed()
+                 * in GNOME 48 Gio.DesktopAppInfo liefert und
+                 * lookup_app() ein Shell.App - zwei Arten von
+                 * "Programm" in derselben Datei.
+                 */
+                if (app?.app_info?.should_show())
                     treffer.push(app);
             }
         }

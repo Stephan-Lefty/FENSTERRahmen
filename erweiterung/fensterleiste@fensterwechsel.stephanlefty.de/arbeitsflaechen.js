@@ -25,15 +25,70 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+/*
+ * Ein Kaestchen mit den Fenstern darin.
+ *
+ * Gewuenscht von Stephan: "Können wir zwischen dieser Anzeige und
+ * der Anzeige, dass die Fenster zu sehen sind und man sieht, wo ein
+ * Programm offen ist - wie bei Windows 11."
+ *
+ * Gezeichnet wird kein Vorschaubild, sondern ein Grundriss: fuer
+ * jedes Fenster ein Rechteck an seiner Stelle, verkleinert auf
+ * Kaestchengroesse. Echte Vorschaubilder waeren bei dieser Groesse
+ * ein Farbbrei, und sie kosten bei jedem Neuzeichnen eine Kopie des
+ * Bildschirminhalts.
+ */
+const Flaechenbild = GObject.registerClass(
+class Flaechenbild extends St.Widget {
+    _init(flaeche, breite, hoehe) {
+        super._init({
+            style_class: 'fensterleiste-flaechenbild',
+            layout_manager: new Clutter.FixedLayout(),
+            width: breite,
+            height: hoehe,
+        });
+
+        const schirm = global.display.get_monitor_geometry(
+            global.display.get_primary_monitor());
+        if (!schirm?.width || !schirm?.height)
+            return;
+
+        const xMass = breite / schirm.width;
+        const yMass = hoehe / schirm.height;
+
+        for (const fenster of flaeche.list_windows()) {
+            if (fenster.skip_taskbar || fenster.customJS_ding ||
+                fenster.minimized)
+                continue;
+
+            const r = fenster.get_frame_rect();
+            const kasten = new St.Widget({
+                style_class: 'fensterleiste-flaechenfenster',
+                /* Mindestens 2 Pixel: Ein schmales Fenster waere
+                 * sonst gar nicht zu sehen, und "kein Rechteck"
+                 * heisst in dieser Anzeige "nichts offen". */
+                width: Math.max(2, Math.round(r.width * xMass)),
+                height: Math.max(2, Math.round(r.height * yMass)),
+            });
+            kasten.set_position(
+                Math.round((r.x - schirm.x) * xMass),
+                Math.round((r.y - schirm.y) * yMass));
+            this.add_child(kasten);
+        }
+    }
+});
+
 export const Flaechenwaehler = GObject.registerClass(
 class Flaechenwaehler extends St.BoxLayout {
-    _init(senkrecht) {
+    _init(senkrecht, anzeige = 'zahlen') {
         super._init({
             style_class: 'fensterleiste-flaechen',
             vertical: senkrecht,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
+
+        this._anzeige = anzeige;
 
         this._signale = [
             global.workspace_manager.connect(
@@ -42,10 +97,40 @@ class Flaechenwaehler extends St.BoxLayout {
                 'active-workspace-changed', () => this.auffrischen()),
         ];
 
+        /* In der Vorschau muss sich das Bild mitbewegen, wenn
+         * Fenster entstehen, verschwinden oder umziehen. Bei den
+         * Zahlen waere das Arbeit ohne sichtbares Ergebnis. */
+        if (anzeige === 'vorschau') {
+            this._signale.push(
+                global.display.connect('window-created',
+                    () => this.auffrischen()),
+                global.display.connect('grab-op-end',
+                    () => this.auffrischen()));
+            this._fensterSignal = global.window_manager.connect(
+                'destroy', () => this.auffrischen());
+            this._minimierSignal = global.window_manager.connect(
+                'minimize', () => this.auffrischen());
+        }
+
+        /* Jede Verbindung haengt an einer anderen Quelle - deshalb
+         * steht neben der Kennung, wo sie geloest werden muss. Eine
+         * Liste nur mit Zahlen waere beim Abraeumen eine Rateaufgabe. */
         this.connect('destroy', () => {
-            for (const kennung of this._signale)
-                global.workspace_manager.disconnect(kennung);
+            for (const kennung of this._signale) {
+                try {
+                    global.workspace_manager.disconnect(kennung);
+                } catch {
+                    global.display.disconnect(kennung);
+                }
+            }
             this._signale = [];
+
+            for (const name of ['_fensterSignal', '_minimierSignal']) {
+                if (this[name]) {
+                    global.window_manager.disconnect(this[name]);
+                    this[name] = 0;
+                }
+            }
         });
 
         this.auffrischen();
@@ -57,6 +142,7 @@ class Flaechenwaehler extends St.BoxLayout {
         const verwaltung = global.workspace_manager;
         const jetzt = verwaltung.get_active_workspace_index();
         const anzahl = verwaltung.get_n_workspaces();
+        const vorschau = this._anzeige === 'vorschau';
 
         for (let i = 0; i < anzahl; i++) {
             const knopf = new St.Button({
@@ -64,8 +150,16 @@ class Flaechenwaehler extends St.BoxLayout {
                     ? 'fensterleiste-flaeche aktiv'
                     : 'fensterleiste-flaeche',
                 can_focus: true,
-                label: `${i + 1}`,
             });
+
+            if (vorschau) {
+                knopf.add_style_class_name('vorschau');
+                const flaeche = verwaltung.get_workspace_by_index(i);
+                if (flaeche)
+                    knopf.set_child(new Flaechenbild(flaeche, 30, 18));
+            } else {
+                knopf.label = `${i + 1}`;
+            }
 
             /* Die Nummer allein sagt nicht, was passiert. Beim
              * Darueberfahren steht es da - die Leiste hat dafuer
