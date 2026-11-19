@@ -235,11 +235,8 @@ class Programmknopf extends St.Button {
      * Dutzend Menues, die beim Aufbau der Leiste entstehen und von
      * denen die meisten nie jemand sieht. */
     _menueOeffnen() {
-        if (!this._menue) {
-            this._menue = new Programmmenue(
-                this, this._programm, this._menueseite,
-                () => this._fenster());
-        }
+        if (!this._menue)
+            this._menue = new Programmmenue(this, this._programm, this._menueseite);
         this._menue.menu.toggle();
     }
 
