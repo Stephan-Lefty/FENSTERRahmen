@@ -254,6 +254,71 @@ def faerbe_einzelnen_ordner(ordner: Path, farbe: str) -> Path | None:
     return ziel
 
 
+def schreibtisch() -> Path | None:
+    """Wo die Schreibtischsymbole liegen.
+
+    Nicht "~/Desktop": Der Ordner heisst in jeder Sprache anders -
+    auf diesem System "Schreibtisch", auf einem franzoesischen
+    "Bureau". Der Name steht in ~/.config/user-dirs.dirs, und
+    xdg-user-dir liest ihn.
+    """
+    import os
+    import subprocess
+
+    try:
+        ergebnis = subprocess.run(
+            ["xdg-user-dir", "DESKTOP"],
+            capture_output=True, text=True, timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+    pfad = (ergebnis.stdout or "").strip()
+    if not pfad or pfad == os.path.expanduser("~"):
+        # Ohne eigenen Schreibtischordner zeigt xdg-user-dir auf das
+        # Heimatverzeichnis. Dort alles mitzufaerben waere falsch.
+        return None
+
+    ort = Path(pfad)
+    return ort if ort.is_dir() else None
+
+
+def verknuepfungen_zu(ordner: Path) -> list[Path]:
+    """Verknuepfungen auf dem Schreibtisch, die auf diesen Ordner zeigen.
+
+    Gemeldet von Stephan am 19.11.2026: "Aber die Farbe wird nicht
+    mitgenommen!" - und danach, nachdem die Nautilus-Erweiterung es
+    konnte: "Bei mir ist der immer noch blau."
+
+    Beides hatte denselben Grund an verschiedenen Stellen. Die
+    Farbuebernahme stand in der Erweiterung fuer den Dateimanager,
+    und die wird nur beim Start von Nautilus geladen. Wer sie
+    aktualisiert und nicht neu startet, hat den alten Code - und wer
+    einen Ordner ueber die Kommandozeile faerbt, hatte sie nie im
+    Spiel.
+
+    Deshalb steht es jetzt hier: Das Einfaerben ist der Ort, an dem
+    die Farbe entsteht, also gehoert das Mitziehen auch dorthin.
+
+    Geprueft wird, dass es WIRKLICH eine Verknuepfung auf genau
+    diesen Ordner ist. Ein gleichnamiger echter Ordner auf dem
+    Schreibtisch geht uns nichts an.
+    """
+    ort = schreibtisch()
+    if ort is None:
+        return []
+
+    ziel = ordner.resolve()
+    gefunden = []
+    try:
+        for eintrag in ort.iterdir():
+            if eintrag.is_symlink() and eintrag.resolve() == ziel:
+                gefunden.append(eintrag)
+    except OSError:
+        return []
+    return gefunden
+
+
 def einzelsymbol_befehl(ordner: Path, symbol: Path) -> list[str]:
     """Der Befehl, der einem Ordner sein Symbol gibt.
 

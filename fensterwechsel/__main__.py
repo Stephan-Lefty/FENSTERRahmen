@@ -756,6 +756,25 @@ def _ordnerfarbe_einzeln(ordner, farbe, faerben, befehl_bauen) -> int:
         return 1
 
     print(f"{ordner.name} ist jetzt {farbe}.")
+
+    # DIE VERKNÜPFUNGEN ZIEHEN MIT.
+    #
+    # Eine Verknüpfung ist eine eigene Datei mit eigenen
+    # Eigenschaften und erbt nichts von ihrem Ziel. Ohne diese
+    # Zeilen stünde auf dem Schreibtisch ein blauer Ordner neben
+    # einem roten im Dateimanager - und beide wären derselbe.
+    #
+    # Hier und nicht in der Erweiterung für den Dateimanager: Die
+    # wird nur beim Start von Nautilus geladen, und über die
+    # Kommandozeile ist sie gar nicht im Spiel.
+    from .ordnerfarben import verknuepfungen_zu
+
+    for verknuepfung in verknuepfungen_zu(ordner):
+        subprocess.run(
+            befehl_bauen(verknuepfung, symbol), capture_output=True, text=True
+        )
+        print(f"  Verknüpfung auf dem Schreibtisch mitgefärbt.")
+
     return 0
 
 
