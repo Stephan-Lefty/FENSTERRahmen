@@ -505,52 +505,67 @@ def test_nur_stile_und_rueckweg_werden_angeheftet():
     assert "leiste-" not in neu, "Leisten-Einträge gehören nicht angeheftet"
 
 
-def test_arcmenu_eintrag_wird_vollstaendig_repariert():
-    """Zwei Dinge sind kaputt, und beide müssen behoben werden.
+def test_arcmenu_eintrag_fliegt_aus_den_anheftungen():
+    """"ArcMenu-Einstellungen" gehört nicht ins Menü eines Umsteigers.
 
-    Der erste Versuch fasste nur das Symbol an und reichte nicht
-    (Stephan, 19.11.2026: "Das geht auch nicht"). Ohne 'name'
-    versucht ArcMenu, einen leeren Text zu übersetzen - und gettext
-    liefert bei leerem msgid den Kopf der Übersetzungsdatei zurück.
+    Der Eintrag stand dort ab Werk und war an zwei Stellen kaputt:
+    'icon' zeigte auf eine Datei, die es nirgends gibt, und 'name'
+    fehlte zeitweise - dann erschien der Kopf der Übersetzungsdatei.
+
+    Erst habe ich versucht, beides zu flicken. Stephan hatte die
+    bessere Antwort (19.11.2026): "ArcMenü kann auch aus den
+    angehefteten raus!" Was nicht da ist, kann auch nicht kaputt
+    dargestellt werden.
     """
-    from fensterwechsel.stand import (
-        ARCMENU_ERSATZNAME,
-        ARCMENU_ERSATZSYMBOL,
-        repariere_arcmenu_eintrag,
-    )
+    from fensterwechsel.stand import entferne_arcmenu_eintrag
 
-    faelle = [
-        # Kaputtes Symbol, Name vorhanden.
+    roh = (
+        "[{'id': 'org.gnome.Nautilus.desktop'}, "
         "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
-        "'name': 'ArcMenu Settings', 'icon': 'ArcMenu_ArcMenuIcon'}",
-        # Symbol repariert, Name fehlt.
-        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
-        "'icon': 'preferences-system'}",
-        # Beides fehlt.
-        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com'}",
-    ]
-    for block in faelle:
-        neu = repariere_arcmenu_eintrag(f"[{{'id': 'firefox.desktop'}}, {block}]")
-        assert neu is not None, block
-        assert "ArcMenu_ArcMenuIcon" not in neu, block
-        assert ARCMENU_ERSATZSYMBOL in neu, block
-        assert "'name':" in neu, block
-        assert "firefox.desktop" in neu, "Fremde Einträge bleiben unberührt"
-
-    # Ein vorhandener Name wird NICHT überschrieben.
-    mit_name = repariere_arcmenu_eintrag(f"[{faelle[0]}]")
-    assert "'name': 'ArcMenu Settings'" in mit_name
-    assert ARCMENU_ERSATZNAME not in mit_name
-
-
-def test_heiler_eintrag_wird_nicht_angefasst():
-    """Nicht blind überschreiben - nur was fehlt oder kaputt ist."""
-    from fensterwechsel.stand import repariere_arcmenu_eintrag
-
-    assert repariere_arcmenu_eintrag("[{'id': 'firefox.desktop'}]") is None
-
-    heil = (
-        "[{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
-        "'name': 'Meine Einstellungen', 'icon': 'preferences-system'}]"
+        "'name': 'ArcMenu Settings', 'icon': 'ArcMenu_ArcMenuIcon'}, "
+        "{'id': 'org.gnome.Terminal.desktop'}]"
     )
-    assert repariere_arcmenu_eintrag(heil) is None
+    neu = entferne_arcmenu_eintrag(roh)
+
+    assert neu is not None
+    assert "arcmenu@arcmenu.com" not in neu
+    assert "ArcMenu_ArcMenuIcon" not in neu
+    # Die anderen bleiben, in ihrer Reihenfolge.
+    assert neu.index("Nautilus") < neu.index("Terminal")
+
+
+def test_ohne_arcmenu_eintrag_keine_aenderung():
+    """Nicht anfassen, was nicht da ist."""
+    from fensterwechsel.stand import entferne_arcmenu_eintrag
+
+    assert entferne_arcmenu_eintrag("[{'id': 'firefox.desktop'}]") is None
+
+
+def test_letzter_eintrag_laesst_gueltige_liste_zurueck():
+    """Ein Komma vor der schließenden Klammer wäre ungültig."""
+    from fensterwechsel.stand import entferne_arcmenu_eintrag
+
+    neu = entferne_arcmenu_eintrag(
+        "[{'id': 'firefox.desktop'}, "
+        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com'}]"
+    )
+    assert neu == "[{'id': 'firefox.desktop'}]"
+
+
+def test_nur_stile_und_rueckweg_werden_angeheftet():
+    """Sieben eigene Kacheln machen die Spalte unlesbar.
+
+    Stephan am 19.11.2026 mit Bildschirmfoto: "links sind die Worte
+    abgeschnitten" - aus "Dateien" wurde "ateien". Angeheftet gehört,
+    was man oft braucht; wo die Leiste sitzt, stellt man einmal ein.
+    """
+    from fensterwechsel.stand import ANHEFTEN, EINTRAEGE, anheften
+
+    assert ANHEFTEN == ("stil-links", "stil-mittig", "original")
+
+    neu = anheften("[{'id': 'firefox.desktop'}]")
+    assert neu.count("de.stephanlefty") == 3, neu
+    assert "leiste-" not in neu, "Leisten-Einträge gehören nicht angeheftet"
+
+
+

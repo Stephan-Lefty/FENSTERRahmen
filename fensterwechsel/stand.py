@@ -480,79 +480,43 @@ def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
 ANHEFTEN = ("stil-links", "stil-mittig", "original")
 
 
-#: Der Symbolname, den ArcMenu fuer seinen eigenen Eintrag einsetzt.
-#:
-#: Er zeigt ins Leere: Die Datei gibt es nirgends im System, weil
-#: Debians Paket keine Symbole von ArcMenu mitliefert. Die Oberflaeche
-#: stellt den Eintrag deshalb ohne Bild dar (Stephan, 19.11.2026:
-#: "das Icon von Arc fehlt").
-ARCMENU_KAPUTTES_SYMBOL = "ArcMenu_ArcMenuIcon"
-
-#: Was stattdessen genommen wird - ein Zahnrad aus dem Icon-Theme.
-#: Vorhanden, sobald adwaita-icon-theme-legacy installiert ist, und
-#: inhaltlich richtig: Der Eintrag oeffnet Einstellungen.
-ARCMENU_ERSATZSYMBOL = "preferences-system"
-
-
-#: Die Kennung von ArcMenus eigenem Eintrag.
+#: Die Kennung von ArcMenus eigenem Einstellungs-Eintrag.
 ARCMENU_EINTRAG = "gnome-extensions prefs arcmenu@arcmenu.com"
 
-#: Der Name, der eingesetzt wird, wenn keiner da ist.
-ARCMENU_ERSATZNAME = "ArcMenu-Einstellungen"
 
+def entferne_arcmenu_eintrag(roh: str) -> str | None:
+    """Nimmt ArcMenus Einstellungs-Eintrag aus den Anheftungen.
 
-def repariere_arcmenu_eintrag(roh: str) -> str | None:
-    """Macht ArcMenus eigenen Eintrag wieder darstellbar.
+    Er stand dort ab Werk und war an zwei Stellen kaputt: 'icon'
+    zeigte auf ArcMenu_ArcMenuIcon, eine Datei, die es nirgends gibt,
+    und 'name' fehlte zeitweise ganz - dann zeigte die Oberflaeche
+    den Kopf der Uebersetzungsdatei an ("Project-Id-Version: Arc
+    Menu / ...").
 
-    ZWEI DINGE sind daran kaputt, und beide muessen behoben werden -
-    der erste Versuch fasste nur das Symbol an und reichte nicht
-    (Stephan, 19.11.2026: "Das geht auch nicht"):
+    Erst habe ich versucht, beides zu flicken. Stephan hat die
+    bessere Antwort gegeben (19.11.2026): "ArcMenü kann auch aus den
+    angehefteten raus!"
 
-    1. 'icon' zeigt auf ArcMenu_ArcMenuIcon, eine Datei, die es
-       nirgends gibt. Debians Paket liefert keine Symbole der
-       Erweiterung mit. Folge: Kachel ohne Bild.
-    2. 'name' fehlt manchmal ganz. Dann versucht ArcMenu, einen
-       leeren Text zu uebersetzen, und gettext liefert bei leerem
-       msgid den KOPF der Uebersetzungsdatei zurueck. Im Menue steht
-       dann "Project-Id-Version: Arc Menu / Report-Msgid-Bugs-To:
-       / ...".
+    Er hat recht. Ein Eintrag namens "ArcMenu-Einstellungen" gehoert
+    nicht in das Startmenue von jemandem, der gerade erst umsteigt -
+    und was nicht da ist, kann auch nicht kaputt dargestellt werden.
+    Erreichbar bleibt er ueber "Alle Anwendungen".
 
-    EIN EINGRIFF IN FREMDE KONFIGURATION, deshalb eng gefasst:
-    Angefasst wird nur dieser eine Eintrag, nur die beiden Felder,
-    und nur wenn sie fehlen oder den bekannten kaputten Wert haben.
-    Kennung und Position in der Liste bleiben unberuehrt.
-
-    None heisst: nichts zu reparieren.
+    Angefasst wird nur dieser eine Eintrag. None heisst: war nicht da.
     """
     import re
 
     if ARCMENU_EINTRAG not in roh:
         return None
 
-    # Den Block {...} mit ArcMenus Kennung herausgreifen.
-    muster = re.compile(r"\{[^{}]*" + re.escape(ARCMENU_EINTRAG) + r"[^{}]*\}")
-    treffer = muster.search(roh)
-    if not treffer:
-        return None
-
-    block = treffer.group(0)
-    neu = block
-
-    if ARCMENU_KAPUTTES_SYMBOL in neu:
-        neu = neu.replace(ARCMENU_KAPUTTES_SYMBOL, ARCMENU_ERSATZSYMBOL)
-    elif "'icon'" not in neu:
-        neu = neu[:-1].rstrip().rstrip(",") + f", 'icon': '{ARCMENU_ERSATZSYMBOL}'}}"
-
-    if "'name'" not in neu:
-        neu = neu[:-1].rstrip().rstrip(",") + f", 'name': '{ARCMENU_ERSATZNAME}'}}"
-
-    if neu == block:
-        return None
-    return roh.replace(block, neu)
-
-
-#: Alter Name, damit vorhandene Aufrufe nicht brechen.
-repariere_arcmenu_symbol = repariere_arcmenu_eintrag
+    bereinigt = re.sub(
+        r"\{[^{}]*" + re.escape(ARCMENU_EINTRAG) + r"[^{}]*\}\s*,?\s*",
+        "",
+        roh,
+    )
+    # Ein Komma vor der schliessenden Klammer waere ungueltig.
+    bereinigt = re.sub(r",\s*\]", "]", bereinigt)
+    return bereinigt
 
 
 def anheften(roh: str) -> str | None:
