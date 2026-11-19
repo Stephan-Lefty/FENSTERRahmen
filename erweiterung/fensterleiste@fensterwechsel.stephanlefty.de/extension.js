@@ -46,9 +46,22 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Startknopf} from './startmenue.js';
 
-/* Hoehe der Leiste in Pixeln. Spaeter aus gsettings; fuer den
- * Prototyp fest, damit die Machbarkeit nicht an Nebensachen haengt. */
-const LEISTENHOEHE = 44;
+/* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
+ *
+ * Stehend braucht sie mehr: Dort sitzt die Uhr untereinander statt
+ * nebeneinander, und unter 56 Pixeln bleibt von "19. Nov" nichts
+ * Lesbares uebrig. */
+const DICKE_WAAGERECHT = 44;
+const DICKE_SENKRECHT = 56;
+
+/* Die Werte aus dem Schema. Dieselben Woerter wie in backend.py -
+ * ein zweites Vokabular fuer dieselbe Sache waere eine
+ * Uebersetzungstabelle, die irgendwann auseinanderlaeuft. */
+const UNTEN = 'unten';
+const OBEN = 'oben';
+const LINKS = 'links';
+const RECHTS = 'rechts';
+const ZENTRIERT = 'zentriert';
 
 /* Die Elemente der GNOME-Leiste, die nach unten wandern.
  *
@@ -96,7 +109,7 @@ function zeigbar(fenster) {
  * Fenster - siehe das Leitbild oben. */
 const Programmknopf = GObject.registerClass(
 class Programmknopf extends St.Button {
-    _init(programm) {
+    _init(programm, mitTitel = true) {
         super._init({
             style_class: 'fensterleiste-knopf',
             can_focus: true,
@@ -108,15 +121,20 @@ class Programmknopf extends St.Button {
         const kasten = new St.BoxLayout({
             style_class: 'fensterleiste-knopf-inhalt',
             y_align: Clutter.ActorAlign.CENTER,
+            x_align: Clutter.ActorAlign.CENTER,
         });
         kasten.add_child(programm.create_icon_texture(22));
 
         /* Angeheftete Programme, die nicht laufen, zeigen nur ihr
          * Symbol - wie auf dem gewohnten System. Mit Beschriftung
          * waere die Leiste nach sieben Favoriten voll, bevor das
-         * erste Fenster offen ist. */
+         * erste Fenster offen ist.
+         *
+         * An einer senkrechten Leiste gilt das fuer ALLE: Dort ist
+         * die Leiste 56 Pixel breit, und ein Fenstertitel braucht
+         * das Fuenffache. */
         const offen = this._fenster();
-        if (offen.length > 0) {
+        if (mitTitel && offen.length > 0) {
             this._beschriftung = new St.Label({
                 text: this._kurzerTitel(offen),
                 y_align: Clutter.ActorAlign.CENTER,
@@ -211,49 +229,113 @@ class Programmknopf extends St.Button {
     }
 });
 
-/* Die Leiste selbst. */
+/*
+ * Die Leiste selbst.
+ *
+ * ZWEI ACHSEN, EIN AUFBAU
+ *
+ * Unten und oben ist sie waagerecht, links und rechts senkrecht. Das
+ * ist nicht nur eine gedrehte Leiste: An der schmalen Seite haben
+ * Fenstertitel keinen Platz, und die Uhr muss umbrechen. Beides
+ * steht als "senkrecht" an genau einer Stelle und wird von dort
+ * abgefragt - zwei getrennte Aufbauten waeren zwei Orte, an denen
+ * eine Aenderung vergessen werden kann.
+ *
+ * DIE ANORDNUNG LIEGT IM BinLayout, NICHT IN ABSTANDHALTERN
+ *
+ * BinLayout stapelt seine Kinder uebereinander und laesst jedem
+ * seine eigene Ausrichtung. Damit steht die Mitte wirklich in der
+ * Mitte des Bildschirms - und nicht in der Mitte des Platzes, der
+ * neben den Systemsymbolen uebrig bleibt. Mit Abstandhaltern waere
+ * genau das passiert, und bei "zentriert" saesse der Startknopf
+ * sichtbar zu weit links.
+ */
 const Fensterleiste = GObject.registerClass(
 class Fensterleiste extends St.Widget {
-    _init() {
+    _init(platz, stil) {
         super._init({
             style_class: 'fensterleiste',
             layout_manager: new Clutter.BinLayout(),
             reactive: true,
         });
 
-        /* Zwei Bereiche: links die Programme, rechts Uhr und
-         * Systemsymbole. */
-        this._reihe = new St.BoxLayout({
+        this._platz = platz;
+        this._stil = stil;
+        this.senkrecht = platz === LINKS || platz === RECHTS;
+
+        this.add_style_class_name(
+            this.senkrecht ? 'fensterleiste-senkrecht' : 'fensterleiste-waagerecht');
+
+        /* Startknopf und Programme bilden eine Gruppe: Sie wandern
+         * gemeinsam in die Mitte, wenn der Stil "zentriert" lautet.
+         * Getrennt zu zentrieren hiesse, zwei Dinge jeweils mittig zu
+         * setzen - sie stuenden dann uebereinander. */
+        /*
+         * x_expand UND y_expand sind hier PFLICHT, nicht Kosmetik.
+         *
+         * Clutter wertet die Ausrichtung eines Actors nur aus, wenn
+         * er expandiert. Ohne das bekommt er seine Wunschgroesse und
+         * landet in der Mitte - egal, was in x_align steht.
+         *
+         * Gemeldet von Stephan am 19.11.2026: "jetzt sind beide
+         * Leisten die rechte und linke zentral in der mitte,
+         * übereinander." Genau das war es: Programme und Uhr beide
+         * mittig, ineinander geschoben, und beide aligns wirkungslos
+         * gesetzt.
+         *
+         * Wieder dasselbe Muster - ein Wert, der dasteht und nichts
+         * tut, weil eine Bedingung daneben fehlt.
+         */
+        this._gruppe = new St.BoxLayout({
             style_class: 'fensterleiste-reihe',
+            vertical: this.senkrecht,
             x_expand: true,
             y_expand: true,
         });
-        this.add_child(this._reihe);
 
-        /* Ganz links der Startknopf - die Stelle, an der ihn jeder
-         * Umsteiger zuerst sucht. Er wird von aussen eingehaengt,
-         * damit die Leiste nichts ueber das Menue wissen muss. */
+        const mittig = stil === ZENTRIERT;
+        if (this.senkrecht) {
+            this._gruppe.y_align = mittig
+                ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.START;
+            this._gruppe.x_align = Clutter.ActorAlign.CENTER;
+        } else {
+            this._gruppe.x_align = mittig
+                ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.START;
+            this._gruppe.y_align = Clutter.ActorAlign.CENTER;
+        }
+        this.add_child(this._gruppe);
+
+        /* Der Startknopf - die Stelle, an der ihn jeder Umsteiger
+         * zuerst sucht. Er wird von aussen eingehaengt, damit die
+         * Leiste nichts ueber das Menue wissen muss. */
         this.startbereich = new St.BoxLayout({
             style_class: 'fensterleiste-start',
-            x_expand: false,
-            y_align: Clutter.ActorAlign.FILL,
+            vertical: this.senkrecht,
         });
-        this._reihe.add_child(this.startbereich);
+        this._gruppe.add_child(this.startbereich);
 
         this._kasten = new St.BoxLayout({
             style_class: 'fensterleiste-kasten',
-            x_expand: true,
-            y_align: Clutter.ActorAlign.FILL,
+            vertical: this.senkrecht,
         });
-        this._reihe.add_child(this._kasten);
+        this._gruppe.add_child(this._kasten);
 
-        /* Hier hinein wandern GNOMEs eigene Elemente. */
+        /* Uhr und Systemsymbole bleiben am ENDE der Leiste, auch bei
+         * "zentriert". Sie mitzuzentrieren wuerde die Gewohnheit
+         * brechen, auf die es hier ankommt: Die Uhr steht rechts
+         * unten, seit es Taskleisten gibt. */
         this.systembereich = new St.BoxLayout({
             style_class: 'fensterleiste-system',
-            x_expand: false,
-            y_align: Clutter.ActorAlign.FILL,
+            vertical: this.senkrecht,
+            /* Siehe oben: ohne expand keine Ausrichtung. */
+            x_expand: true,
+            y_expand: true,
+            x_align: this.senkrecht
+                ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.END,
+            y_align: this.senkrecht
+                ? Clutter.ActorAlign.END : Clutter.ActorAlign.CENTER,
         });
-        this._reihe.add_child(this.systembereich);
+        this.add_child(this.systembereich);
 
         this._knoepfe = new Map();
 
@@ -336,7 +418,7 @@ class Fensterleiste extends St.Widget {
     }
 
     _knopfAnlegen(programm) {
-        const knopf = new Programmknopf(programm);
+        const knopf = new Programmknopf(programm, !this.senkrecht);
         this._kasten.add_child(knopf);
         this._knoepfe.set(programm, knopf);
     }
@@ -351,14 +433,12 @@ class Fensterleiste extends St.Widget {
 
 export default class FensterleisteExtension extends Extension {
     enable() {
-        this._leiste = new Fensterleiste();
+        /* Die eigenen Einstellungen. getSettings() nimmt das Schema
+         * aus metadata.json und findet es im Ordner der Erweiterung -
+         * ohne dass es im systemweiten Zwischenspeicher liegen muss. */
+        this._eigene = this.getSettings();
 
-        /* In die Ebene der Leisten haengen, nicht in den Fensterbereich:
-         * Sonst liegt sie unter den Fenstern. */
-        Main.layoutManager.addChrome(this._leiste, {
-            affectsStruts: true,
-            trackFullscreen: true,
-        });
+        this._leisteAufbauen();
 
         /* Die Favoriten kommen aus GNOMEs eigener Einstellung. Eine
          * eigene Liste waere eine zweite Wahrheit: Wer ein Programm
@@ -367,7 +447,20 @@ export default class FensterleisteExtension extends Extension {
         this._favoritenSignal = this._einstellungen.connect(
             'changed::favorite-apps', () => this._auffrischen());
 
-        this._leistePlatzieren();
+        /*
+         * Stil und Leistenplatz aendern den AUFBAU, nicht nur Werte:
+         * waagerecht oder senkrecht, mit Titeln oder ohne, Gruppe am
+         * Anfang oder in der Mitte. Deshalb wird die Leiste neu
+         * gebaut statt umgestellt.
+         *
+         * Das klingt nach viel und ist das Gegenteil: Ein
+         * Umbau-Pfad muesste jeden Zustand in jeden anderen
+         * ueberfuehren und jedes Mal auch die entliehenen
+         * Systemelemente richtig mitnehmen. Neu bauen geht denselben
+         * Weg wie Ein- und Ausschalten - der ist erprobt.
+         */
+        this._umbauSignale = ['stil', 'leistenplatz'].map(schluessel =>
+            this._eigene.connect(`changed::${schluessel}`, () => this._neuBauen()));
 
         /* Auf alles hoeren, was die Liste veraendert. Jede dieser
          * Verbindungen wird in disable() wieder geloest - eine
@@ -394,10 +487,60 @@ export default class FensterleisteExtension extends Extension {
 
         this._groesseSignal = Main.layoutManager.connect(
             'monitors-changed', () => this._leistePlatzieren());
+    }
 
+    /*
+     * Die Leiste aufbauen - aus enable() und nach jeder Aenderung an
+     * Stil oder Leistenplatz.
+     *
+     * Die Reihenfolge ist nicht beliebig: Erst muss die Leiste
+     * haengen und ihren Platz kennen, dann kommen Startknopf und
+     * Systemelemente hinein, und erst zuletzt die Programme. Wer die
+     * Systemelemente vorher umhaengt, haengt sie in eine Leiste, die
+     * noch keine Groesse hat.
+     */
+    _leisteAufbauen() {
+        this._leiste = new Fensterleiste(
+            this._eigene.get_string('leistenplatz'),
+            this._eigene.get_string('stil'));
+
+        /* In die Ebene der Leisten haengen, nicht in den Fensterbereich:
+         * Sonst liegt sie unter den Fenstern. */
+        Main.layoutManager.addChrome(this._leiste, {
+            affectsStruts: true,
+            trackFullscreen: true,
+        });
+
+        this._leistePlatzieren();
         this._startknopfAnlegen();
         this._systemUebernehmen();
         this._auffrischen();
+    }
+
+    /* Die Leiste abraeumen, ohne die Erweiterung abzuschalten.
+     *
+     * Die entliehenen Systemelemente MUESSEN zuerst zurueck: Sie
+     * gehoeren GNOME, und wer sie mit der Leiste zerstoert, hat
+     * danach keine Uhr mehr - bis zum naechsten Anmelden. */
+    _leisteAbbauen() {
+        this._systemZurueckgeben();
+
+        if (this._start) {
+            Main.panel.menuManager.removeMenu(this._start.menu);
+            this._start.destroy();
+            this._start = null;
+        }
+
+        if (this._leiste) {
+            Main.layoutManager.removeChrome(this._leiste);
+            this._leiste.destroy();
+            this._leiste = null;
+        }
+    }
+
+    _neuBauen() {
+        this._leisteAbbauen();
+        this._leisteAufbauen();
     }
 
     /*
@@ -482,17 +625,15 @@ export default class FensterleisteExtension extends Extension {
     }
 
     disable() {
-        this._systemZurueckgeben();
-
-        if (this._start) {
-            Main.panel.menuManager.removeMenu(this._start.menu);
-            this._start.destroy();
-            this._start = null;
-        }
+        this._leisteAbbauen();
 
         for (const {quelle, kennung} of this._signale ?? [])
             quelle.disconnect(kennung);
         this._signale = null;
+
+        for (const kennung of this._umbauSignale ?? [])
+            this._eigene?.disconnect(kennung);
+        this._umbauSignale = null;
 
         for (const [halter, name] of [
             [global.window_manager, '_fensterSignal'],
@@ -506,24 +647,41 @@ export default class FensterleisteExtension extends Extension {
             }
         }
         this._einstellungen = null;
-
-        if (this._leiste) {
-            Main.layoutManager.removeChrome(this._leiste);
-            this._leiste.destroy();
-            this._leiste = null;
-        }
+        this._eigene = null;
     }
 
+    /*
+     * Die Leiste an ihren Rand setzen.
+     *
+     * Der Platz, den sie den Fenstern wegnimmt, berechnet GNOME
+     * selbst aus Lage und Groesse - deshalb genuegt es, beides
+     * richtig zu setzen; affectsStruts besorgt den Rest. Ein eigener
+     * Strut-Code waere eine zweite Rechnung, die irgendwann von der
+     * ersten abweicht.
+     */
     _leistePlatzieren() {
         if (!this._leiste)
             return;
-        const bildschirm = Main.layoutManager.primaryMonitor;
-        if (!bildschirm)
+        const s = Main.layoutManager.primaryMonitor;
+        if (!s)
             return;
 
-        this._leiste.set_position(
-            bildschirm.x, bildschirm.y + bildschirm.height - LEISTENHOEHE);
-        this._leiste.set_size(bildschirm.width, LEISTENHOEHE);
+        const platz = this._eigene?.get_string('leistenplatz') ?? UNTEN;
+        const dicke = this._leiste.senkrecht
+            ? DICKE_SENKRECHT : DICKE_WAAGERECHT;
+
+        /* Links und rechts enden UNTER der oberen Leiste, wenn es sie
+         * noch gibt. Hier gibt es sie nicht - die eigene Leiste
+         * blendet sie aus - also laeuft sie ueber die volle Hoehe. */
+        const masse = {
+            [UNTEN]:  [s.x, s.y + s.height - dicke, s.width, dicke],
+            [OBEN]:   [s.x, s.y, s.width, dicke],
+            [LINKS]:  [s.x, s.y, dicke, s.height],
+            [RECHTS]: [s.x + s.width - dicke, s.y, dicke, s.height],
+        }[platz] ?? [s.x, s.y + s.height - dicke, s.width, dicke];
+
+        this._leiste.set_position(masse[0], masse[1]);
+        this._leiste.set_size(masse[2], masse[3]);
     }
 
     _auffrischen() {

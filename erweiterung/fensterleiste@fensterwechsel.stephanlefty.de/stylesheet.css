@@ -135,6 +135,57 @@
 }
 
 /* ===================================================================
+ * DIE STEHENDE LEISTE
+ *
+ * Links und rechts ist die Leiste 56 Pixel breit. Darin aendert sich
+ * mehr als die Richtung:
+ *
+ *  - Die Programme stehen untereinander und tragen keine Titel.
+ *    Das entscheidet extension.js, nicht das Stylesheet - ein
+ *    weggeblendeter Titel braeuchte trotzdem seinen Platz.
+ *  - Die Uhr muss umbrechen. "19. Nov 14:21" ist in einer Zeile
+ *    dreimal so breit wie die ganze Leiste.
+ * =================================================================== */
+
+.fensterleiste-senkrecht .fensterleiste-kasten {
+    padding: 6px 3px;
+}
+
+.fensterleiste-senkrecht .fensterleiste-start {
+    padding-left: 0;
+    padding-top: 7px;
+}
+
+.fensterleiste-senkrecht .fensterleiste-system {
+    padding-right: 0;
+    padding-bottom: 6px;
+}
+
+/* Umbrechen statt abschneiden. Ohne das steht dort "19. N…" und die
+ * Uhrzeit, um die es eigentlich geht, faellt weg. */
+.fensterleiste-senkrecht .fensterleiste-system .clock {
+    font-size: 9pt;
+    padding: 0;
+}
+
+.fensterleiste-senkrecht .fensterleiste-system StLabel {
+    text-align: center;
+}
+
+/* Der Laufstrich gehoert an die Kante, an der die Leiste sitzt.
+ * Stehend ist das nicht unten, sondern neben dem Symbol - sonst
+ * zeigt er zur Bildschirmmitte statt zum Rand. */
+.fensterleiste-senkrecht .fensterleiste-punkt {
+    height: 2px;
+    width: 18px;
+    margin-top: 2px;
+}
+
+.fensterleiste-senkrecht .fensterleiste-knopf {
+    padding: 4px 6px 2px 6px;
+}
+
+/* ===================================================================
  * STARTKNOPF UND MENUE
  * =================================================================== */
 
