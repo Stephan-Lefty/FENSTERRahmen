@@ -138,12 +138,31 @@ class Fensterleiste extends St.Widget {
             reactive: true,
         });
 
-        this._kasten = new St.BoxLayout({
-            style_class: 'fensterleiste-kasten',
+        /* Drei Bereiche nebeneinander, wie bei einer gewohnten
+         * Taskleiste: links die Fenster, rechts Uhr und
+         * Systemsymbole. Die Mitte bleibt vorerst leer - dort kaeme
+         * spaeter die zentrierte Anordnung hin. */
+        this._reihe = new St.BoxLayout({
+            style_class: 'fensterleiste-reihe',
             x_expand: true,
             y_expand: true,
         });
-        this.add_child(this._kasten);
+        this.add_child(this._reihe);
+
+        this._kasten = new St.BoxLayout({
+            style_class: 'fensterleiste-kasten',
+            x_expand: true,
+            y_align: Clutter.ActorAlign.FILL,
+        });
+        this._reihe.add_child(this._kasten);
+
+        /* Hier hinein wandern GNOMEs eigene Elemente. */
+        this.systembereich = new St.BoxLayout({
+            style_class: 'fensterleiste-system',
+            x_expand: false,
+            y_align: Clutter.ActorAlign.FILL,
+        });
+        this._reihe.add_child(this.systembereich);
 
         this._knoepfe = new Map();
     }
@@ -175,6 +194,20 @@ class Fensterleiste extends St.Widget {
             knopf.hervorhebung();
     }
 });
+
+/* Die Elemente der GNOME-Leiste, die nach unten wandern.
+ *
+ * Sie werden UMGEHAENGT, nicht nachgebaut. Eine eigene Uhr waere
+ * schnell geschrieben; ein eigener Kalender mit Terminen, eine eigene
+ * Lautstaerkeregelung, ein eigenes Netzwerkmenue und ein eigener
+ * Abmeldedialog nicht. Alles das haengt an diesen beiden Elementen,
+ * und es funktioniert weiter, wenn man sie an einen anderen Ort
+ * stellt.
+ *
+ * Die Namen sind nicht geraten: Sie stehen so im Quelltext von
+ * Dash to Panel, das sie seit Jahren in Gebrauch hat.
+ */
+const SYSTEMELEMENTE = ['dateMenu', 'quickSettings'];
 
 export default class FensterleisteExtension extends Extension {
     enable() {
@@ -214,10 +247,55 @@ export default class FensterleisteExtension extends Extension {
         this._groesseSignal = Main.layoutManager.connect(
             'monitors-changed', () => this._leistePlatzieren());
 
+        this._systemUebernehmen();
         this._auffrischen();
     }
 
+    /* GNOMEs Uhr und Systemsymbole in die eigene Leiste holen.
+     *
+     * Gemerkt wird, WO sie herkamen und an welcher Stelle - beim
+     * Abschalten muessen sie genau dorthin zurueck. Sie einfach
+     * irgendwo wieder anzuhaengen hiesse, die obere Leiste in
+     * veraenderter Reihenfolge zu hinterlassen.
+     */
+    _systemUebernehmen() {
+        this._entliehen = [];
+
+        for (const name of SYSTEMELEMENTE) {
+            const element = Main.panel.statusArea[name];
+            if (!element?.container)
+                continue;
+
+            const behaelter = element.container;
+            const herkunft = behaelter.get_parent();
+            if (!herkunft)
+                continue;
+
+            const stelle = herkunft.get_children().indexOf(behaelter);
+            this._entliehen.push({behaelter, herkunft, stelle});
+
+            herkunft.remove_child(behaelter);
+            this._leiste.systembereich.add_child(behaelter);
+        }
+
+        /* Die obere Leiste verbergen, sobald sie leer ist. Sie
+         * stehen zu lassen hiesse, zwei Leisten zu haben, von denen
+         * eine nichts mehr enthaelt. */
+        if (this._entliehen.length)
+            Main.panel.hide();
+    }
+
+    _systemZurueckgeben() {
+        for (const {behaelter, herkunft, stelle} of this._entliehen ?? []) {
+            behaelter.get_parent()?.remove_child(behaelter);
+            herkunft.insert_child_at_index(behaelter, stelle);
+        }
+        this._entliehen = null;
+        Main.panel.show();
+    }
+
     disable() {
+        this._systemZurueckgeben();
         for (const {quelle, kennung} of this._signale ?? [])
             quelle.disconnect(kennung);
         this._signale = null;

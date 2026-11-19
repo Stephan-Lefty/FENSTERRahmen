@@ -49,3 +49,52 @@
 .fensterleiste-knopf StIcon {
     icon-size: 24px;
 }
+
+/* Der Bereich rechts, in dem GNOMEs Uhr und Systemsymbole sitzen.
+ * Kein eigener Hintergrund: Die Elemente bringen ihren eigenen Stil
+ * mit, und zwei uebereinanderliegende Hintergruende sehen schmutzig
+ * aus. */
+.fensterleiste-reihe {
+    spacing: 0;
+}
+
+.fensterleiste-system {
+    spacing: 0;
+    padding-right: 6px;
+}
+
+/* GNOMEs Elemente bringen die Groessen ihrer eigenen Leiste mit und
+ * ueberragen unsere (erster Lauf am 19.11.2026: die Symbole standen
+ * oben und unten ueber). Hier werden sie auf ein Mass gebracht, das
+ * in 44 Pixel passt.
+ *
+ * Die Auswahl geht ueber den Systembereich, nicht ueber die Klassen
+ * der Shell: Deren Namen aendern sich zwischen GNOME-Fassungen, der
+ * eigene Bereich nicht. */
+.fensterleiste-system StIcon {
+    icon-size: 16px;
+}
+
+.fensterleiste-system .panel-button {
+    -natural-hpadding: 8px;
+    -minimum-hpadding: 5px;
+    padding: 0 8px;
+}
+
+/* quickSettings ist EIN Knopf mit mehreren Symbolen darin - Netz,
+ * Lautstaerke, Ein/Aus. Ohne Abstand kleben sie aneinander und
+ * sehen aus wie ein einziges verunglücktes Zeichen (19.11.2026).
+ *
+ * Die Regel greift auf alle Boxen im Systembereich, nicht auf eine
+ * benannte Klasse der Shell: Deren Namen wechseln zwischen
+ * GNOME-Fassungen, unser eigener Bereich nicht. */
+.fensterleiste-system StBoxLayout {
+    spacing: 5px;
+}
+
+/* Die Uhr ist ein Textfeld, kein Symbol - sie braucht eine eigene
+ * Zeile. */
+.fensterleiste-system .clock {
+    font-size: 10.5pt;
+    padding: 0 4px;
+}

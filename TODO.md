@@ -77,8 +77,14 @@ FENSTERWechsel nie angeboten hat.
       Dreimal aus- und eingeschaltet: genau eine Leiste, keine Reste,
       keine Fehler im Journal.
 
+- [x] **Uhr und Systemsymbole** in der Leiste (19.11.2026, in der VM
+      erprobt): GNOMEs `dateMenu` und `quickSettings` werden
+      umgehängt, nicht nachgebaut – Kalender, Lautstärke, Netzwerk
+      und Abmelden funktionieren weiter. Die obere Leiste wird
+      ausgeblendet und beim Abschalten vollständig wiederhergestellt,
+      inklusive Reihenfolge.
+
       Noch offen an der Leiste selbst:
-      - Uhr und Systemsymbole (stehen weiter in der oberen Leiste)
       - angeheftete Programme
       - Rechtsklick-Menü je Fenster (schließen, maximieren)
       - Leistenplatz oben/links/rechts
