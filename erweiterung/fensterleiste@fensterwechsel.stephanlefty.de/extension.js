@@ -599,11 +599,92 @@ export default class FensterleisteExtension extends Extension {
             this._leiste.systembereich.add_child(behaelter);
         }
 
+        if (this._leiste.senkrecht)
+            this._systemAufrichten();
+
         /* Die obere Leiste verbergen, sobald sie leer ist. Sie
          * stehen zu lassen hiesse, zwei Leisten zu haben, von denen
          * eine nichts mehr enthaelt. */
         if (this._entliehen.length)
             Main.panel.hide();
+    }
+
+    /*
+     * GNOMEs Elemente stehen fuer eine WAAGERECHTE Leiste.
+     *
+     * Gemeldet von Stephan am 19.11.2026: "Die drei Icons Netzwerk,
+     * Lautsprecher und shutdown liegen aktuell nebeneinander, so wie
+     * auch das Datum und die Uhrzeit." In 56 Pixeln Breite heisst
+     * nebeneinander: abgeschnitten.
+     *
+     * Beides sind Eigenschaften der Objekte, keine CSS-Regeln - die
+     * Richtung einer St.BoxLayout und der Zeilenumbruch eines Labels
+     * lassen sich nur im Code umstellen. Also stellen wir sie um und
+     * merken uns jeden Wert, den wir angefasst haben.
+     *
+     * Das Merken ist nicht Sorgfalt um ihrer selbst willen: Diese
+     * Objekte gehoeren GNOME. Wer sie veraendert zuruecklaesst, hat
+     * nach dem Abschalten eine obere Leiste mit untereinander
+     * stehenden Systemsymbolen - und keine Ahnung, woher das kommt.
+     */
+    _systemAufrichten() {
+        this._umgestellt = [];
+
+        /* Jede Aenderung geht durch diese eine Stelle, damit keine
+         * ohne Merkzettel bleibt. */
+        const umstellen = (aktor, art, wert) => {
+            if (aktor[art] === wert)
+                return;
+            this._umgestellt.push({aktor, art, vorher: aktor[art]});
+            aktor[art] = wert;
+        };
+
+        const durchgehen = aktor => {
+            if (aktor instanceof St.BoxLayout) {
+                umstellen(aktor, 'vertical', true);
+                /* Mittig - und dafuer muss der Actor expandieren.
+                 * Sonst bleibt die Ausrichtung wirkungslos; dieselbe
+                 * Clutter-Regel, die schon die Leiste selbst
+                 * ineinandergeschoben hat. */
+                umstellen(aktor, 'x_expand', true);
+                umstellen(aktor, 'x_align', Clutter.ActorAlign.CENTER);
+            }
+            if (aktor instanceof St.Label) {
+                const text = aktor.clutter_text;
+                if (text) {
+                    umstellen(text, 'line_wrap', true);
+                    umstellen(text, 'ellipsize', 0);  /* Pango: NONE */
+                }
+                umstellen(aktor, 'x_align', Clutter.ActorAlign.CENTER);
+            }
+            if (aktor instanceof St.Icon)
+                umstellen(aktor, 'x_align', Clutter.ActorAlign.CENTER);
+
+            for (const kind of aktor.get_children?.() ?? [])
+                durchgehen(kind);
+        };
+
+        for (const {behaelter} of this._entliehen) {
+            /* Der Behaelter selbst auch: Er ist das, was im
+             * Systembereich steht, und ohne ihn sitzt der ganze
+             * Block links statt mittig. */
+            umstellen(behaelter, 'x_expand', true);
+            umstellen(behaelter, 'x_align', Clutter.ActorAlign.CENTER);
+            durchgehen(behaelter);
+        }
+    }
+
+    _systemHinlegen() {
+        for (const {aktor, art, vorher} of this._umgestellt ?? []) {
+            try {
+                aktor[art] = vorher;
+            } catch {
+                /* Das Objekt ist schon weg - beim Abmelden der
+                 * Normalfall und kein Grund, den Rest stehen zu
+                 * lassen. */
+            }
+        }
+        this._umgestellt = null;
     }
 
     _systemZurueckgeben() {
@@ -613,8 +694,14 @@ export default class FensterleisteExtension extends Extension {
          * wollen, holt sich nur eine Ausnahme ab. */
         if (this._leiste?.istWeg) {
             this._entliehen = null;
+            this._umgestellt = null;
             return;
         }
+
+        /* Erst hinlegen, dann zurueckhaengen: Die Objekte muessen
+         * dorthin zurueck, wie sie kamen - und nicht senkrecht
+         * gestellt in einer waagerechten Leiste landen. */
+        this._systemHinlegen();
 
         for (const {behaelter, herkunft, stelle} of this._entliehen ?? []) {
             behaelter.get_parent()?.remove_child(behaelter);

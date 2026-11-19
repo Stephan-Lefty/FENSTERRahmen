@@ -162,14 +162,32 @@
 }
 
 /* Umbrechen statt abschneiden. Ohne das steht dort "19. N…" und die
- * Uhrzeit, um die es eigentlich geht, faellt weg. */
+ * Uhrzeit, um die es eigentlich geht, faellt weg.
+ *
+ * DIE BREITE IST PFLICHT, nicht Kosmetik: Ein umgebrochenes Label
+ * meldet seine Hoehe nur richtig, wenn seine Breite feststeht - und
+ * ohne richtige Hoehe schiebt sich das naechste Element darueber.
+ * Beim ersten Lauf lag das Netzwerksymbol auf der Uhrzeit
+ * (19.11.2026). */
 .fensterleiste-senkrecht .fensterleiste-system .clock {
     font-size: 9pt;
-    padding: 0;
+    padding: 2px 0;
+    width: 50px;
+    /* Zwei Zeilen brauchen zwei Zeilen Platz. Ohne die Mindesthoehe
+     * meldet das Label die Hoehe einer Zeile, und das naechste
+     * Element schiebt sich darueber. */
+    min-height: 32px;
+    text-align: center;
 }
 
 .fensterleiste-senkrecht .fensterleiste-system StLabel {
     text-align: center;
+}
+
+/* Etwas Luft zwischen Uhr und Systemsymbolen - sonst kleben die
+ * beiden Gruppen aneinander und sehen aus wie eine. */
+.fensterleiste-senkrecht .fensterleiste-system {
+    spacing: 6px;
 }
 
 /* Der Laufstrich gehoert an die Kante, an der die Leiste sitzt.
