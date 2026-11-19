@@ -252,13 +252,54 @@ def test_abgeschaffte_eintraege_verschwinden(tmp_path, monkeypatch):
     assert not alt.exists(), "Der abgeschaffte Eintrag steht noch da"
 
 
-def test_drei_eintraege_reichen():
-    """Zwei Stile und der Weg zurück - mehr braucht das Menü nicht."""
+def test_menue_deckt_beide_achsen_ab():
+    """Zwei Stile, vier Leistenplätze, der Weg zurück.
+
+    Die Achsen sind unabhängig: Wer die Leiste verschiebt, behält den
+    Stil, und umgekehrt. Deshalb braucht es nicht 2x4 Einträge,
+    sondern 2+4.
+    """
     from fensterwechsel.stand import EINTRAEGE
 
-    assert len(EINTRAEGE) == 3
     kennungen = {e[0] for e in EINTRAEGE}
-    assert kennungen == {"stil-links", "stil-mittig", "original"}
+    assert kennungen == {
+        "stil-links", "stil-mittig",
+        "leiste-unten", "leiste-oben", "leiste-links", "leiste-rechts",
+        "original",
+    }
+
+
+def test_leisten_eintraege_geben_keinen_stil_vor():
+    """Sonst würden sie den eingestellten Stil überschreiben."""
+    from fensterwechsel.stand import EINTRAEGE
+
+    for kennung, _, _, befehl in EINTRAEGE:
+        if kennung.startswith("leiste-"):
+            assert "--stil" not in befehl, kennung
+
+
+def test_stil_eintraege_geben_keine_leiste_vor():
+    """Und umgekehrt."""
+    from fensterwechsel.stand import EINTRAEGE
+
+    for kennung, _, _, befehl in EINTRAEGE:
+        if kennung.startswith("stil-"):
+            assert "--leiste" not in befehl, kennung
+
+
+def test_stand_merkt_sich_beides(tmp_path, monkeypatch):
+    from fensterwechsel.stand import lies_stand, schreibe_stand
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    schreibe_stand("zentriert", "links")
+    assert lies_stand() == ("zentriert", "links")
+
+
+def test_stand_ohne_datei_ist_original(tmp_path, monkeypatch):
+    from fensterwechsel.stand import lies_stand
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "leer"))
+    assert lies_stand() == ("original", "unten")
 
 
 def test_gruppe_nimmt_alle_eintraege_auf():

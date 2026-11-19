@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .backend import STIL_LINKS, STIL_MITTIG
+from .backend import LEISTE_UNTEN, LEISTENPLAETZE, STIL_LINKS, STIL_MITTIG, STILE
 
 ORIGINAL = "original"
 
@@ -28,23 +28,38 @@ def standdatei() -> Path:
     return _datenordner() / "stand"
 
 
-def lies_stand() -> str:
-    """Liefert ORIGINAL, STIL_LINKS oder STIL_MITTIG.
+def lies_stand() -> tuple[str, str]:
+    """Liefert (stil, leiste).
 
-    Ohne Datei gilt ORIGINAL - wer FENSTERWechsel noch nie benutzt
-    hat, sitzt vor einem unveraenderten Desktop.
+    stil ist ORIGINAL, STIL_LINKS oder STIL_MITTIG; leiste einer der
+    vier Plaetze. Ohne Datei gilt (ORIGINAL, LEISTE_UNTEN) - wer
+    FENSTERWechsel noch nie benutzt hat, sitzt vor einem
+    unveraenderten Desktop.
+
+    BEIDE Werte, nicht nur der Stil: Sonst kann ein Menueeintrag, der
+    die Leiste verschiebt, den eingestellten Stil nicht behalten -
+    und einer, der den Stil wechselt, nicht den Leistenplatz. Beide
+    Achsen sind unabhaengig, und das muessen sie auch im Gedaechtnis
+    bleiben (Stephan, 19.11.2026: "wie verschiebe ich jetzt z.B. die
+    mittige Leiste nach links?").
     """
     datei = standdatei()
     if not datei.is_file():
-        return ORIGINAL
-    inhalt = datei.read_text(encoding="utf-8").strip()
-    return inhalt if inhalt in (STIL_LINKS, STIL_MITTIG) else ORIGINAL
+        return ORIGINAL, LEISTE_UNTEN
+
+    zeilen = datei.read_text(encoding="utf-8").split()
+    stil = zeilen[0] if zeilen and zeilen[0] in STILE else ORIGINAL
+    leiste = (
+        zeilen[1] if len(zeilen) > 1 and zeilen[1] in LEISTENPLAETZE
+        else LEISTE_UNTEN
+    )
+    return stil, leiste
 
 
-def schreibe_stand(wert: str) -> None:
+def schreibe_stand(stil: str, leiste: str = LEISTE_UNTEN) -> None:
     datei = standdatei()
     datei.parent.mkdir(parents=True, exist_ok=True)
-    datei.write_text(f"{wert}\n", encoding="utf-8")
+    datei.write_text(f"{stil} {leiste}\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------- Menüeinträge
@@ -68,7 +83,7 @@ def schreibe_stand(wert: str) -> None:
 # Im Startmenue steht fuer einen Eintrag rund eine Handbreit Platz;
 # alles darueber wird mit "..." abgeschnitten. Mit dem ausgeschriebenen
 # "FENSTERWechsel:" davor blieb bei zwei Eintraegen genau
-# "FENSTERWechsel: Windows..." uebrig - zweimal dasselbe, nicht
+# "FENSTERWechsel: Win..." uebrig - zweimal dasselbe, nicht
 # unterscheidbar (Stephan, 19.11.2026, mit Bildschirmfoto).
 #
 # Deshalb zweierlei: die Kurzform "FW:" UND das Unterscheidende so
@@ -84,17 +99,41 @@ def schreibe_stand(wert: str) -> None:
 EINTRAEGE = (
     (
         "stil-links",
-        "FW: Windows (links)",
-        "Taskleiste unten, Symbole links, Startmenü mit Kategorien "
+        "FW: Win (am Rand)",
+        "Taskleiste unten, Symbole am Rand, Startmenü mit Kategorien "
         "und vollständiger Programmliste",
         f"anwenden --wirklich --warten --stil {STIL_LINKS}",
     ),
     (
         "stil-mittig",
-        "FW: Windows 11 (mittig)",
+        "FW: Win (zentriert)",
         "Taskleiste unten, Symbole mittig, Startmenü mit angehefteten "
         "Programmen als Kacheln",
         f"anwenden --wirklich --warten --stil {STIL_MITTIG}",
+    ),
+    (
+        "leiste-unten",
+        "FW: Leiste unten",
+        "Verschiebt die Leiste an den unteren Rand – der Stil bleibt",
+        "anwenden --wirklich --warten --leiste unten",
+    ),
+    (
+        "leiste-oben",
+        "FW: Leiste oben",
+        "Verschiebt die Leiste an den oberen Rand – der Stil bleibt",
+        "anwenden --wirklich --warten --leiste oben",
+    ),
+    (
+        "leiste-links",
+        "FW: Leiste links",
+        "Stellt die Leiste senkrecht an den linken Rand – der Stil bleibt",
+        "anwenden --wirklich --warten --leiste links",
+    ),
+    (
+        "leiste-rechts",
+        "FW: Leiste rechts",
+        "Stellt die Leiste senkrecht an den rechten Rand – der Stil bleibt",
+        "anwenden --wirklich --warten --leiste rechts",
     ),
     (
         "original",
@@ -116,11 +155,11 @@ EINTRAEGE = (
 # KEIN Eintrag fuer den Bericht - bewusst (Stephan, 19.11.2026:
 # "Braucht man den Befehl Stand anzeigen überhaupt?").
 #
-# Nein. Die Zielgruppe sind Leute, die von Windows kommen; fuer die
+# Nein. Die Zielgruppe sind Umsteiger; fuer die
 # ist ein Terminalfenster mit Pfeilen, Haken und Schemanamen keine
 # Hilfe. Und die Information steht ohnehin auf dem Bildschirm: Wer
-# die Taskleiste links sieht, hat den Windows-Stil; wer sie mittig
-# sieht, den von Windows 11; wer keine sieht, das Original.
+# die Taskleiste links sieht, hat den klassischen Stil; wer sie mittig
+# sieht, den neueren; wer keine sieht, das Original.
 #
 # Die Hinweise auf fehlende Pakete gehen nicht verloren - die zeigt
 # "anwenden" ebenfalls an. Und wer wirklich nachsehen will, hat ein
@@ -157,7 +196,7 @@ Exec=fensterwechsel {befehl}
 Icon={symbol}
 Terminal=true
 Categories=System;Settings;
-Keywords=Windows;GNOME;Plasma;Umstieg;Oberfläche;FENSTERWechsel;
+Keywords=Win;GNOME;Plasma;Umstieg;Oberfläche;FENSTERWechsel;
 """
 
 
@@ -288,7 +327,7 @@ def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
 
 # ----------------------------------------------- Anheften im Startmenü
 #
-# ArcMenus Windows-11-Layout zeigt oben "Angeheftet". Dort standen bis
+# ArcMenus Kachel-Layout zeigt oben "Angeheftet". Dort standen bis
 # zum 19.11.2026 nur Firefox, Dateien, Terminal und ArcMenus eigene
 # Einstellungen - Letztere ohne Symbol, weil sie auf ein internes
 # Icon zeigen, das die Oberfläche nicht findet.

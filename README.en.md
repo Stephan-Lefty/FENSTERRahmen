@@ -2,7 +2,7 @@
 
 # FENSTERWechsel
 
-A familiar desktop for people coming from Windows – on GNOME **and**
+A familiar desktop for people switching over – on GNOME **and**
 KDE Plasma.
 
 **For Debian 13 and Arch/Manjaro.** Both are intended targets from the
@@ -10,19 +10,20 @@ start.
 
 ## What it does
 
-FENSTERWechsel configures the desktop so that someone arriving from
-Windows can find their way around: taskbar at the bottom, start menu
+FENSTERWechsel configures the desktop so that people switching over
+can find their way around: taskbar at the bottom, start menu
 with categories and a full application list, window buttons on the
 right, Alt+Tab switching individual windows, double-click in the file
 manager.
 
-What it does **not** do: imitate Windows.
+What it does **not** do: imitate another system.
 
 ## Why no theme
 
 This is the most important decision in this program, so it goes first.
 
-There are ready-made themes that make GNOME look like Windows 11. They
+There are ready-made themes that make GNOME look like another system.
+They
 have three problems, and any one of them would be disqualifying:
 
 **They don't last.** A replaced stylesheet does not survive a GNOME
@@ -37,8 +38,8 @@ individual applications. The result would be a visual break in the
 middle of the system, affecting exactly the people who depend on
 recognisability.
 
-**They are legally awkward.** Redrawn Windows icons and Segoe UI do not
-belong in a public repository.
+**They are legally awkward.** Redrawn third-party icons and protected
+fonts do not belong in a repository.
 
 Familiarity does not come from the colour of a button anyway, but from
 finding it where you look for it. That is precisely what

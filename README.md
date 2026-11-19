@@ -11,19 +11,20 @@ gemeint.
 
 ## Was es tut
 
-FENSTERWechsel stellt den Schreibtisch so ein, dass jemand, der von
-Windows kommt, sich zurechtfindet: Taskleiste unten, Startmenü mit
+FENSTERWechsel stellt den Schreibtisch so ein, dass Umsteiger sich
+zurechtfinden: Taskleiste unten, Startmenü mit
 Kategorien und vollständiger Programmliste, Fensterknöpfe rechts,
 Alt+Tab schaltet einzelne Fenster, Doppelklick im Dateimanager.
 
-Was es **nicht** tut: Windows nachbauen.
+Was es **nicht** tut: ein anderes System nachbauen.
 
 ## Warum kein Theme
 
 Das ist die wichtigste Entscheidung in diesem Programm, deshalb steht
 sie oben.
 
-Es gibt fertige Themes, die GNOME wie Windows 11 aussehen lassen. Sie
+Es gibt fertige Themes, die GNOME wie ein anderes System aussehen
+lassen. Sie
 haben drei Probleme, und jedes allein wäre ein Ausschlussgrund:
 
 **Sie halten nicht.** Ein ersetztes Stylesheet überlebt kein
@@ -38,8 +39,8 @@ bricht den Dunkelmodus und einzelne Programme. Das Ergebnis wäre ein
 optischer Bruch mitten im System, bei Leuten, die auf Wiedererkennbarkeit
 angewiesen sind.
 
-**Sie sind rechtlich heikel.** Nachgezeichnete Windows-Symbole und
-Segoe UI gehören nicht in ein öffentliches Repository.
+**Sie sind rechtlich heikel.** Nachgezeichnete fremde Symbole und
+geschützte Schriften gehören nicht in ein Repository.
 
 Vertrautheit kommt ohnehin nicht von der Farbe eines Knopfes, sondern
 davon, dass er dort liegt, wo man ihn sucht. Genau das stellt

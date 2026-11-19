@@ -12,7 +12,7 @@ look at the dry run first.
 
 **What it does**
 
-- Configures nine features that help people arriving from Windows:
+- Configures nine features that help people switching over:
   taskbar at the bottom, start menu with categories and a full
   application list, window buttons on the right, Alt+Tab for single
   windows, snapping into corners, double-click and list view in the

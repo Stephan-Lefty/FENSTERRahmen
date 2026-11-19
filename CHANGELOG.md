@@ -12,7 +12,7 @@ sieht sich vorher den Trockenlauf an.
 
 **Was es tut**
 
-- Stellt neun Merkmale ein, die Windows-Umsteigern den Weg erleichtern:
+- Stellt neun Merkmale ein, die Umsteigern den Weg erleichtern:
   Taskleiste unten, Startmenü mit Kategorien und vollständiger
   Programmliste, Fensterknöpfe rechts, Alt+Tab für einzelne Fenster,
   Einrasten in Ecken, Doppelklick und Listenansicht im Dateimanager,

@@ -99,26 +99,33 @@ class Antwort:
 
 #: Die zwei Spielarten des vertrauten Stils.
 #:
-#: LINKS  ist Windows 7 bis 10: Startknopf und Programme am linken
+#: LINKS  ist der klassische Stil: Startknopf und Programme am linken
 #:        Rand, Startmenue mit Kategorien UND vollstaendiger
 #:        Programmliste.
-#: MITTIG ist Windows 11: Symbole in der Leistenmitte, Startmenue mit
+#: MITTIG ist der neuere Stil: Symbole in der Leistenmitte, Startmenue mit
 #:        angehefteten Programmen als Raster.
 #:
 #: LINKS ist die Vorgabe, weil die Programmliste dort ohne weiteren
 #: Klick sichtbar ist. MITTIG gibt es, weil neuere Umsteiger genau das
 #: gewohnt sind - die Wahl trifft der Benutzer, nicht dieses Programm.
-STIL_LINKS = "links"
-STIL_MITTIG = "mittig"
+# "rand" und "zentriert" statt "links" und "mittig" (Stephan,
+# 19.11.2026). Das beseitigt eine Doppeldeutigkeit: "links" meinte
+# bisher die Anordnung der Symbole UND einen der vier Leistenplaetze.
+# Zwei verschiedene Dinge unter demselben Wort sind eine Einladung
+# zum Missverstaendnis - gerade in einer Kommandozeile, wo
+# "--stil links --leiste links" etwas voellig anderes bedeutet als
+# es aussieht.
+STIL_LINKS = "rand"
+STIL_MITTIG = "zentriert"
 STILE = (STIL_LINKS, STIL_MITTIG)
 
 #: Wo die Leiste sitzt. Geprueft am 19.11.2026 im Quelltext von
 #: dash-to-panel (positions.js: "export const BOTTOM = 'BOTTOM'") -
 #: die Werte sind die Namen selbst, in Grossbuchstaben.
 #:
-#: Unten ist die Vorgabe, weil dort jede Windows-Fassung seit 95 ihre
-#: Leiste hat. Die anderen drei gibt es, weil manche Leute sie seit
-#: jeher woanders haben - unter Windows laesst sich die Leiste
+#: Unten ist die Vorgabe, weil die Leiste auf dem gewohnten System
+#: seit jeher dort sitzt. Die anderen drei gibt es, weil manche sie
+#: jeher woanders haben - auch dort laesst sich die Leiste
 #: genauso verschieben.
 LEISTE_UNTEN = "unten"
 LEISTE_OBEN = "oben"

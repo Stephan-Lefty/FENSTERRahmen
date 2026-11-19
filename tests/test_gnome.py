@@ -327,32 +327,32 @@ def test_startknopf_symbol_hat_durchsichtige_ecken():
 # ----------------------------------------------------- Die zwei Stile
 
 
-def test_stil_links_setzt_symbole_an_den_rand():
+def test_stil_rand_setzt_symbole_an_den_rand():
     antwort = gnome.taskleiste_unten(gnome_vollstaendig())
     wert = [s for s in antwort.schritte if s.befehl[-2] == "panel-element-positions"][0].befehl[-1]
     assert '"element":"taskbar","visible":true,"position":"stackedTL"' in wert
 
 
-def test_stil_mittig_zentriert_auf_dem_bildschirm():
+def test_stil_zentriert_auf_dem_bildschirm():
     """centerMonitor, nicht centerBox.
 
     centerBox zentriert zwischen den Nachbarelementen, nicht auf dem
     Bildschirm - bei einer Uhr rechts säße die Leiste sichtbar schief.
     """
     umgebung = gnome_vollstaendig()
-    umgebung.stil = "mittig"
+    umgebung.stil = "zentriert"
     antwort = gnome.taskleiste_unten(umgebung)
     wert = [s for s in antwort.schritte if s.befehl[-2] == "panel-element-positions"][0].befehl[-1]
     assert '"element":"taskbar","visible":true,"position":"centerMonitor"' in wert
 
 
-def test_stil_links_waehlt_mint():
+def test_stil_rand_waehlt_mint():
     antwort = gnome.startmenue_mit_programmliste(gnome_vollstaendig())
     gesetzt = [s for s in antwort.schritte if s.befehl[-2] == "menu-layout"][0]
     assert gesetzt.befehl[-1] == "'Mint'"
 
 
-def test_stil_mittig_waehlt_eleven():
+def test_stil_zentriert_waehlt_eleven():
     """Nur hier ist Eleven richtig - als Vorgabe wäre es falsch.
 
     Eleven versteckt die Programmliste hinter einem Knopf. Wer den
@@ -360,7 +360,7 @@ def test_stil_mittig_waehlt_eleven():
     wählt, bekommt die Liste sofort.
     """
     umgebung = gnome_vollstaendig()
-    umgebung.stil = "mittig"
+    umgebung.stil = "zentriert"
     antwort = gnome.startmenue_mit_programmliste(umgebung)
     gesetzt = [s for s in antwort.schritte if s.befehl[-2] == "menu-layout"][0]
     assert gesetzt.befehl[-1] == "'Eleven'"
@@ -388,7 +388,7 @@ def test_startknopf_wandert_mit_der_leiste():
     landete dann vor der Uhr. Stattdessen bleibt er in der leftBox,
     und die wandert gemeinsam mit der Fensterliste.
     """
-    for stil, erwartet in (("links", "stackedTL"), ("mittig", "centerMonitor")):
+    for stil, erwartet in (("rand", "stackedTL"), ("zentriert", "centerMonitor")):
         umgebung = gnome_vollstaendig()
         umgebung.stil = stil
 
@@ -429,8 +429,8 @@ def test_hauptschalter_kommt_vor_dem_einschalten():
 def test_hintergrund_haengt_am_stil():
     from fensterwechsel.gnome import hintergrund
 
-    assert hintergrund("links").endswith("hintergrund-windows.png")
-    assert hintergrund("mittig").endswith("hintergrund-windows.png")
+    assert hintergrund("rand").endswith("hintergrund-vertraut.png")
+    assert hintergrund("zentriert").endswith("hintergrund-vertraut.png")
     assert hintergrund("original").endswith("hintergrund-gnome.png")
 
 
@@ -439,7 +439,7 @@ def test_hintergrundbilder_liegen_im_paket():
 
     from fensterwechsel.gnome import hintergrund
 
-    for stil in ("links", "original"):
+    for stil in ("rand", "original"):
         assert Path(hintergrund(stil)).is_file(), stil
 
 

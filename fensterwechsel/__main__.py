@@ -112,10 +112,13 @@ def _warte_auf_eingabe() -> None:
 
 def _befehl_bericht(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
-    stil = getattr(args, "stil", None) or STIL_LINKS
-    leiste = getattr(args, "leiste", None) or LEISTE_UNTEN
+    gemerkt_stil, gemerkt_leiste = lies_stand()
+    stil = getattr(args, "stil", None) or (
+        gemerkt_stil if gemerkt_stil != ORIGINAL else STIL_LINKS
+    )
+    leiste = getattr(args, "leiste", None) or gemerkt_leiste
     _zeige_bericht(erstelle_bericht(desktop, EchteUmgebung(stil, leiste)))
-    print(f"\nJetziger Stand: {lies_stand()}")
+    print(f"\nJetziger Stand: {gemerkt_stil}, Leiste {gemerkt_leiste}")
     return 0
 
 
@@ -146,8 +149,13 @@ def _umbrechen(text: str, breite: int) -> list[str]:
 
 def _befehl_anwenden(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
-    stil = args.stil or STIL_LINKS
-    leiste = args.leiste or LEISTE_UNTEN
+    # Was nicht angegeben ist, kommt aus dem Gedächtnis. DAS ist der
+    # Grund, warum der Stand beides speichert: Ein Menüeintrag, der
+    # nur die Leiste verschiebt, soll den eingestellten Stil behalten
+    # - und einer, der den Stil wechselt, den Leistenplatz.
+    gemerkt_stil, gemerkt_leiste = lies_stand()
+    stil = args.stil or (gemerkt_stil if gemerkt_stil != ORIGINAL else STIL_LINKS)
+    leiste = args.leiste or gemerkt_leiste
     bericht = erstelle_bericht(desktop, EchteUmgebung(stil, leiste))
     schritte = bericht.schritte
 
@@ -209,7 +217,7 @@ def _befehl_anwenden(args) -> int:
     if fehlgeschlagen:
         print(f"{fehlgeschlagen} fehlgeschlagen - siehe oben.", file=sys.stderr)
 
-    schreibe_stand(stil)
+    schreibe_stand(stil, leiste)
 
     # Die Menüeinträge gehören zum Ergebnis, nicht zu einem eigenen
     # Befehl: Wer umgestellt hat, soll den Weg zurück finden, ohne
@@ -390,6 +398,9 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
 def _befehl_zurueck(args) -> int:
     ordner = sicherungsordner()
     desktop = _desktop_bestimmen(args.desktop)
+    # Den Leistenplatz behalten: Wer zurückgeht und später wieder
+    # umstellt, soll seine Leiste dort wiederfinden, wo er sie hatte.
+    _, leiste = lies_stand()
 
     # Unter GNOME geht es auch ohne Sicherung: Die Pfade zu leeren
     # ergibt die Werkseinstellung. Siehe hole_gnome_zurueck().
@@ -418,7 +429,7 @@ def _befehl_zurueck(args) -> int:
         # wirklich aus sind - ohne das blieben sie eingeschaltet,
         # weil ihr Schluessel vorher gar nicht gesetzt war und
         # deshalb nicht im Abzug steht.
-        schreibe_stand(ORIGINAL)
+        schreibe_stand(ORIGINAL, leiste)
 
         # Die Menüeinträge bleiben AUSDRÜCKLICH stehen.
         #
@@ -535,8 +546,8 @@ def main(argv: list[str] | None = None) -> int:
         "--stil",
         choices=STILE,
         help=(
-            "links = Windows 7 bis 10 (Vorgabe), "
-            "mittig = Windows 11"
+            "rand = Symbole am linken Rand (Vorgabe), "
+            "zentriert = Symbole in der Leistenmitte"
         ),
     )
     zerleger.add_argument(

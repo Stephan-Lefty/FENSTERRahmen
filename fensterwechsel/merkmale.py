@@ -93,8 +93,9 @@ KATALOG: tuple[Merkmal, ...] = (
     Merkmal(
         "schreibtisch_symbole",
         "Symbole und Papierkorb auf dem Schreibtisch",
-        "Der Schreibtisch ist bei Windows ein Ablageort. Ohne Symbole "
-        "ist er eine leere Fläche, und der Papierkorb ist nirgends.",
+        "Auf dem gewohnten System ist der Schreibtisch ein Ablageort. "
+        "Ohne Symbole ist er eine leere Fläche, und der Papierkorb ist "
+        "nirgends.",
     ),
     Merkmal(
         "tastenkuerzel",

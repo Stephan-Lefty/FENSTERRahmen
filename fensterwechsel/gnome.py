@@ -2,7 +2,7 @@
 
 Alles hier laeuft ueber gsettings. Kein Theme, keine Datei in
 /usr/share, kein Eingriff in GNOME selbst - das ist der Punkt, an dem
-dieses Programm sich von den ueblichen "Windows-Look"-Bastelanleitungen
+dieses Programm sich von den ueblichen Umbau-Anleitungen
 unterscheidet. Eine dconf-Einstellung ueberlebt ein GNOME-Upgrade; ein
 ersetztes Stylesheet nicht.
 
@@ -52,11 +52,11 @@ def hintergrund(stil: str) -> str:
     nicht zur Optik im Sinne eines Themes. Ein Hintergrundbild
     ueberschreibt nichts und laesst sich mit zwei Klicks aendern.
     """
-    name = "hintergrund-gnome.png" if stil == ORIGINAL_STIL else "hintergrund-windows.png"
+    name = "hintergrund-gnome.png" if stil == ORIGINAL_STIL else "hintergrund-vertraut.png"
     return bild(name)
 
 
-#: Kennung fuer "kein Windows-Stil" - hier nur, um den Hintergrund
+#: Kennung fuer "kein vertrauter Stil" - hier nur, um den Hintergrund
 #: zuzuordnen, ohne stand.py zu importieren (das wuerde einen Kreis
 #: ergeben: stand -> backend -> gnome -> stand).
 ORIGINAL_STIL = "original"
@@ -98,12 +98,16 @@ PAKETE = {
 # Es versteckt die Programmliste hinter einem Knopf und verfehlt damit
 # das Merkmal, um das es geht.
 LAYOUT_WUNSCH = {
-    # Windows 7 bis 10: Kategorien UND Programmliste, beides sofort da.
+    # Klassisch: Kategorien UND Programmliste, beides sofort da.
     STIL_LINKS: ("Mint", "mint", "Redmond", "redmond"),
-    # Windows 11: angeheftete Programme als Raster. Die Programmliste
+    # Neuerer Stil: angeheftete Programme als Raster. Die Programmliste
     # steckt hier hinter einem Knopf - fuer dieses Layout ist das
-    # richtig, weil es genau das nachbildet, was Windows-11-Umsteiger
+    # richtig, weil es genau das nachbildet, was neuere Umsteiger
     # kennen. Als VORGABE waere es falsch, deshalb steht es nur hier.
+    # Die Namen hier sind ArcMenus EIGENE Layout-Werte, keine
+    # Bezeichnungen von uns. Sie stehen so im Schema der Erweiterung
+    # und muessen woertlich uebereinstimmen - ein geaenderter Wert
+    # faellt still auf Default zurueck.
     STIL_MITTIG: ("Eleven", "11", "Windows", "windows"),
 }
 
@@ -149,7 +153,7 @@ UEBERSETZUNG_QUELLE = (
 #   activitiesButton visible=false Dasselbe fuer "Aktivitaeten".
 #
 # Die Reihenfolge der Eintraege ist die Reihenfolge in der Leiste:
-# links die Programme, rechts Uhr und Systemmenue - wie bei Windows.
+# links die Programme, rechts Uhr und Systemmenue - wie gewohnt.
 def monitorschluessel(umgebung: Umgebung, schema: str, schluessel: str) -> str:
     """Unter welchem Schluessel dash-to-panel diesen Monitor fuehrt.
 
@@ -194,8 +198,8 @@ def elemente(stil: str, leiste: str = LEISTE_UNTEN, monitor: str = "0") -> str:
 
     Der einzige Unterschied ist die Position der Fensterliste:
 
-        STIL_LINKS   "stackedTL"    Symbole am linken Rand (Win 7-10)
-        STIL_MITTIG  "centerMonitor" Symbole in der Mitte (Win 11)
+        STIL_LINKS   "stackedTL"    Symbole am linken Rand (klassisch)
+        STIL_MITTIG  "centerMonitor" Symbole in der Mitte (neuer)
 
     "centerMonitor" statt "centerBox": Letzteres zentriert zwischen
     den Nachbarelementen, nicht auf dem Bildschirm - bei einer Uhr
@@ -217,7 +221,8 @@ def elemente(stil: str, leiste: str = LEISTE_UNTEN, monitor: str = "0") -> str:
     # "stackedTL" oben und "stackedBR" unten - die Begriffe sind
     # relativ zur Leiste, nicht zum Bildschirm. Die Aufteilung passt
     # dadurch von selbst: Startknopf und Programme oben, Uhr und
-    # Systemmenue unten. Genau so sitzt eine seitliche Windows-Leiste.
+    # Systemmenue unten. Genau so sitzt eine seitliche Leiste auch
+    # auf dem gewohnten System.
     #
     # "centerMonitor" ergibt dort eine senkrecht zentrierte
     # Programmliste - auch das stimmt.
@@ -377,8 +382,8 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
     # bewusst, statt fuer eine Kosmetik die Monitorerkennung
     # nachzubauen.
     #
-    # Symbole links, nicht mittig: Mittig ist Windows 11, links ist
-    # Windows 7 bis 10 - und damit das, was mehr Umsteiger kennen.
+    # Symbole links, nicht mittig: Mittig ist der neuere Stil, links
+    # der klassische - und damit das, was mehr Umsteiger kennen.
     # Umstellbar ueber --stil mittig.
     mk = monitorschluessel(umgebung, schema, "panel-positions")
 
@@ -515,7 +520,7 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
                 umgebung,
             ),
             # Der Startknopf gehoert dorthin, wo auch die Symbole
-            # sind. Bei Windows 11 ist er Teil der zentrierten
+            # sind. Beim mittigen Stil ist er Teil der zentrierten
             # Gruppe, nicht ein einzelnes Symbol am linken Rand -
             # sonst steht er allein in der Ecke, waehrend alles
             # andere in der Mitte sitzt (gemeldet von Stephan am

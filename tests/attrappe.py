@@ -22,7 +22,7 @@ class Attrappe:
         schemata: dict[str, dict[str, tuple[str, ...]]] | None = None,
         schemadirs: dict[str, str] | None = None,
         dateien: set[str] | None = None,
-        stil: str = "links",
+        stil: str = "rand",
         leiste: str = "unten",
         werte: dict[str, str] | None = None,
     ) -> None:
