@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import __version__
@@ -677,17 +678,64 @@ def _befehl_ordnerfarbe(args) -> int:
         )
         return 1
 
-    ergebnis = subprocess.run(
-        ["gsettings", "set", ICON_SCHEMA, "icon-theme", pfad.name],
-        capture_output=True, text=True,
-    )
-    if ergebnis.returncode != 0:
-        print(f"Symbolsatz nicht gesetzt: {ergebnis.stderr.strip()}", file=sys.stderr)
+    if not _symbolsatz_setzen(pfad.name):
         return 1
 
     print(f"{anzahl} Ordnersymbole in {args.farbe} – sofort sichtbar.")
     print("Zurück mit:  fensterwechsel ordnerfarbe --zuruecksetzen")
     return 0
+
+
+def _symbolsatz_setzen(name: str) -> bool:
+    """Den Symbolsatz einstellen – und zwar so, dass es auffällt.
+
+    DER NAME BLEIBT GLEICH, DER INHALT NICHT.
+
+    Gemeldet von Stephan am 19.11.2026: "Die Farbe ändert sich jetzt
+    nicht mehr bei dem Ordner auf dem Desktop." Beim ersten Mal
+    wirkte es, danach nicht mehr - und das lag nicht am Desktop.
+
+    Unser Symbolsatz heißt immer "FENSTERWechsel-Ordner". Beim
+    ersten Lauf ändert sich der Wert von "Adwaita" auf diesen Namen,
+    und alle Programme laden neu. Beim zweiten Lauf ändern sich nur
+    die Dateien darin - der Name bleibt, also meldet gsettings keine
+    Änderung, also lädt niemand neu. Die neuen Symbole liegen da und
+    werden nicht angesehen.
+
+    Der Umweg über Adwaita erzwingt es: zweimal eine echte Änderung.
+    Das kurze Flackern ist der Preis dafür, dass man das Ergebnis
+    sieht, ohne sich abzumelden.
+
+    In meinen eigenen Versuchen hatte ich genau das von Hand getan -
+    und deshalb nie bemerkt, dass der Befehl es nicht tut.
+    """
+    jetzt = subprocess.run(
+        ["gsettings", "get", ICON_SCHEMA, "icon-theme"],
+        capture_output=True, text=True,
+    )
+    schon_gesetzt = name in (jetzt.stdout or "")
+
+    if schon_gesetzt:
+        subprocess.run(
+            ["gsettings", "set", ICON_SCHEMA, "icon-theme", "Adwaita"],
+            capture_output=True, text=True,
+        )
+        # Kurz, aber nicht null: Die Programme brauchen einen Moment,
+        # um die Änderung überhaupt zu bemerken. Ohne Pause sehen sie
+        # am Ende nur den Endwert - und der ist derselbe wie vorher.
+        time.sleep(0.4)
+
+    ergebnis = subprocess.run(
+        ["gsettings", "set", ICON_SCHEMA, "icon-theme", name],
+        capture_output=True, text=True,
+    )
+    if ergebnis.returncode != 0:
+        print(
+            f"Symbolsatz nicht gesetzt: {ergebnis.stderr.strip()}",
+            file=sys.stderr,
+        )
+        return False
+    return True
 
 
 def _ordnerfarbe_einzeln(ordner, farbe, faerben, befehl_bauen) -> int:
