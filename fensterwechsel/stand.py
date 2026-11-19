@@ -242,6 +242,38 @@ def gruppe_schritte(desktop: str = "gnome") -> list[list[str]]:
     ]
 
 
+def fremde_dopplungen(dconf_abzug: str) -> list[str]:
+    """Findet Gruppen, die dasselbe enthalten wie unsere.
+
+    GNOME legt beim Zusammenfassen per Maus eine Gruppe mit zufälliger
+    UUID an. Wer das von Hand gemacht hat und danach FENSTERWechsel
+    laufen lässt, hat zwei Gruppen gleichen Namens mit demselben
+    Inhalt nebeneinander (Stephan, 19.11.2026: "aber nicht sauber").
+
+    Erkannt werden sie daran, dass sie unsere .desktop-Dateien
+    enthalten - nicht am Namen. Eine Gruppe, die jemand "Umschalten"
+    genannt und mit unseren Einträgen gefüllt hat, ist genauso eine
+    Dopplung.
+    """
+    gefunden = []
+    kennung = None
+    hat_unsere = False
+
+    for zeile in dconf_abzug.splitlines():
+        zeile = zeile.strip()
+        if zeile.startswith("[folders/"):
+            if kennung and hat_unsere and kennung != GRUPPE:
+                gefunden.append(kennung)
+            kennung = zeile[len("[folders/"):].rstrip("]/")
+            hat_unsere = False
+        elif zeile.startswith("apps=") and "de.stephanlefty.FENSTERWechsel." in zeile:
+            hat_unsere = True
+
+    if kennung and hat_unsere and kennung != GRUPPE:
+        gefunden.append(kennung)
+    return gefunden
+
+
 def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
     """Ergänzt die Gruppe in folder-children - ohne die anderen zu verlieren.
 
@@ -264,23 +296,45 @@ def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
 # Stephan wollte die FENSTERWechsel-Befehle dort haben. Sie bringen
 # ihr Symbol aus der .desktop-Datei mit, also erscheint es auch.
 
-def anheften(vorhandene_ids: list[str]) -> list[str] | None:
+def anheften(roh: str) -> str | None:
     """Ergänzt die eigenen Einträge in der Anheftungsliste.
 
-    ERGÄNZEN, nicht ersetzen: Dort stehen Firefox, Dateien und was
-    der Benutzer selbst angeheftet hat. Dieselbe Regel wie bei
-    folder-children - eine Liste zu überschreiben, die einem nicht
-    allein gehört, ist der schnellste Weg, Vertrauen zu verlieren.
+    Bekommt den GVariant-TEXT und gibt den neuen Text zurück, nicht
+    eine Liste von Kennungen. Das ist der Kern der Sache:
+
+    Der erste Versuch las nur die ids heraus und baute daraus eine
+    neue Liste - und warf dabei alle anderen Felder weg. Aus
+
+        {'id': '...', 'name': 'ArcMenu Settings', 'icon': '...'}
+
+    wurde {'id': '...'}. Ohne Namen zeigte ArcMenu den Kopf seiner
+    Übersetzungsdatei an: "Project-Id-Version: Ar..." (Stephan,
+    19.11.2026, mit Bildschirmfoto).
+
+    Damit war genau die Regel verletzt, die zwei Absätze weiter oben
+    steht: ergänzen, nicht ersetzen. Sie gilt nicht nur für die
+    Liste, sondern für jeden Eintrag darin.
+
+    Jetzt bleiben die vorhandenen Blöcke unangetastet, und die
+    eigenen werden hinten angehängt.
 
     None heißt: steht schon alles drin.
     """
     eigene = [eintrag_pfad(k).name for k, *_ in EINTRAEGE]
-    fehlende = [e for e in eigene if e not in vorhandene_ids]
+    fehlende = [e for e in eigene if e not in roh]
     if not fehlende:
         return None
-    return [*vorhandene_ids, *fehlende]
 
+    neue = ", ".join("{'id': '" + e + "'}" for e in fehlende)
+    bestand = roh.strip()
 
-def anheften_wert(ids: list[str]) -> str:
-    """Baut den GVariant-Text für pinned-apps (Typ aa{ss})."""
-    return "[" + ", ".join("{'id': '" + i + "'}" for i in ids) + "]"
+    # Leere Liste? Dann gibt es nichts zu erhalten.
+    if bestand in ("[]", "@aa{ss} []", ""):
+        return "[" + neue + "]"
+
+    # Sonst vor der schliessenden Klammer einhaengen - der Bestand
+    # bleibt Zeichen fuer Zeichen, wie er war.
+    schluss = bestand.rfind("]")
+    if schluss == -1:
+        return "[" + neue + "]"
+    return bestand[:schluss].rstrip().rstrip(",") + ", " + neue + "]"

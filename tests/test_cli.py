@@ -292,25 +292,66 @@ def test_gruppe_ueberschreibt_andere_nicht():
     assert gruppe_eintragen(["System", GRUPPE]) is None
 
 
-def test_anheften_ergaenzt_statt_zu_ersetzen():
-    """Dort stehen Firefox und was der Benutzer selbst angeheftet hat."""
-    from fensterwechsel.stand import EINTRAEGE, anheften
+def test_anheften_erhaelt_name_und_icon():
+    """Der Kern des Fehlers vom 19.11.2026.
 
-    vorhanden = ["firefox.desktop", "org.gnome.Nautilus.desktop"]
-    neu = anheften(vorhanden)
-    assert neu[:2] == vorhanden, "Vorhandene wurden verändert"
-    assert len(neu) == len(vorhanden) + len(EINTRAEGE)
+    Der erste Versuch las nur die ids heraus und baute daraus eine
+    neue Liste - dabei gingen name und icon verloren. Aus ArcMenus
+    eigenem Eintrag wurde {'id': ...} ohne Namen, und die Oberfläche
+    zeigte stattdessen den Kopf der Übersetzungsdatei an:
+    "Project-Id-Version: Ar...".
+    """
+    from fensterwechsel.stand import anheften
+
+    bestand = (
+        "[{'id': 'firefox.desktop'}, "
+        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
+        "'name': 'ArcMenu Settings', 'icon': 'ArcMenu_ArcMenuIcon'}]"
+    )
+    neu = anheften(bestand)
+
+    assert "'name': 'ArcMenu Settings'" in neu, "name ist verloren gegangen"
+    assert "'icon': 'ArcMenu_ArcMenuIcon'" in neu, "icon ist verloren gegangen"
+    assert "firefox.desktop" in neu
+    assert "stil-links" in neu
 
 
 def test_anheften_doppelt_tut_nichts():
     from fensterwechsel.stand import EINTRAEGE, anheften, eintrag_pfad
 
-    alle = [eintrag_pfad(k).name for k, *_ in EINTRAEGE]
+    alle = "[" + ", ".join(
+        "{'id': '" + eintrag_pfad(k).name + "'}" for k, *_ in EINTRAEGE
+    ) + "]"
     assert anheften(alle) is None
 
 
-def test_anheften_wert_hat_das_richtige_format():
-    """Typ aa{ss} - eine Liste von Wörterbüchern, nicht von Zeichenketten."""
-    from fensterwechsel.stand import anheften_wert
+def test_anheften_bei_leerer_liste():
+    from fensterwechsel.stand import anheften
 
-    assert anheften_wert(["a.desktop"]) == "[{'id': 'a.desktop'}]"
+    for leer in ("[]", "@aa{ss} []"):
+        neu = anheften(leer)
+        assert neu.startswith("[{") and neu.endswith("}]"), leer
+
+
+def test_doppelte_gruppen_werden_erkannt():
+    """GNOME legt beim Zusammenfassen per Maus eine UUID-Gruppe an.
+
+    Wer das von Hand gemacht hat, hat danach zwei Gruppen gleichen
+    Namens nebeneinander (Stephan: "aber nicht sauber").
+    """
+    from fensterwechsel.stand import GRUPPE, fremde_dopplungen
+
+    abzug = """[folders/19d2eb73-78d1-4206-9166-c43ccdd29541]
+apps=['de.stephanlefty.FENSTERWechsel.original.desktop']
+name='FENSTERWechsel'
+
+[folders/System]
+apps=['org.gnome.Logs.desktop']
+
+[folders/fensterwechsel]
+apps=['de.stephanlefty.FENSTERWechsel.stil-links.desktop']
+"""
+    gefunden = fremde_dopplungen(abzug)
+    assert gefunden == ["19d2eb73-78d1-4206-9166-c43ccdd29541"]
+    assert GRUPPE not in gefunden, "Die eigene Gruppe ist keine Dopplung"
+    assert "System" not in gefunden, "Fremde Gruppen bleiben unberührt"

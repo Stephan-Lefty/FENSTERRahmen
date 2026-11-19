@@ -297,13 +297,29 @@ def _sorge_fuer_gruppe(desktop: str) -> None:
     GNOMEs eigener Übersicht. Im ArcMenu stehen die Einträge
     weiterhin flach unter Systemwerkzeuge.
     """
-    from .stand import gruppe_eintragen, gruppe_schritte
+    from .stand import fremde_dopplungen, gruppe_eintragen, gruppe_schritte
 
     for befehl in gruppe_schritte(desktop):
         subprocess.run(befehl, capture_output=True, text=True)
 
     if desktop != "gnome":
         return
+
+    # Von Hand angelegte Gruppen mit demselben Inhalt entfernen.
+    # GNOME vergibt beim Zusammenfassen per Maus eine zufällige UUID;
+    # ohne diesen Schritt stünden zwei Gruppen gleichen Namens
+    # nebeneinander (Stephan, 19.11.2026: "aber nicht sauber").
+    abzug = subprocess.run(
+        ["dconf", "dump", "/org/gnome/desktop/app-folders/"],
+        capture_output=True, text=True,
+    )
+    doppelte = fremde_dopplungen(abzug.stdout) if abzug.returncode == 0 else []
+    for kennung in doppelte:
+        subprocess.run(
+            ["dconf", "reset", "-f",
+             f"/org/gnome/desktop/app-folders/folders/{kennung}/"],
+            capture_output=True, text=True,
+        )
 
     # folder-children ERGÄNZEN, nicht überschreiben: Dort stehen auch
     # System, Utilities und was der Benutzer selbst angelegt hat.
@@ -316,9 +332,12 @@ def _sorge_fuer_gruppe(desktop: str) -> None:
         return
     roh = gelesen.stdout.strip()
     vorhandene = [t.strip().strip("'\"") for t in roh.strip("[]@as ").split(",") if t.strip()]
-    neue = gruppe_eintragen([v for v in vorhandene if v])
-    if neue is None:
+    bereinigt = [v for v in vorhandene if v and v not in doppelte]
+    neue = gruppe_eintragen(bereinigt)
+    if neue is None and bereinigt == vorhandene:
         return
+    if neue is None:
+        neue = bereinigt
     liste = "[" + ", ".join(f"'{n}'" for n in neue) + "]"
     subprocess.run(
         ["gsettings", "set", "org.gnome.desktop.app-folders", "folder-children", liste],
@@ -339,7 +358,7 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
 
     from .erkennung import EchteUmgebung
     from .gnome import ARCMENU_SCHEMA
-    from .stand import anheften, anheften_wert
+    from .stand import anheften
 
     umgebung = EchteUmgebung()
     ordner = umgebung.schemadir_fuer(ARCMENU_SCHEMA)
@@ -352,22 +371,17 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     if gelesen.returncode != 0:
         return
 
-    # Aus "[{'id': 'a.desktop'}, ...]" die Kennungen holen. Bewusst
-    # mit einer schlichten Suche statt eines GVariant-Parsers: Es geht
-    # nur um die Frage "steht unsere Datei schon drin?".
-    import re
-
-    vorhandene = re.findall(r"'id':\s*'([^']+)'", gelesen.stdout)
-    neue = anheften(vorhandene)
-    if neue is None:
+    # Der GANZE Text geht hinein und ein ergänzter wieder heraus.
+    # Die vorhandenen Blöcke bleiben Zeichen für Zeichen erhalten -
+    # siehe die Begründung bei anheften().
+    neu = anheften(gelesen.stdout)
+    if neu is None:
         return
 
     schreiben = ["gsettings"]
     if ordner:
         schreiben += ["--schemadir", ordner]
-    schreiben += [
-        "set", ARCMENU_SCHEMA, "pinned-apps", anheften_wert(neue),
-    ]
+    schreiben += ["set", ARCMENU_SCHEMA, "pinned-apps", neu]
     subprocess.run(schreiben, capture_output=True, text=True)
 
 
