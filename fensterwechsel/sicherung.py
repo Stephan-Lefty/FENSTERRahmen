@@ -21,6 +21,32 @@ from pathlib import Path
 # Beruhigung, nicht Vorsorge.
 PLASMA_DATEIEN = ("kdeglobals", "dolphinrc", "kglobalshortcutsrc", "kwinrc")
 
+# Die dconf-Pfade, die das GNOME-Backend anfasst.
+#
+# Sie werden beim Zurueckholen ZUERST GELOESCHT und danach aus dem
+# Abzug wiederhergestellt. Das ist noetig, weil "dconf load" nur
+# setzt, was in der Datei steht - ein Schluessel, der vorher gar nicht
+# gesetzt war und erst durch FENSTERWechsel entstanden ist, steht dort
+# nicht und bliebe stehen.
+#
+# Gefunden am 19.11.2026, gemeldet von Stephan ("zurueck funktioniert
+# nicht, auch nicht mit ab- und anmelden"): org.gnome.shell
+# enabled-extensions war vor dem Lauf leer (Vorgabe), taucht deshalb
+# im Abzug nicht auf - und die vier Erweiterungen blieben nach dem
+# Zurueckholen eingeschaltet. Derselbe Fall wie bei Plasma mit
+# "dolphinrc gab es vorher nicht", nur in dconf statt in Dateien.
+#
+# Loeschen UND laden ergibt zusammen den Ausgangszustand: Was vorher
+# gesetzt war, steht im Abzug und kommt zurueck; was nicht drinsteht,
+# war vorher auf der Vorgabe und ist es danach wieder.
+GNOME_PFADE = (
+    "/org/gnome/shell/",
+    "/org/gnome/desktop/wm/preferences/",
+    "/org/gnome/desktop/wm/keybindings/",
+    "/org/gnome/nautilus/preferences/",
+    "/org/gnome/settings-daemon/plugins/media-keys/",
+)
+
 
 def sicherungsordner() -> Path:
     """~/.local/share/fensterwechsel/sicherung - nach XDG, nicht ~/."""
@@ -57,6 +83,41 @@ def sichere_gnome(ziel: Path, ausfuehren=subprocess.run) -> Sicherung:
         )
     datei.write_text(ergebnis.stdout, encoding="utf-8")
     return Sicherung(ziel, (datei,))
+
+
+def hole_gnome_zurueck(
+    ordner: Path, ausfuehren=subprocess.run
+) -> tuple[int, int]:
+    """Spielt den dconf-Abzug zurueck. Liefert (geleert, geladen).
+
+    Zwei Schritte, und die Reihenfolge ist zwingend:
+
+    1. Die Pfade aus GNOME_PFADE leeren (dconf reset -f).
+    2. Den Abzug laden.
+
+    Nur zu laden genuegt nicht - siehe die Begruendung bei
+    GNOME_PFADE. Nur zu leeren waere noch schlimmer: Dann waeren auch
+    die Einstellungen weg, die der Benutzer vor dem Lauf selbst
+    gemacht hat.
+    """
+    abzug = ordner / "dconf-vorher.ini"
+    if not abzug.is_file():
+        raise FileNotFoundError(f"Kein dconf-Abzug in {ordner}")
+
+    geleert = 0
+    for pfad in GNOME_PFADE:
+        ergebnis = ausfuehren(
+            ["dconf", "reset", "-f", pfad], capture_output=True, text=True, timeout=30
+        )
+        if ergebnis.returncode == 0:
+            geleert += 1
+
+    with abzug.open("rb") as quelle:
+        ergebnis = ausfuehren(["dconf", "load", "/"], stdin=quelle, timeout=60)
+    if ergebnis.returncode != 0:
+        raise RuntimeError("dconf load ist fehlgeschlagen")
+
+    return geleert, 1
 
 
 def hole_plasma_zurueck(ordner: Path, ziel: Path | None = None) -> tuple[int, int]:

@@ -248,3 +248,73 @@ def test_merkmale_ohne_erweiterung_schalten_nichts_ein():
         antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
         for schritt in antwort.schritte:
             assert schritt.befehl[0] != "gnome-extensions", schluessel
+
+
+def test_startknopf_bekommt_ein_eigenes_symbol():
+    """Custom_Icon UND Pfad - eins allein wirkt nicht.
+
+    menu-button-icon ist ein Enum (Menu_Icon, Distro_Icon,
+    Custom_Icon). custom-menu-button-icon wird nur gelesen, wenn der
+    Modus auf Custom_Icon steht. Nur den Pfad zu setzen bliebe
+    wirkungslos, und zwar ohne Fehlermeldung.
+    """
+    antwort = gnome.startmenue_mit_programmliste(gnome_vollstaendig())
+    werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+    assert werte.get("menu-button-icon") == "'Custom_Icon'"
+    assert "custom-menu-button-icon" in werte
+    assert werte["custom-menu-button-icon"].endswith("startknopf.png'")
+
+
+def test_startknopf_symbol_liegt_wirklich_im_paket():
+    """Ein Pfad auf eine fehlende Datei ergäbe einen leeren Knopf."""
+    from pathlib import Path
+
+    assert Path(gnome.startknopf_symbol()).is_file()
+
+
+def test_punkteraster_und_aktivitaeten_sind_aus():
+    """Beide öffnen GNOMEs Übersicht - genau das, wovon wir wegführen.
+
+    Zwei Startknöpfe nebeneinander, die Verschiedenes tun, sind
+    schlimmer als keiner.
+    """
+    antwort = gnome.taskleiste_unten(gnome_vollstaendig())
+    elemente = [s for s in antwort.schritte if s.befehl[-2] == "panel-element-positions"]
+    assert elemente, "Die Leisten-Aufteilung wird gar nicht gesetzt"
+    wert = elemente[0].befehl[-1]
+    assert '"element":"showAppsButton","visible":false' in wert
+    assert '"element":"activitiesButton","visible":false' in wert
+
+
+def test_leiste_ist_durchsichtig():
+    antwort = gnome.taskleiste_unten(gnome_vollstaendig())
+    werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+    # Ohne den Schalter greift der Wert nicht - dash-to-panel nimmt
+    # dann die Farbe des Themas.
+    assert werte.get("trans-use-custom-opacity") == "true"
+    assert 0.0 <= float(werte["trans-panel-opacity"]) <= 0.3
+
+
+def test_startknopf_symbol_hat_durchsichtige_ecken():
+    """Sonst sitzt ein weißes Quadrat in der Leiste.
+
+    Gemeldet von Stephan am 19.11.2026: "Das Icon hat weiße Ecken."
+    Die Vorlage war ein PNG ohne Alphakanal - die abgerundeten Ecken
+    waren weiß ausgemalt, was auf einer fast durchsichtigen Leiste
+    sofort auffällt.
+    """
+    import subprocess
+    from pathlib import Path
+
+    pfad = Path(gnome.startknopf_symbol())
+    assert pfad.is_file()
+
+    ergebnis = subprocess.run(
+        ["magick", str(pfad), "-format", "%[pixel:p{1,1}]", "info:"],
+        capture_output=True,
+        text=True,
+    )
+    if ergebnis.returncode != 0:
+        pytest.skip("ImageMagick nicht vorhanden")
+    # Die Ecke muss vollständig durchsichtig sein.
+    assert "a(0,0,0,0)" in ergebnis.stdout, ergebnis.stdout

@@ -14,6 +14,8 @@ from pathlib import Path
 import pytest
 
 from fensterwechsel.sicherung import (
+    GNOME_PFADE,
+    hole_gnome_zurueck,
     PLASMA_DATEIEN,
     hole_plasma_zurueck,
     sichere_gnome,
@@ -122,3 +124,48 @@ def test_zurueckholen_ohne_sicherung_meldet_null(tmp_path):
     ziel = tmp_path / "config"
     ziel.mkdir()
     assert hole_plasma_zurueck(leer, ziel=ziel) == (0, 0)
+
+
+# ------------------------------------------- GNOME zurückholen
+
+
+def test_gnome_zurueck_leert_vor_dem_laden(tmp_path):
+    """Reset UND load - die Reihenfolge ist der ganze Punkt.
+
+    Gemeldet von Stephan am 19.11.2026: "zurueck funktioniert nicht,
+    auch nicht mit ab- und anmelden". Ursache: dconf load setzt nur,
+    was in der Datei steht. org.gnome.shell enabled-extensions war vor
+    dem Lauf leer (Vorgabe) und taucht im Abzug deshalb gar nicht auf
+    - die vier Erweiterungen blieben eingeschaltet.
+    """
+    ordner = tmp_path / "sicherung"
+    ordner.mkdir()
+    (ordner / "dconf-vorher.ini").write_text("[org/gnome/desktop/wm/preferences]\n")
+
+    aufrufe = []
+
+    def merken(befehl, **kwargs):
+        aufrufe.append(list(befehl))
+        return subprocess.CompletedProcess(befehl, 0, stdout="", stderr="")
+
+    hole_gnome_zurueck(ordner, ausfuehren=merken)
+
+    resets = [a for a in aufrufe if a[:3] == ["dconf", "reset", "-f"]]
+    loads = [a for a in aufrufe if a[:2] == ["dconf", "load"]]
+
+    assert len(resets) == len(GNOME_PFADE), "Nicht alle Bereiche geleert"
+    assert loads, "Der Abzug wird gar nicht geladen"
+    # Jedes Leeren muss VOR dem Laden passieren.
+    assert aufrufe.index(loads[0]) > aufrufe.index(resets[-1])
+
+
+def test_gnome_pfade_decken_die_shell_ab():
+    """Ohne /org/gnome/shell/ bleiben die Erweiterungen an."""
+    assert any(p.startswith("/org/gnome/shell") for p in GNOME_PFADE)
+
+
+def test_gnome_zurueck_ohne_abzug_wirft():
+    import pytest as _pytest
+
+    with _pytest.raises(FileNotFoundError):
+        hole_gnome_zurueck(Path("/gibt/es/nicht"))

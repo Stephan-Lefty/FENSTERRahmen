@@ -14,9 +14,21 @@ Wo das nicht moeglich war, steht Stand.UNGEPRUEFT.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from .backend import Antwort, Schritt, Stand, Umgebung
 
 NAME = "GNOME"
+
+
+def startknopf_symbol() -> str:
+    """Pfad zum Symbol fuer den Startknopf.
+
+    Liegt im Paket, nicht im Repo: ArcMenu bekommt einen DATEIPFAD und
+    liest die Datei bei jedem Start. Ein Pfad ins Quellverzeichnis
+    waere nach einer Installation ungueltig, und der Knopf bliebe leer.
+    """
+    return str(Path(__file__).parent / "bilder" / "startknopf.png")
 
 # Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
 # Debians Paketquellen - deshalb werden sie installiert und nicht
@@ -47,6 +59,36 @@ PAKETE = {
 LAYOUT_WUNSCH = ("Mint", "mint", "Redmond", "redmond")
 
 ARCMENU_SCHEMA = "org.gnome.shell.extensions.arcmenu"
+
+# Was in der Leiste liegt und wo. dash-to-panel legt das pro Bildschirm
+# ab und benutzt seit Fassung 56 die Seriennummer des Monitors als
+# Schluessel, faellt aber ausdruecklich auf den Index zurueck
+# (panelSettings.js, getMonitorSetting). "0" ist der Hauptbildschirm.
+#
+# Zwei Dinge sind hier Absicht:
+#
+#   showAppsButton visible=false   Das Punkteraster ganz links. Es
+#       oeffnet GNOMEs Programmuebersicht - also genau die Ansicht,
+#       von der FENSTERWechsel wegfuehren soll. Zwei Startknoepfe
+#       nebeneinander, die Verschiedenes tun, sind schlimmer als
+#       keiner.
+#   activitiesButton visible=false Dasselbe fuer "Aktivitaeten".
+#
+# Die Reihenfolge der Eintraege ist die Reihenfolge in der Leiste:
+# links die Programme, rechts Uhr und Systemmenue - wie bei Windows.
+ELEMENTE = (
+    '{"0":['
+    '{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
+    '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
+    '{"element":"leftBox","visible":true,"position":"stackedTL"},'
+    '{"element":"taskbar","visible":true,"position":"stackedTL"},'
+    '{"element":"centerBox","visible":true,"position":"stackedBR"},'
+    '{"element":"rightBox","visible":true,"position":"stackedBR"},'
+    '{"element":"dateMenu","visible":true,"position":"stackedBR"},'
+    '{"element":"systemMenu","visible":true,"position":"stackedBR"},'
+    '{"element":"desktopButton","visible":true,"position":"stackedBR"}'
+    "]}"
+)
 
 # Super+E und Freunde gibt es in GNOME nicht ab Werk; sie werden als
 # eigene Kuerzel angelegt. Jedes braucht drei Schluessel in einem
@@ -168,10 +210,17 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
             _aktiviere(uuid),
             _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand", umgebung),
             _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel", umgebung),
+            _setze(schema, "panel-element-positions", ELEMENTE, "Punkteraster ausblenden, Uhr nach rechts", umgebung),
             _setze(schema, "group-apps", "true", "Fenster eines Programms zusammenfassen", umgebung),
             _setze(schema, "show-favorites", "true", "Angepinnte Programme zeigen", umgebung),
             _setze(schema, "show-running-apps", "true", "Offene Fenster zeigen", umgebung),
             _setze(schema, "dot-position", "'BOTTOM'", "Markierung offener Fenster unten", umgebung),
+            # Halbtransparente Leiste. dash-to-panel bringt das selbst
+            # mit, es braucht kein zusaetzliches Paket:
+            #   trans-use-custom-opacity  schaltet die Themenfarbe ab
+            #   trans-panel-opacity       0.0 ganz durchsichtig, 1.0 deckend
+            _setze(schema, "trans-use-custom-opacity", "true", "Eigene Durchsichtigkeit statt Themenfarbe", umgebung),
+            _setze(schema, "trans-panel-opacity", "0.15", "Leiste fast durchsichtig", umgebung),
         ),
     )
 
@@ -212,6 +261,35 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
                 "position-in-panel",
                 "'Left'",
                 "Startknopf nach links",
+                umgebung,
+            ),
+            # Eigenes Startsymbol statt des GNOME-Fusses.
+            #
+            # Geprueft am 19.11.2026 gegen das Schema in der Debian-VM:
+            # menu-button-icon ist ein Enum mit genau drei Werten -
+            # Menu_Icon, Distro_Icon (der Fuss) und Custom_Icon. Nur
+            # bei Custom_Icon wird custom-menu-button-icon ueberhaupt
+            # gelesen; den Pfad allein zu setzen bliebe wirkungslos,
+            # und zwar ohne Fehlermeldung.
+            _setze(
+                ARCMENU_SCHEMA,
+                "menu-button-icon",
+                "'Custom_Icon'",
+                "Eigenes Startsymbol statt des GNOME-Fußes",
+                umgebung,
+            ),
+            _setze(
+                ARCMENU_SCHEMA,
+                "custom-menu-button-icon",
+                f"'{startknopf_symbol()}'",
+                "Symbol für den Startknopf",
+                umgebung,
+            ),
+            _setze(
+                ARCMENU_SCHEMA,
+                "custom-menu-button-icon-size",
+                "26.0",
+                "Größe des Startsymbols",
                 umgebung,
             ),
         ),

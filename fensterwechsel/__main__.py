@@ -23,6 +23,7 @@ from .backend import Bericht, Stand
 from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht
 from .merkmale import KATALOG, finde
 from .sicherung import (
+    hole_gnome_zurueck,
     hole_plasma_zurueck,
     sichere_gnome,
     sichere_plasma,
@@ -168,14 +169,23 @@ def _befehl_zurueck(args) -> int:
     dconf = ordner / "dconf-vorher.ini"
     if dconf.is_file():
         print(f"Spiele {dconf} zurück ...")
-        with dconf.open("rb") as quelle:
-            ergebnis = subprocess.run(["dconf", "load", "/"], stdin=quelle)
-        if ergebnis.returncode == 0:
-            print(
-                "Zurückgeholt. Damit die Shell es übernimmt: abmelden und "
-                "wieder anmelden."
-            )
-        return ergebnis.returncode
+        try:
+            geleert, _ = hole_gnome_zurueck(ordner)
+        except (FileNotFoundError, RuntimeError) as fehler:
+            print(f"Abbruch: {fehler}", file=sys.stderr)
+            return 1
+        print(
+            f"{geleert} Bereiche geleert und aus dem Abzug wiederhergestellt."
+        )
+        # Das Leeren ist der Grund, warum die Erweiterungen danach
+        # wirklich aus sind - ohne das blieben sie eingeschaltet,
+        # weil ihr Schluessel vorher gar nicht gesetzt war und
+        # deshalb nicht im Abzug steht.
+        print(
+            "Zurückgeholt. Damit die Shell es übernimmt: abmelden und "
+            "wieder anmelden."
+        )
+        return 0
 
     zurueck, geloescht = hole_plasma_zurueck(ordner)
     if not zurueck and not geloescht:

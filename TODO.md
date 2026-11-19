@@ -46,6 +46,16 @@ geprüft, aber noch nicht scharf gelaufen.
 
 ## Noch nicht gebaut
 
+- **Jedes `anwenden` überschreibt die Sicherung.** Wer zweimal
+  hintereinander anwendet, hat als »Vorher«-Stand den bereits
+  geänderten Zustand – `zurueck` führt dann nur zum ersten Lauf
+  zurück, nicht zum Ausgangszustand. Aufgefallen am 19.11.2026 beim
+  Prüfen in der Debian-VM.
+  Lösung: Nicht überschreiben, solange eine Sicherung existiert, die
+  noch nicht zurückgeholt wurde – oder Sicherungen mit Zeitstempel
+  ablegen und `zurueck` auf die älteste zeigen lassen. Ersteres ist
+  einfacher zu erklären.
+
 - **Mehrere Bildschirme.** Dash-to-Panel wird nur für den
   Hauptbildschirm (`"0"`) eingestellt. Ein zweiter Monitor behält die
   Standardanordnung. Bewusst so, statt für eine Kosmetik die
