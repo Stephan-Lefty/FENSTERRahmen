@@ -22,9 +22,22 @@ import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+/*
+ * KURZ, WEIL DER PLATZ KURZ IST.
+ *
+ * In einer Adw.ComboRow steht der gewaehlte Wert rechts neben dem
+ * Titel, und was nicht hinpasst, wird abgeschnitten - gemeldet von
+ * Stephan am 19.11.2026: "Aussehen Stil, der Text bei der Auswahl
+ * ist nicht voll zu lesen."
+ *
+ * Die Erklaerung gehoert deshalb in den Untertitel der Zeile. Dort
+ * steht sie einmal und vollstaendig, statt in jedem Eintrag halb.
+ * Im Leistenmenue sind die Texte laenger - eine Menuezeile hat die
+ * ganze Breite.
+ */
 const STILE = [
-    ['rand', 'Klassisch – Symbole am Rand'],
-    ['zentriert', 'Modern – Symbole in der Mitte'],
+    ['rand', 'Klassisch'],
+    ['zentriert', 'Modern'],
 ];
 
 const PLAETZE = [
@@ -34,11 +47,16 @@ const PLAETZE = [
     ['rechts', 'Rechts'],
 ];
 
+const ANZEIGEN = [
+    ['zahlen', 'Zahlen'],
+    ['vorschau', 'Vorschau'],
+];
+
 const NEBENTASTE = [
-    ['menue', 'Dasselbe wie die Haupttaste'],
-    ['einstellungen', 'Diese Einstellungen öffnen'],
-    ['uebersicht', 'GNOMEs Übersicht öffnen'],
-    ['programm', 'Ein Programm starten'],
+    ['menue', 'Menü öffnen'],
+    ['einstellungen', 'Einstellungen'],
+    ['uebersicht', 'Übersicht'],
+    ['programm', 'Programm starten'],
 ];
 
 export default class FensterleistePrefs extends ExtensionPreferences {
@@ -63,8 +81,13 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             description: 'Stil, Rand und Farbe der Leiste.',
         });
 
-        gruppe.add(this._auswahl(e, 'stil', 'Stil', STILE));
-        gruppe.add(this._auswahl(e, 'leistenplatz', 'Leiste am Rand', PLAETZE));
+        gruppe.add(this._auswahl(
+            e, 'stil', 'Stil', STILE,
+            'Klassisch: Menübutton und Programme am Rand. '
+            + 'Modern: in der Mitte.'));
+        gruppe.add(this._auswahl(
+            e, 'leistenplatz', 'Leiste am Rand', PLAETZE,
+            'Links und rechts stehen die Programme untereinander.'));
 
         /* Sichtbarkeit in Prozent, wie im Leistenmenue. Zwei
          * Bedienstellen fuer denselben Wert duerfen nicht in
@@ -83,11 +106,22 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
         const flaechen = new Adw.SwitchRow({
             title: 'Arbeitsflächen anzeigen',
-            subtitle: 'Eine Reihe Zahlen neben der Uhr, ein Klick wechselt',
+            subtitle: 'Neben der Uhr, ein Klick wechselt',
         });
         e.bind('arbeitsflaechen', flaechen, 'active',
             Gio.SettingsBindFlags.DEFAULT);
         gruppe.add(flaechen);
+
+        const anzeige = this._auswahl(
+            e, 'flaechenanzeige', 'Darstellung', ANZEIGEN,
+            'Vorschau zeigt, auf welcher Fläche etwas offen ist.');
+
+        /* Grau, solange die Flaechen gar nicht angezeigt werden: Eine
+         * Darstellung zu waehlen fuer etwas, das man nicht sieht,
+         * waere eine Einstellung ohne Wirkung. */
+        e.bind('arbeitsflaechen', anzeige, 'sensitive',
+            Gio.SettingsBindFlags.GET);
+        gruppe.add(anzeige);
 
         return gruppe;
     }
@@ -266,12 +300,16 @@ export default class FensterleistePrefs extends ExtensionPreferences {
      * Zuordnung steht in der uebergebenen Liste und damit an einer
      * Stelle - nicht einmal hier und einmal im Schema.
      */
-    _auswahl(e, schluessel, titel, werte) {
+    _auswahl(e, schluessel, titel, werte, untertitel = '') {
         const namen = new Gtk.StringList();
         for (const [, text] of werte)
             namen.append(text);
 
-        const zeile = new Adw.ComboRow({title: titel, model: namen});
+        const zeile = new Adw.ComboRow({
+            title: titel,
+            subtitle: untertitel,
+            model: namen,
+        });
 
         const setzen = () => {
             const stelle = werte.findIndex(([w]) => w === e.get_string(schluessel));
