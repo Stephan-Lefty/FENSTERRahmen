@@ -31,9 +31,10 @@ benutzen. Eine erfundene Palette sähe daneben aus wie ein
 Fremdkörper.
 """
 
+import os
 import subprocess
 
-from gi.repository import GObject, Nautilus
+from gi.repository import GLib, GObject, Nautilus
 
 #: GNOMEs Palette. Die Werte stammen aus den Human Interface
 #: Guidelines, nicht aus dem Farbkasten - deshalb passen sie zu dem,
@@ -95,7 +96,96 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
         zurueck.connect("activate", self._zuruecksetzen, ordner)
         untermenue.append_item(zurueck)
 
-        return [oben]
+        eintraege = [oben]
+
+        verknuepfen = self._verknuepfungseintrag(ordner)
+        if verknuepfen:
+            eintraege.append(verknuepfen)
+
+        return eintraege
+
+    # ------------------------------------------- Schreibtisch
+
+    def _verknuepfungseintrag(self, ordner):
+        """"Auf dem Schreibtisch anzeigen" – und wieder weg.
+
+        Gewünscht von Stephan am 19.11.2026: "Gibt es eine
+        Möglichkeit, dass ich z.B. per Rechtsklick den Test-Ordner
+        mit dem Schreibtisch verknüpfen kann?"
+
+        Nautilus hatte das einmal ("Verknüpfung erstellen") und hat
+        es ausgebaut. Für Umsteiger fehlt damit ein Handgriff, den
+        sie kennen - und der Weg über zwei geöffnete Fenster und
+        gedrückte Zusatztaste ist keiner, auf den man von selbst
+        kommt.
+
+        DER EINTRAG WECHSELT SEINE BESCHRIFTUNG, statt zwei Einträge
+        nebeneinander zu zeigen. Von denen wäre bei jedem Rechtsklick
+        einer wirkungslos.
+        """
+        schreibtisch = GLib.get_user_special_dir(
+            GLib.UserDirectory.DIRECTORY_DESKTOP
+        )
+        if not schreibtisch:
+            return None
+
+        # Nur fuer einen Ordner: Bei mehreren waere unklar, ob die
+        # Beschriftung "anlegen" oder "entfernen" heissen soll.
+        if len(ordner) != 1:
+            return None
+
+        pfad = ordner[0].get_location().get_path()
+        if not pfad or os.path.dirname(pfad) == schreibtisch:
+            # Was schon dort liegt, braucht keine Verknuepfung dorthin.
+            return None
+
+        ziel = os.path.join(schreibtisch, os.path.basename(pfad))
+        vorhanden = os.path.islink(ziel) and os.path.realpath(ziel) == pfad
+
+        eintrag = Nautilus.MenuItem(
+            name="FENSTERWechsel::Schreibtisch",
+            label=(
+                "Vom Schreibtisch entfernen" if vorhanden
+                else "Auf dem Schreibtisch anzeigen"
+            ),
+            tip=(
+                "Die Verknüpfung löschen – der Ordner selbst bleibt"
+                if vorhanden
+                else "Eine Verknüpfung auf dem Schreibtisch anlegen"
+            ),
+        )
+        eintrag.connect("activate", self._verknuepfen, pfad, ziel, vorhanden)
+        return eintrag
+
+    @staticmethod
+    def _verknuepfen(_eintrag, pfad, ziel, vorhanden):
+        """Eine Verknüpfung anlegen oder entfernen.
+
+        EIN SYMBOLISCHER LINK UND KEINE KOPIE. Eine Kopie wäre ein
+        zweiter Ordner, der sofort auseinanderläuft - und wer ihn auf
+        dem Schreibtisch löscht, hätte seine Dateien gelöscht.
+
+        Beim Entfernen wird ausdrücklich geprüft, dass das Ziel ein
+        Link ist. Ohne diese Zeile könnte ein gleichnamiger echter
+        Ordner auf dem Schreibtisch mit gelöscht werden - und das
+        wäre der schlimmste Fehler, den dieses Menü machen kann.
+        """
+        try:
+            if vorhanden:
+                if os.path.islink(ziel):
+                    os.unlink(ziel)
+                return
+
+            if os.path.lexists(ziel):
+                # Da liegt schon etwas anderes. Lieber nichts tun als
+                # fremde Daten ueberschreiben.
+                return
+            os.symlink(pfad, ziel)
+        except OSError:
+            # Kein Schreibrecht, Ordner weg, Dateisystem voll. Im
+            # Kontextmenue laesst sich das nicht melden - aber ein
+            # Absturz des Dateimanagers waere schlimmer.
+            pass
 
     def _faerben(self, _eintrag, ordner, farbe):
         """Über den Befehl, nicht über einen eigenen Nachbau.
