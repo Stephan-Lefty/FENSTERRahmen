@@ -39,6 +39,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -169,6 +170,101 @@ class Programmknopf extends St.Button {
 
         this.connect('clicked', () => this._umschalten());
         this.hervorhebung();
+        this._hinweisAnmelden();
+    }
+
+    /*
+     * DER NAME BEIM DARUEBERFAHREN
+     *
+     * Gemeldet von Stephan am 19.11.2026: "Wenn ich in der
+     * Taskleiste über die Icons fahre wird mir auch nicht angezeigt
+     * welches Programm sich dahinter versteckt."
+     *
+     * Ohne Beschriftung ist das Symbol die einzige Auskunft - und
+     * bei der stehenden Leiste gibt es nie eine Beschriftung. Wer
+     * zwei aehnliche Symbole hat, raet.
+     *
+     * GNOME hat dafuer keine fertige Kurzinfo fuer beliebige
+     * Actors; die Shell baut ihre eigenen aus einem Label, das an
+     * den Bildschirm gehaengt und nach einer Weile gezeigt wird.
+     * Genau das steht hier - klein, aber es gibt nichts zum
+     * Umhaengen.
+     *
+     * Der Zeitgeber ist kein Schmuck: Ohne ihn blitzt bei jedem
+     * Mausweg ueber die Leiste eine Reihe von Kurzinfos auf.
+     */
+    _hinweisAnmelden() {
+        this.connect('notify::hover', () => {
+            if (this.hover)
+                this._hinweisPlanen();
+            else
+                this._hinweisWeg();
+        });
+        this.connect('destroy', () => this._hinweisWeg());
+        /* Beim Klick sofort weg - sonst steht die Kurzinfo noch da,
+         * waehrend das Fenster schon nach vorn kommt. */
+        this.connect('clicked', () => this._hinweisWeg());
+    }
+
+    _hinweisPlanen() {
+        this._hinweisWeg();
+        this._hinweisZeitgeber = GLib.timeout_add(
+            GLib.PRIORITY_DEFAULT, 600, () => {
+                this._hinweisZeitgeber = 0;
+                this._hinweisZeigen();
+                return GLib.SOURCE_REMOVE;
+            });
+    }
+
+    _hinweisZeigen() {
+        if (!this.hover || !this.get_stage())
+            return;
+
+        const offen = this._fenster();
+        /* Der Fenstertitel sagt mehr als der Programmname - bei drei
+         * offenen Dokumenten ist "Texteditor" dreimal dasselbe. */
+        const text = offen.length === 1
+            ? (offen[0].get_title() || this._programm.get_name())
+            : this._programm.get_name();
+
+        this._hinweis = new St.Label({
+            style_class: 'fensterleiste-hinweis',
+            text: offen.length > 1 ? `${text} (${offen.length})` : text,
+        });
+        Main.layoutManager.addTopChrome(this._hinweis);
+
+        /* Mittig ueber dem Knopf, aber innerhalb des Bildschirms:
+         * Der erste und der letzte Knopf stehen am Rand, und eine
+         * Kurzinfo, die halb draussen haengt, ist unlesbar. */
+        const [x, y] = this.get_transformed_position();
+        const bildschirm = Main.layoutManager.primaryMonitor;
+        const breite = this._hinweis.get_width();
+        const hoehe = this._hinweis.get_height();
+
+        let links = x + this.get_width() / 2 - breite / 2;
+        links = Math.max(bildschirm.x + 4,
+            Math.min(links, bildschirm.x + bildschirm.width - breite - 4));
+
+        /* Ueber dem Knopf, wenn darunter kein Platz ist - also bei
+         * einer Leiste am unteren Rand. */
+        const darunter = y + this.get_height() + 6;
+        const oben = darunter + hoehe > bildschirm.y + bildschirm.height
+            ? y - hoehe - 6
+            : darunter;
+
+        this._hinweis.set_position(Math.round(links), Math.round(oben));
+    }
+
+    _hinweisWeg() {
+        if (this._hinweisZeitgeber) {
+            GLib.source_remove(this._hinweisZeitgeber);
+            this._hinweisZeitgeber = 0;
+        }
+        if (this._hinweis) {
+            Main.layoutManager.removeChrome(this._hinweis);
+            this._hinweis.destroy();
+            this._hinweis = null;
+        }
     }
 
     /* Nur die Fenster auf der aktuellen Arbeitsflaeche. */
@@ -462,6 +558,13 @@ export default class FensterleisteExtension extends Extension {
         this._umbauSignale = ['stil', 'leistenplatz'].map(schluessel =>
             this._eigene.connect(`changed::${schluessel}`, () => this._neuBauen()));
 
+        /* Farbe und Deckkraft aendern nur das Aussehen, nicht den
+         * Aufbau - dafuer genuegt ein neuer Anstrich. Die Leiste
+         * dafuer neu zu bauen waere beim Ziehen am Schieberegler ein
+         * Neuaufbau je Pixel. */
+        this._anstrichSignale = ['farbe', 'deckkraft'].map(schluessel =>
+            this._eigene.connect(`changed::${schluessel}`, () => this._anstreichen()));
+
         /* Auf alles hoeren, was die Liste veraendert. Jede dieser
          * Verbindungen wird in disable() wieder geloest - eine
          * vergessene haelt die Erweiterung im Speicher und laesst sie
@@ -512,9 +615,38 @@ export default class FensterleisteExtension extends Extension {
         });
 
         this._leistePlatzieren();
+        this._anstreichen();
         this._startknopfAnlegen();
         this._systemUebernehmen();
         this._auffrischen();
+    }
+
+    /*
+     * Farbe und Deckkraft auf die Leiste bringen.
+     *
+     * Ueber set_style und nicht ueber das Stylesheet: Eine
+     * CSS-Datei liegt fest, sobald die Erweiterung geladen ist. Was
+     * sich zur Laufzeit aendern soll, muss am Objekt stehen.
+     *
+     * Deckkraft in Prozent, wie Stephan sie genannt hat - 100 ist
+     * voll sichtbar. Clutter rechnet in 0 bis 1, also durch 100.
+     */
+    _anstreichen() {
+        if (!this._leiste || this._leiste.istWeg)
+            return;
+
+        const farbe = this._eigene.get_string('farbe') || '#000000';
+        const deckkraft = this._eigene.get_int('deckkraft') / 100;
+
+        /* Aus "#rrggbb" wird "rgba(r, g, b, a)". Clutter kann
+         * Farbnamen und Hex lesen, aber die Deckkraft muss getrennt
+         * hinein - und "#rrggbbaa" verstehen nicht alle Fassungen
+         * von St gleich. */
+        const zahl = stelle => parseInt(farbe.slice(stelle, stelle + 2), 16) || 0;
+        const r = zahl(1), g = zahl(3), b = zahl(5);
+
+        this._leiste.set_style(
+            `background-color: rgba(${r}, ${g}, ${b}, ${deckkraft.toFixed(2)});`);
     }
 
     /* Die Leiste abraeumen, ohne die Erweiterung abzuschalten.
@@ -718,9 +850,13 @@ export default class FensterleisteExtension extends Extension {
             quelle.disconnect(kennung);
         this._signale = null;
 
-        for (const kennung of this._umbauSignale ?? [])
+        for (const kennung of [
+            ...(this._umbauSignale ?? []),
+            ...(this._anstrichSignale ?? []),
+        ])
             this._eigene?.disconnect(kennung);
         this._umbauSignale = null;
+        this._anstrichSignale = null;
 
         for (const [halter, name] of [
             [global.window_manager, '_fensterSignal'],

@@ -132,11 +132,38 @@ man vor sich sieht – das gehört an die Stelle, auf die man zeigt.
 
 Was per Rechtsklick auf die Leiste einstellbar sein soll:
 
-1. Leiste klassisch oder modern
-2. Leistenplatz unten, links, oben, rechts
+1. ~~Leiste klassisch oder modern~~ – fertig, 19.11.2026
+2. ~~Leistenplatz unten, links, oben, rechts~~ – fertig, 19.11.2026
 3. Durchsichtigkeit per Schieberegler, 100 bis 0 %
 4. Farbe der Leiste
 5. Das Bild auf dem Menüknopf
+
+### Dazugekommen am 19.11.2026
+
+- **Die rechte Maustaste auf dem Menüknopf frei wählen.** Heute tut
+  sie dasselbe wie die linke, also nichts Eigenes. Stephans Beispiele:
+  Terminal, Software.
+
+  **Dabei zu prüfen, nicht zu glauben:** Wenn jemand auf eine
+  Linkshänder-Maus umstellt, müssen die Belegungen mitwandern.
+  Vermutlich tauscht libinput die Tasten schon auf Treiberebene,
+  sobald `org.gnome.desktop.peripherals.mouse left-handed` gesetzt
+  ist – dann genügt es, `BUTTON_PRIMARY`/`BUTTON_SECONDARY`
+  abzufragen statt der Zahlen 1 und 3. Das ist die Falle an dieser
+  Stelle. Erst am Gerät nachsehen, dann bauen.
+
+- **Nur ein Symbol für die Schnelleinstellungen statt drei.**
+  Gefragt von Stephan: „Die drei Icons unter der Uhrzeit verlinken
+  zum selben Menü. Ist das richtig?" – Ja, seit GNOME 43 sind
+  Netzwerk, Lautstärke und Ein/Aus *ein* Knopf; die Symbole darin
+  sind Anzeigen, keine Schaltflächen.
+
+  Für Umsteiger sieht das nach drei Knöpfen aus, die alle dasselbe
+  tun. Ein einzelnes Symbol wäre ehrlicher. Eigene Menüs für
+  Lautstärke und Netzwerk zu bauen wäre der große Weg und
+  widerspricht dem Grundsatz, GNOMEs Elemente umzuhängen statt
+  nachzubauen – ein eigenes Netzwerkmenü mit WLAN-Liste und
+  Passwortabfrage ist ein Projekt für sich.
 
 Dazu, ebenfalls von Stephan:
 

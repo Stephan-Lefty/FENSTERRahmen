@@ -50,6 +50,24 @@
     color: #ffffff;
 }
 
+/* Die Kurzinfo beim Darueberfahren.
+ *
+ * Sie sagt, welches Programm hinter einem Symbol steckt - ohne
+ * Beschriftung ist das Symbol sonst die einzige Auskunft, und bei
+ * der stehenden Leiste gibt es nie eine Beschriftung.
+ *
+ * Die Masse stammen aus GNOMEs eigener Kurzinfo (.dash-label in
+ * gnome-shell-dark.css), damit sie nicht wie ein Fremdkoerper
+ * aussieht. */
+.fensterleiste-hinweis {
+    border-radius: 99px;
+    padding: 4px 12px;
+    background-color: rgba(0, 0, 0, 0.9);
+    color: #ffffff;
+    font-size: 10.5pt;
+    text-align: center;
+}
+
 .fensterleiste-knopf StIcon {
     icon-size: 22px;
 }
