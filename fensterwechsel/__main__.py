@@ -163,15 +163,37 @@ def _befehl_anwenden(args) -> int:
         return 0
 
     ordner = sicherungsordner()
-    print(f"Sichere den jetzigen Zustand nach {ordner} ...")
-    try:
-        if desktop == "gnome":
-            sichere_gnome(ordner)
-        else:
-            sichere_plasma(ordner)
-    except RuntimeError as fehler:
-        print(f"Abbruch: {fehler}", file=sys.stderr)
-        return 1
+
+    # NUR BEIM ERSTEN MAL SICHERN.
+    #
+    # Jedes Anwenden zu sichern klingt vorsichtig und ist das
+    # Gegenteil: Beim zweiten Lauf ist der "Vorher"-Zustand selbst
+    # schon umgestellt, und die echte Ausgangslage ist überschrieben.
+    # "zurueck" führt dann zum vorigen Stil zurück statt zum Original.
+    #
+    # Genau das ist passiert (Stephan, 19.11.2026: "GNOME zurück
+    # funktioniert nicht"): In der Sicherung stand bereits
+    # enabled-extensions mit allen vier Erweiterungen drin.
+    #
+    # Die erste Sicherung ist die echte. Solange der Stand nicht
+    # ORIGINAL ist, wird nichts überschrieben.
+    schon_umgestellt = lies_stand() != ORIGINAL
+    vorhanden = ordner.is_dir() and any(ordner.iterdir())
+
+    if schon_umgestellt and vorhanden:
+        print(
+            f"Sicherung von der ersten Umstellung bleibt erhalten ({ordner})."
+        )
+    else:
+        print(f"Sichere den jetzigen Zustand nach {ordner} ...")
+        try:
+            if desktop == "gnome":
+                sichere_gnome(ordner)
+            else:
+                sichere_plasma(ordner)
+        except RuntimeError as fehler:
+            print(f"Abbruch: {fehler}", file=sys.stderr)
+            return 1
 
     fehlgeschlagen = 0
     for schritt in schritte:
@@ -195,11 +217,53 @@ def _befehl_anwenden(args) -> int:
         print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
 
     if desktop == "gnome":
-        print(
-            "\nDie Shell muss neu geladen werden, damit die Erweiterungen "
-            "greifen: abmelden und wieder anmelden."
-        )
+        _melde_ob_neustart_noetig()
     return 1 if fehlgeschlagen else 0
+
+
+def _melde_ob_neustart_noetig() -> None:
+    """Sagt NUR dann "abmelden", wenn es wirklich nötig ist.
+
+    Bis zum 19.11.2026 stand die Meldung pauschal unter jedem Lauf,
+    und sie war meistens falsch: gsettings-Werte wirken sofort, und
+    "gnome-extensions enable" lädt eine Erweiterung im laufenden
+    Betrieb - der Stilwechsel von links auf mittig ist nach zwei
+    Sekunden zu sehen.
+
+    Nötig ist ein Neustart der Sitzung nur, wenn die Shell eine
+    Erweiterung noch gar nicht kennt, etwa direkt nach der
+    Installation. Dann bleibt sie auf "INITIALIZED" stehen.
+
+    Stephan fragte zu Recht, ob es auch ohne geht. Eine Hürde, die
+    keine ist, gehört nicht in die Ausgabe - schon gar nicht bei
+    einem Programm für Umsteiger.
+    """
+    from .gnome import PAKETE
+
+    traege = []
+    for uuid in PAKETE:
+        ergebnis = subprocess.run(
+            ["gnome-extensions", "info", uuid],
+            capture_output=True,
+            text=True,
+        )
+        if ergebnis.returncode != 0:
+            continue
+        # "State: ACTIVE" bzw. "Status: AKTIV" - die Sprache wechselt,
+        # der Zustandsname nicht.
+        if "ACTIVE" not in ergebnis.stdout.upper():
+            traege.append(uuid)
+
+    if not traege:
+        print("\nFertig - die Änderungen sind sofort sichtbar.")
+        return
+
+    print(
+        f"\n{len(traege)} Erweiterung(en) kennt die Shell noch nicht. "
+        "Dafür einmal abmelden und wieder anmelden:"
+    )
+    for uuid in traege:
+        print(f"  {uuid}")
 
 
 def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
@@ -221,21 +285,31 @@ def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
 
 def _befehl_zurueck(args) -> int:
     ordner = sicherungsordner()
-    if not ordner.is_dir():
-        print(f"Keine Sicherung unter {ordner}.", file=sys.stderr)
-        return 1
+    desktop = _desktop_bestimmen(args.desktop)
 
+    # Unter GNOME geht es auch ohne Sicherung: Die Pfade zu leeren
+    # ergibt die Werkseinstellung. Siehe hole_gnome_zurueck().
     dconf = ordner / "dconf-vorher.ini"
-    if dconf.is_file():
-        print(f"Spiele {dconf} zurück ...")
+    if desktop == "gnome":
+        if dconf.is_file():
+            print(f"Spiele {dconf} zurück ...")
+        else:
+            print(
+                "Keine Sicherung gefunden – stelle die Werkseinstellung "
+                "von GNOME her."
+            )
         try:
-            geleert, _ = hole_gnome_zurueck(ordner)
+            geleert, geladen = hole_gnome_zurueck(ordner)
         except (FileNotFoundError, RuntimeError) as fehler:
             print(f"Abbruch: {fehler}", file=sys.stderr)
             return 1
-        print(
-            f"{geleert} Bereiche geleert und aus dem Abzug wiederhergestellt."
-        )
+        if geladen:
+            print(
+                f"{geleert} Bereiche geleert und aus dem Abzug "
+                "wiederhergestellt."
+            )
+        else:
+            print(f"{geleert} Bereiche auf die Werkseinstellung zurückgesetzt.")
         # Das Leeren ist der Grund, warum die Erweiterungen danach
         # wirklich aus sind - ohne das blieben sie eingeschaltet,
         # weil ihr Schluessel vorher gar nicht gesetzt war und
@@ -255,15 +329,16 @@ def _befehl_zurueck(args) -> int:
         # Entfernen lassen sie sich mit "fensterwechsel menue --entfernen".
         _sorge_fuer_menueeintraege()
 
-        print(
-            "Zurückgeholt. Damit die Shell es übernimmt: abmelden und "
-            "wieder anmelden."
-        )
+        print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
         print(
             "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
             "jederzeit wieder zurück."
         )
         return 0
+
+    if not ordner.is_dir():
+        print(f"Keine Sicherung unter {ordner}.", file=sys.stderr)
+        return 1
 
     zurueck, geloescht = hole_plasma_zurueck(ordner)
     if not zurueck and not geloescht:

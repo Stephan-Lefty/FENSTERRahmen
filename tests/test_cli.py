@@ -118,7 +118,7 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
 
     monkeypatch.setattr("fensterwechsel.sicherung.subprocess.run", harmlos)
 
-    main(["zurueck"])
+    main(["zurueck", "--desktop", "gnome"])
 
     nachher = sorted(p.name for p in (tmp_path / "applications").iterdir())
     assert nachher == vorher, "Die Einträge wurden entfernt"

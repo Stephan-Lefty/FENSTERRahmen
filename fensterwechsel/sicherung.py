@@ -101,8 +101,18 @@ def hole_gnome_zurueck(
     gemacht hat.
     """
     abzug = ordner / "dconf-vorher.ini"
-    if not abzug.is_file():
-        raise FileNotFoundError(f"Kein dconf-Abzug in {ordner}")
+
+    # OHNE ABZUG WIRD TROTZDEM ZURUECKGEHOLT - nur eben auf die
+    # Werkseinstellung statt auf die eigenen Einstellungen.
+    #
+    # Der Grund ist der Zweck dieses Befehls: Jemand sitzt vor einer
+    # Oberflaeche, mit der er nicht zurechtkommt, und will sie los
+    # sein. "Keine Sicherung gefunden" ist in dem Moment die
+    # nutzloseste aller Antworten.
+    #
+    # Das Leeren der Pfade allein liefert ein sauberes GNOME; der
+    # Abzug ist die Kuer, nicht die Pflicht.
+    hat_abzug = abzug.is_file()
 
     geleert = 0
     for pfad in GNOME_PFADE:
@@ -111,6 +121,9 @@ def hole_gnome_zurueck(
         )
         if ergebnis.returncode == 0:
             geleert += 1
+
+    if not hat_abzug:
+        return geleert, 0
 
     with abzug.open("rb") as quelle:
         ergebnis = ausfuehren(["dconf", "load", "/"], stdin=quelle, timeout=60)

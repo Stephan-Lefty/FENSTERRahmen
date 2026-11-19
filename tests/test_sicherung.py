@@ -164,8 +164,25 @@ def test_gnome_pfade_decken_die_shell_ab():
     assert any(p.startswith("/org/gnome/shell") for p in GNOME_PFADE)
 
 
-def test_gnome_zurueck_ohne_abzug_wirft():
-    import pytest as _pytest
+def test_gnome_zurueck_ohne_abzug_stellt_werkseinstellung_her(tmp_path):
+    """Ohne Abzug wird trotzdem zurückgeholt - auf die Werkseinstellung.
 
-    with _pytest.raises(FileNotFoundError):
-        hole_gnome_zurueck(Path("/gibt/es/nicht"))
+    "Keine Sicherung gefunden" ist die nutzloseste aller Antworten für
+    jemanden, der vor einer Oberfläche sitzt, mit der er nicht
+    zurechtkommt. Das Leeren der Pfade allein ergibt ein sauberes
+    GNOME; der Abzug ist die Kür, nicht die Pflicht.
+    """
+    leer = tmp_path / "ohne-abzug"
+    leer.mkdir()
+
+    aufrufe = []
+
+    def merken(befehl, **kwargs):
+        aufrufe.append(list(befehl))
+        return subprocess.CompletedProcess(befehl, 0, stdout="", stderr="")
+
+    geleert, geladen = hole_gnome_zurueck(leer, ausfuehren=merken)
+
+    assert geleert == len(GNOME_PFADE)
+    assert geladen == 0, "Ohne Abzug darf nichts geladen werden"
+    assert not [a for a in aufrufe if a[:2] == ["dconf", "load"]]
