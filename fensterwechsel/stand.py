@@ -63,28 +63,48 @@ def schreibe_stand(wert: str) -> None:
 # erscheinen. Utility waere "Zubehoer" - die falsche Schublade fuer
 # etwas, das den ganzen Schreibtisch umstellt.
 
+# DIE NAMEN MUESSEN KURZ SEIN, und zwar kuerzer als es aussieht.
+#
+# Im Startmenue steht fuer einen Eintrag rund eine Handbreit Platz;
+# alles darueber wird mit "..." abgeschnitten. Mit dem ausgeschriebenen
+# "FENSTERWechsel:" davor blieb bei zwei Eintraegen genau
+# "FENSTERWechsel: Windows..." uebrig - zweimal dasselbe, nicht
+# unterscheidbar (Stephan, 19.11.2026, mit Bildschirmfoto).
+#
+# Deshalb zweierlei: die Kurzform "FW:" UND das Unterscheidende so
+# weit vorn wie moeglich. Was hinten abgeschnitten wird, darf nicht
+# die Information sein, auf die es ankommt.
+#
+# Ein Zeilenumbruch nach dem Doppelpunkt waere die andere Moeglichkeit
+# gewesen und geht nicht: .desktop-Dateien sind zeilenbasiert
+# (Schluessel=Wert je Zeile), ein \n im Name-Wert zerreisst die Datei.
+#
+# Die ausfuehrliche Erklaerung steckt im Comment-Feld - das zeigt die
+# Oberflaeche als Hinweis beim Darueberfahren, dort ist Platz.
 EINTRAEGE = (
     (
         "stil-links",
-        "FENSTERWechsel: Windows-Stil (Symbole links)",
-        "Taskleiste unten, Startmenü mit Kategorien und Programmliste",
+        "FW: Windows (links)",
+        "Taskleiste unten, Symbole links, Startmenü mit Kategorien "
+        "und vollständiger Programmliste",
         f"anwenden --wirklich --stil {STIL_LINKS}",
     ),
     (
         "stil-mittig",
-        "FENSTERWechsel: Windows-11-Stil (Symbole mittig)",
-        "Taskleiste unten mit mittigen Symbolen, Startmenü mit Kacheln",
+        "FW: Windows 11 (mittig)",
+        "Taskleiste unten, Symbole mittig, Startmenü mit angehefteten "
+        "Programmen als Kacheln",
         f"anwenden --wirklich --stil {STIL_MITTIG}",
     ),
     (
         "original",
-        "FENSTERWechsel: Ursprüngliche Oberfläche",
+        "FW: Original",
         "Alles zurück auf den Stand vor der Umstellung",
         "zurueck",
     ),
     (
         "bericht",
-        "FENSTERWechsel: Was ist eingestellt?",
+        "FW: Stand anzeigen",
         "Zeigt für jedes Merkmal, wie es gerade steht",
         "bericht",
     ),

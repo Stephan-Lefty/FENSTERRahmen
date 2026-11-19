@@ -135,3 +135,28 @@ def test_menue_entfernen_geht_ausdruecklich(tmp_path, monkeypatch, capsys):
 
     main(["menue", "--entfernen"])
     assert not list((tmp_path / "applications").iterdir())
+
+
+def test_menuenamen_bleiben_kurz():
+    """Lange Namen werden im Startmenü abgeschnitten.
+
+    Mit "FENSTERWechsel:" davor blieb von zwei Einträgen genau
+    "FENSTERWechsel: Windows..." übrig - zweimal dasselbe, nicht
+    unterscheidbar (Stephan, 19.11.2026, mit Bildschirmfoto).
+
+    24 Zeichen ist die Grenze, ab der es in der Praxis eng wurde.
+    """
+    from fensterwechsel.stand import EINTRAEGE
+
+    for _, name, *_ in EINTRAEGE:
+        assert len(name) <= 24, f"{name!r} ist {len(name)} Zeichen lang"
+
+
+def test_menuenamen_sind_am_anfang_unterscheidbar():
+    """Was abgeschnitten wird, darf nicht das Wesentliche sein."""
+    from fensterwechsel.stand import EINTRAEGE
+
+    anfaenge = [name[:16] for _, name, *_ in EINTRAEGE]
+    assert len(set(anfaenge)) == len(anfaenge), (
+        f"Nicht unterscheidbar nach 16 Zeichen: {anfaenge}"
+    )
