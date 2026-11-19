@@ -527,6 +527,26 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
         Stand.UMSETZBAR,
         (
             _erweiterungen_zulassen(),
+            # DIESER SCHRITT MUSS VOR DEM EINSCHALTEN KOMMEN.
+            #
+            # ArcMenu zeigt seinen Spendenaufruf beim Start, also in
+            # dem Moment, in dem die Erweiterung aktiviert wird. Stand
+            # der Schalter danach, war die Meldung längst auf dem
+            # Bildschirm - sie verschwand erst beim übernächsten Mal.
+            # Stephan hat genau das gemeldet ("kommt weiterhin"),
+            # nachdem ich den Schalter ans Ende gesetzt hatte.
+            #
+            # Nötig ist er überhaupt nur, weil "zurueck" den Bereich
+            # /org/gnome/shell/ leert - darin liegt auch ArcMenus
+            # Merker für die zuletzt gesehene Fassung. Danach hält die
+            # Erweiterung sich für frisch installiert.
+            _setze(
+                ARCMENU_SCHEMA,
+                "update-notifier-enabled",
+                "false",
+                "Versionsmeldung von ArcMenu abschalten",
+                umgebung,
+            ),
             _aktiviere(uuid),
             _setze(
                 ARCMENU_SCHEMA,
@@ -578,25 +598,6 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
                 "custom-menu-button-icon-size",
                 f"{startsymbol_groesse(umgebung.leiste):.1f}",
                 "Größe des Startsymbols",
-                umgebung,
-            ),
-            # Die Spenden- und Versionsmeldung abschalten.
-            #
-            # Sie erschien bei JEDEM Umstellen (Stephan, 19.11.2026:
-            # "es kommt immer beim umstellen diese Meldung"), und
-            # schuld war dieses Programm: update-notifier-project-version
-            # liegt unter /org/gnome/shell/, und "zurueck" leert genau
-            # diesen Bereich. Danach haelt ArcMenu sich fuer frisch
-            # installiert und gratuliert sich selbst.
-            #
-            # Abschalten statt die Version nachzufuehren: Wer die
-            # Oberflaeche umstellt, will nicht um Spenden gebeten
-            # werden - schon gar nicht bei jedem Klick.
-            _setze(
-                ARCMENU_SCHEMA,
-                "update-notifier-enabled",
-                "false",
-                "Versionsmeldung von ArcMenu abschalten",
                 umgebung,
             ),
         ),

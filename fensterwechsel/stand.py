@@ -464,6 +464,22 @@ def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
 # Stephan wollte die FENSTERWechsel-Befehle dort haben. Sie bringen
 # ihr Symbol aus der .desktop-Datei mit, also erscheint es auch.
 
+#: Welche Eintraege im Startmenue angeheftet werden.
+#:
+#: NICHT alle sieben. Die Spalte "Angeheftet" ist schmal; mit sieben
+#: eigenen Eintraegen darin werden die Namen abgeschnitten - aus
+#: "Dateien" wird "ateien" (Stephan, 19.11.2026, mit Bildschirmfoto).
+#:
+#: Angeheftet gehoert, was man oft braucht: die beiden Stile und der
+#: Weg zurueck. Wo die Leiste sitzt, stellt man einmal ein - diese
+#: vier Eintraege stehen unter "Alle Anwendungen" und in der Gruppe.
+#:
+#: Stephan: "Dann wirkt das Windows 11 Menü aufgeräumter." Genau
+#: darum geht es - das Startmenue ist kein Inhaltsverzeichnis des
+#: Programms, sondern die Stelle, an der man schnell etwas erreicht.
+ANHEFTEN = ("stil-links", "stil-mittig", "original")
+
+
 def anheften(roh: str) -> str | None:
     """Ergänzt die eigenen Einträge in der Anheftungsliste.
 
@@ -488,7 +504,7 @@ def anheften(roh: str) -> str | None:
 
     None heißt: steht schon alles drin.
     """
-    eigene = [eintrag_pfad(k).name for k, *_ in EINTRAEGE]
+    eigene = [eintrag_pfad(k).name for k, *_ in EINTRAEGE if k in ANHEFTEN]
     fehlende = [e for e in eigene if e not in roh]
     if not fehlende:
         return None

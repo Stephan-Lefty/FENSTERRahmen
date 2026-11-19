@@ -53,7 +53,29 @@ Vertrautheit kommt ohnehin nicht von der Farbe eines Knopfes, sondern
 davon, dass er dort liegt, wo man ihn sucht. Genau das stellt
 FENSTERWechsel ein.
 
-## Benutzung
+## Bedienung ohne Terminal
+
+Nach dem ersten Lauf legt FENSTERWechsel Einträge unter
+**Systemwerkzeuge** an. Welche, hängt davon ab, wo man gerade steht:
+
+| Zustand | Einträge |
+|---|---|
+| ursprüngliche Oberfläche | Klassisch · Modern |
+| umgestellt | Klassisch · Modern · Leiste unten/oben/links/rechts · zurück |
+
+Ohne Leiste gibt es nichts zu verschieben, und „zurück" wäre ein Klick
+ins Leere – deshalb erscheinen diese Einträge erst, wenn sie etwas
+bewirken können. Die vier Leistenplätze tragen jeweils ein Symbol, das
+zeigt, wohin die Leiste wandert.
+
+**Ab- und anmelden ist nicht nötig.** Die Änderungen sind nach wenigen
+Sekunden sichtbar. Nur wenn die Shell eine Erweiterung noch gar nicht
+kennt – direkt nach deren Installation – sagt das Programm Bescheid.
+
+Unter GNOME kommen die Einträge zusätzlich in eine eigene Gruppe der
+Programmübersicht und werden im Startmenü angeheftet.
+
+## Auf der Kommandozeile
 
 Erst ansehen, was wäre:
 
@@ -70,16 +92,33 @@ fensterwechsel anwenden --wirklich
 Ohne `--wirklich` passiert nichts. Der Trockenlauf ist die Vorgabe und
 zeigt jeden Befehl, der laufen würde.
 
+Stil und Leistenplatz sind unabhängig voneinander:
+
+```
+fensterwechsel anwenden --wirklich --stil zentriert --leiste links
+```
+
+| Angabe | Werte |
+|---|---|
+| `--stil` | `rand` (Vorgabe), `zentriert` |
+| `--leiste` | `unten` (Vorgabe), `oben`, `links`, `rechts` |
+
+Was man weglässt, bleibt wie es war. Wer nur die Leiste verschiebt,
+behält seinen Stil – und umgekehrt.
+
 Zurück geht es mit:
 
 ```
 fensterwechsel zurueck
 ```
 
-Vor jedem Lauf wird der bisherige Zustand gesichert – ohne Schalter, der
-das abstellt. Bei einem Programm, das die Oberfläche umbaut, über die man
-es bedient, ist das keine Höflichkeit: Wer die Taskleiste verliert,
-findet das Terminal nicht mehr, mit dem er sie zurückholen könnte.
+Gesichert wird vor dem **ersten** Lauf, und nur dann. Spätere Läufe
+lassen die Sicherung in Ruhe, sonst wäre der „Vorher"-Stand nach dem
+zweiten Umstellen selbst schon umgestellt.
+
+Gibt es keine Sicherung, stellt `zurueck` die Werkseinstellung her,
+statt sich zu weigern. Wer vor einer Oberfläche sitzt, mit der er nicht
+zurechtkommt, ist mit „Keine Sicherung gefunden" nicht geholfen.
 
 Warum jedes Merkmal drin ist, erklärt:
 
@@ -105,6 +144,9 @@ Plasma kann sechs der neun Dinge schon von sich aus. Das ist kein Mangel
 des Programms, sondern das Ergebnis – und es steht so im Bericht, damit
 niemand nach einem Fehler sucht, den es nicht gibt.
 
+Unter GNOME kommt dazu: ein Hintergrundbild passend zum Stil, ein
+eigenes Startsymbol und eine fast durchsichtige Leiste.
+
 ## Unter GNOME: vier Erweiterungen
 
 Sie kommen aus Debians Paketquellen, nicht aus diesem Repository:
@@ -114,6 +156,13 @@ sudo apt install gnome-shell-extension-dash-to-panel \
                  gnome-shell-extension-arc-menu \
                  gnome-shell-extension-tiling-assistant \
                  gnome-shell-extension-desktop-icons-ng
+```
+
+Dazu empfohlen, weil GNOME 48 die Kategorie-Symbole fürs Startmenü
+aus Adwaita entfernt hat:
+
+```
+sudo apt install adwaita-icon-theme-legacy
 ```
 
 FENSTERWechsel enthält keine Zeile fremden Codes. Es installiert nichts
@@ -136,6 +185,26 @@ nötig wären. Das hat drei Folgen:
   der keinen Desktop hat.
 - Der Benutzer kann vorher lesen, was passieren wird.
 
+## Ein wiederkehrender Fehlertyp
+
+Fast alles, was bei der Entwicklung schiefging, hatte dieselbe Form:
+**eine Einstellung, die gesetzt ist und nicht wirkt.** Keine davon
+erzeugte eine Fehlermeldung – das Programm meldete jedes Mal Vollzug.
+
+- ArcMenus Layoutnamen heißen je nach Fassung `Mint` oder `mint`; ein
+  unbekannter Wert fällt still auf `Default` zurück.
+- Debians ArcMenu-Paket legt sein Schema in den falschen Ordner, ein
+  nacktes `gsettings set` findet es nicht.
+- Eine installierte Erweiterung ist nicht eingeschaltet.
+- `disable-user-extensions` legt alle Erweiterungen still, egal was
+  sonst eingestellt ist.
+- dash-to-panel speichert pro Bildschirm unter der Monitorkennung; ein
+  Wert unter `"0"` wird beim nächsten Speichern verworfen.
+
+Deshalb stehen im Quelltext ausführliche Begründungen. Nicht weil der
+Code kompliziert wäre, sondern weil der Grund für diese Zeilen
+unsichtbar wird, sobald man ihn einmal vergisst.
+
 ## Testumgebung
 
 Unter `vm/` liegen die Rezepte für zwei virtuelle Maschinen, auf denen
@@ -148,6 +217,18 @@ vm/vm-anlegen.sh arch      # Arch Linux mit KDE Plasma
 
 Beide installieren unbeaufsichtigt. Es sind Wegwerf-Maschinen mit
 offenem Passwort – nichts davon gehört auf einen echten Rechner.
+
+`vm/in-vm.sh` führt Befehle darin aus, `vm/datei-in-vm.sh` kopiert
+Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
+
+## Stand
+
+Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
+Plasma 6.7.5 unter Arch. 134 Tests, die ohne Desktop auskommen.
+
+Offene Punkte stehen in der [TODO.md](TODO.md). Der größte: Das
+Plasma-Backend kennt die Stile und Leistenplätze noch nicht – dort ist
+die Leiste bisher nur „ist schon richtig".
 
 ## Mitmachen
 

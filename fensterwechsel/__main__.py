@@ -392,10 +392,13 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     # Der GANZE Text geht hinein und ein ergänzter wieder heraus.
     # Die vorhandenen Blöcke bleiben Zeichen für Zeichen erhalten -
     # siehe die Begründung bei anheften().
-    from .stand import EINTRAEGE, eintrag_pfad, tote_anheftungen
+    from .stand import ANHEFTEN, EINTRAEGE, eintrag_pfad, tote_anheftungen
 
-    # Erst aufräumen: Verweise auf Dateien, die es nicht mehr gibt.
-    vorhanden = {eintrag_pfad(k).name for k, *_ in EINTRAEGE}
+    # Erst aufräumen. "Gewollt" sind nur die Einträge, die angeheftet
+    # gehören - alle anderen fliegen aus der Liste, auch wenn ihre
+    # Datei noch existiert. Sonst sammeln sich dort mit der Zeit
+    # sieben eigene Kacheln an, und die Namen werden abgeschnitten.
+    vorhanden = {eintrag_pfad(k).name for k, *_ in EINTRAEGE if k in ANHEFTEN}
     bereinigt = tote_anheftungen(gelesen.stdout, vorhanden)
     ausgangslage = bereinigt if bereinigt is not None else gelesen.stdout
 

@@ -487,3 +487,19 @@ def test_tote_anheftungen_fasst_fremdes_nicht_an():
 
     roh = "[{'id': 'gibt-es-nicht.desktop'}]"
     assert tote_anheftungen(roh, set()) is None
+
+
+def test_nur_stile_und_rueckweg_werden_angeheftet():
+    """Sieben eigene Kacheln machen die Spalte unlesbar.
+
+    Stephan am 19.11.2026 mit Bildschirmfoto: "links sind die Worte
+    abgeschnitten" - aus "Dateien" wurde "ateien". Angeheftet gehört,
+    was man oft braucht; wo die Leiste sitzt, stellt man einmal ein.
+    """
+    from fensterwechsel.stand import ANHEFTEN, EINTRAEGE, anheften
+
+    assert ANHEFTEN == ("stil-links", "stil-mittig", "original")
+
+    neu = anheften("[{'id': 'firefox.desktop'}]")
+    assert neu.count("de.stephanlefty") == 3, neu
+    assert "leiste-" not in neu, "Leisten-Einträge gehören nicht angeheftet"
