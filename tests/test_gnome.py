@@ -453,3 +453,61 @@ def test_hintergrund_wird_hell_und_dunkel_gesetzt():
     gesetzt = {s.befehl[-2] for s in antwort.schritte if s.befehl[0] == "gsettings"}
     assert "picture-uri" in gesetzt
     assert "picture-uri-dark" in gesetzt
+
+
+# --------------------------------------------------- Wo die Leiste sitzt
+
+
+@pytest.mark.parametrize(
+    "leiste,erwartet",
+    [("unten", "BOTTOM"), ("oben", "TOP"), ("links", "LEFT"), ("rechts", "RIGHT")],
+)
+def test_leiste_an_allen_vier_raendern(leiste, erwartet):
+    """Geprüft gegen dash-to-panels Quelltext: BOTTOM = 'BOTTOM'."""
+    umgebung = gnome_vollstaendig()
+    umgebung.leiste = leiste
+    antwort = gnome.taskleiste_unten(umgebung)
+    werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+    assert werte["panel-positions"] == '{"0":"' + erwartet + '"}'
+    # Die Markierung offener Fenster gehört an dieselbe Kante.
+    assert werte["dot-position"] == f"'{erwartet}'"
+
+
+def test_senkrechte_leiste_ist_breiter():
+    """Bei 44 Pixeln wäre die Uhr abgeschnitten - sie steht dort
+    übereinander statt nebeneinander."""
+    from fensterwechsel.gnome import leistenbreite
+
+    assert leistenbreite("unten") == leistenbreite("oben") == 44
+    assert leistenbreite("links") == leistenbreite("rechts") == 64
+
+
+def test_monitorschluessel_wird_uebernommen():
+    """dash-to-panel ersetzt "0" durch die Kennung des Monitors.
+
+    Gefunden am 19.11.2026: Die Leiste blieb unten, obwohl "links"
+    gesetzt war. In dconf stand {"RHT-0x00000000":"BOTTOM"} - mein
+    {"0":"LEFT"} war samt Wert verworfen. Der dokumentierte Rückfall
+    auf den Index gilt nur beim Lesen.
+    """
+    umgebung = gnome_vollstaendig()
+    umgebung.leiste = "links"
+    umgebung.werte = {
+        "org.gnome.shell.extensions.dash-to-panel.panel-positions":
+            '\'{"RHT-0x00000000":"BOTTOM"}\'',
+    }
+    antwort = gnome.taskleiste_unten(umgebung)
+    werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+
+    assert werte["panel-positions"] == '{"RHT-0x00000000":"LEFT"}'
+    assert "RHT-0x00000000" in werte["panel-sizes"]
+    assert "RHT-0x00000000" in werte["panel-element-positions"]
+
+
+def test_ohne_vorherigen_wert_bleibt_null():
+    """Beim allerersten Lauf hat dash-to-panel noch nie gespeichert."""
+    umgebung = gnome_vollstaendig()
+    umgebung.werte = {}
+    antwort = gnome.taskleiste_unten(umgebung)
+    werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+    assert werte["panel-positions"].startswith('{"0":')

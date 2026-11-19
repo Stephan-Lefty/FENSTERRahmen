@@ -112,6 +112,28 @@ STIL_LINKS = "links"
 STIL_MITTIG = "mittig"
 STILE = (STIL_LINKS, STIL_MITTIG)
 
+#: Wo die Leiste sitzt. Geprueft am 19.11.2026 im Quelltext von
+#: dash-to-panel (positions.js: "export const BOTTOM = 'BOTTOM'") -
+#: die Werte sind die Namen selbst, in Grossbuchstaben.
+#:
+#: Unten ist die Vorgabe, weil dort jede Windows-Fassung seit 95 ihre
+#: Leiste hat. Die anderen drei gibt es, weil manche Leute sie seit
+#: jeher woanders haben - unter Windows laesst sich die Leiste
+#: genauso verschieben.
+LEISTE_UNTEN = "unten"
+LEISTE_OBEN = "oben"
+LEISTE_LINKS = "links"
+LEISTE_RECHTS = "rechts"
+LEISTENPLAETZE = (LEISTE_UNTEN, LEISTE_OBEN, LEISTE_LINKS, LEISTE_RECHTS)
+
+#: Unsere Namen auf die von dash-to-panel.
+LEISTE_NACH_D2P = {
+    LEISTE_UNTEN: "BOTTOM",
+    LEISTE_OBEN: "TOP",
+    LEISTE_LINKS: "LEFT",
+    LEISTE_RECHTS: "RIGHT",
+}
+
 
 class Umgebung(Protocol):
     """Was ein Backend ueber das laufende System wissen muss.
@@ -127,9 +149,19 @@ class Umgebung(Protocol):
     """
 
     stil: str
+    leiste: str
 
     def befehl_da(self, name: str) -> bool:
         """Liegt das Programm im Pfad?"""
+        ...
+
+    def schema_wert(self, schema: str, schluessel: str) -> str | None:
+        """Der JETZIGE Wert eines Schluessels, als Text.
+
+        Gebraucht fuer Schluessel, die man ergaenzen statt ersetzen
+        muss - etwa dash-to-panels panel-positions, wo die Kennung
+        des Monitors im Schluessel steckt.
+        """
         ...
 
     def datei_da(self, pfad: str) -> bool:

@@ -12,7 +12,7 @@ import shutil
 import subprocess
 
 from . import gnome, plasma
-from .backend import STIL_LINKS, Bericht, Umgebung
+from .backend import LEISTE_UNTEN, STIL_LINKS, Bericht, Umgebung
 from .merkmale import KATALOG
 
 BACKENDS = {
@@ -59,14 +59,33 @@ def erkenne_desktop(umgebungsvariablen: dict[str, str] | None = None) -> str | N
 class EchteUmgebung:
     """Fragt das laufende System. Im Test durch Attrappe ersetzt."""
 
-    def __init__(self, stil: str = STIL_LINKS) -> None:
+    def __init__(self, stil: str = STIL_LINKS, leiste: str = LEISTE_UNTEN) -> None:
         self.stil = stil
+        self.leiste = leiste
 
     def befehl_da(self, name: str) -> bool:
         return shutil.which(name) is not None
 
     def datei_da(self, pfad: str) -> bool:
         return os.path.exists(pfad)
+
+    def schema_wert(self, schema: str, schluessel: str) -> str | None:
+        if not self.befehl_da("gsettings"):
+            return None
+        befehl = ["gsettings"]
+        ordner = self.schemadir_fuer(schema)
+        if ordner:
+            befehl += ["--schemadir", ordner]
+        befehl += ["get", schema, schluessel]
+        try:
+            ergebnis = subprocess.run(
+                befehl, capture_output=True, text=True, timeout=10
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if ergebnis.returncode != 0:
+            return None
+        return ergebnis.stdout.strip()
 
     def schema_werte(self, schema: str, schluessel: str) -> tuple[str, ...] | None:
         """Fragt gsettings nach den erlaubten Werten eines Schluessels.

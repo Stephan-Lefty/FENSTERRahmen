@@ -23,6 +23,8 @@ class Attrappe:
         schemadirs: dict[str, str] | None = None,
         dateien: set[str] | None = None,
         stil: str = "links",
+        leiste: str = "unten",
+        werte: dict[str, str] | None = None,
     ) -> None:
         self.befehle = befehle if befehle is not None else set()
         self.schemata = schemata if schemata is not None else {}
@@ -32,6 +34,9 @@ class Attrappe:
         self.schemadirs = schemadirs if schemadirs is not None else {}
         self.dateien = dateien if dateien is not None else set()
         self.stil = stil
+        self.leiste = leiste
+        # Schema.Schluessel -> jetziger Wert als Text.
+        self.werte = werte if werte is not None else {}
 
     def befehl_da(self, name: str) -> bool:
         return name in self.befehle
@@ -46,6 +51,9 @@ class Attrappe:
 
     def datei_da(self, pfad: str) -> bool:
         return pfad in self.dateien
+
+    def schema_wert(self, schema: str, schluessel: str) -> str | None:
+        return self.werte.get(f"{schema}.{schluessel}")
 
 
 #: Wo Debians ArcMenu-Paket sein Schema tatsaechlich findet. Kein

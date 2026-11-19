@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 from . import __version__
-from .backend import STIL_LINKS, STILE, Bericht, Stand
+from .backend import LEISTE_UNTEN, LEISTENPLAETZE, STIL_LINKS, STILE, Bericht, Stand
 from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht
 from .merkmale import KATALOG, finde
 from .stand import (
@@ -112,8 +112,9 @@ def _warte_auf_eingabe() -> None:
 
 def _befehl_bericht(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
-    stil = getattr(args, 'stil', None) or STIL_LINKS
-    _zeige_bericht(erstelle_bericht(desktop, EchteUmgebung(stil)))
+    stil = getattr(args, "stil", None) or STIL_LINKS
+    leiste = getattr(args, "leiste", None) or LEISTE_UNTEN
+    _zeige_bericht(erstelle_bericht(desktop, EchteUmgebung(stil, leiste)))
     print(f"\nJetziger Stand: {lies_stand()}")
     return 0
 
@@ -146,7 +147,8 @@ def _umbrechen(text: str, breite: int) -> list[str]:
 def _befehl_anwenden(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
     stil = args.stil or STIL_LINKS
-    bericht = erstelle_bericht(desktop, EchteUmgebung(stil))
+    leiste = args.leiste or LEISTE_UNTEN
+    bericht = erstelle_bericht(desktop, EchteUmgebung(stil, leiste))
     schritte = bericht.schritte
 
     if not schritte:
@@ -523,6 +525,11 @@ def main(argv: list[str] | None = None) -> int:
             "Am Ende auf die Eingabetaste warten. Für Menüeinträge, "
             "die ein Terminalfenster öffnen"
         ),
+    )
+    gemeinsam.add_argument(
+        "--leiste",
+        choices=LEISTENPLAETZE,
+        help="Wo die Leiste sitzt (Vorgabe: unten)",
     )
     gemeinsam.add_argument(
         "--stil",

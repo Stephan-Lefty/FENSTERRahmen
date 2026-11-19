@@ -14,9 +14,21 @@ Wo das nicht moeglich war, steht Stand.UNGEPRUEFT.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
-from .backend import STIL_LINKS, STIL_MITTIG, Antwort, Schritt, Stand, Umgebung
+from .backend import (
+    LEISTE_NACH_D2P,
+    LEISTE_LINKS,
+    LEISTE_RECHTS,
+    LEISTE_UNTEN,
+    STIL_LINKS,
+    STIL_MITTIG,
+    Antwort,
+    Schritt,
+    Stand,
+    Umgebung,
+)
 
 NAME = "GNOME"
 
@@ -138,7 +150,46 @@ UEBERSETZUNG_QUELLE = (
 #
 # Die Reihenfolge der Eintraege ist die Reihenfolge in der Leiste:
 # links die Programme, rechts Uhr und Systemmenue - wie bei Windows.
-def elemente(stil: str) -> str:
+def monitorschluessel(umgebung: Umgebung, schema: str, schluessel: str) -> str:
+    """Unter welchem Schluessel dash-to-panel diesen Monitor fuehrt.
+
+    DIE FALLE (19.11.2026, Stephan: die Leiste blieb unten, obwohl
+    "links" gesetzt war):
+
+    dash-to-panel speichert pro Bildschirm und benutzt seit Fassung
+    56 die Kennung des Monitors als Schluessel - etwa
+    "RHT-0x00000000". Im Quelltext steht, dass es beim LESEN auf den
+    Index "0" zurueckfaellt, und darauf hatte ich mich verlassen.
+    Beim SCHREIBEN gilt das nicht: Sobald die Erweiterung selbst
+    speichert, ersetzt sie {"0":"LEFT"} durch
+    {"RHT-0x00000000":"BOTTOM"} - mit ihrem eigenen Wert. Die
+    Einstellung war gesetzt und wirkungslos.
+
+    Deshalb wird der Schluessel aus dem JETZIGEN Wert geholt. Nur
+    wenn dort nichts steht, bleibt "0" als Rueckfall - beim allerersten
+    Lauf, bevor dash-to-panel je gespeichert hat, ist das richtig.
+    """
+    jetzt = umgebung.schema_wert(schema, schluessel)
+    if jetzt:
+        # '{"RHT-0x00000000":"BOTTOM"}' -> RHT-0x00000000
+        treffer = re.search(r'\{\s*"([^"]+)"\s*:', jetzt)
+        if treffer:
+            return treffer.group(1)
+    return "0"
+
+
+def leistenbreite(leiste: str) -> int:
+    """Wie stark die Leiste ist - quer gemessen.
+
+    Eine senkrechte Leiste braucht mehr: Dort steht die Uhr
+    uebereinander statt nebeneinander, und bei 44 Pixeln waere sie
+    abgeschnitten. 64 ist der kleinste Wert, bei dem sie in der
+    Debian-VM vollstaendig lesbar blieb.
+    """
+    return 64 if leiste in (LEISTE_LINKS, LEISTE_RECHTS) else 44
+
+
+def elemente(stil: str, leiste: str = LEISTE_UNTEN, monitor: str = "0") -> str:
     """Die Aufteilung der Leiste - je nach Stil.
 
     Der einzige Unterschied ist die Position der Fensterliste:
@@ -161,8 +212,17 @@ def elemente(stil: str) -> str:
     gemeldet ("jetzt ist das Icon rechts").
     """
     mitte = "centerMonitor" if stil == STIL_MITTIG else "stackedTL"
+
+    # Bei einer SENKRECHTEN Leiste (links oder rechts) bedeutet
+    # "stackedTL" oben und "stackedBR" unten - die Begriffe sind
+    # relativ zur Leiste, nicht zum Bildschirm. Die Aufteilung passt
+    # dadurch von selbst: Startknopf und Programme oben, Uhr und
+    # Systemmenue unten. Genau so sitzt eine seitliche Windows-Leiste.
+    #
+    # "centerMonitor" ergibt dort eine senkrecht zentrierte
+    # Programmliste - auch das stimmt.
     return (
-        '{"0":['
+        '{"' + monitor + '":['
         '{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
         '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
         f'{{"element":"leftBox","visible":true,"position":"{mitte}"}},'
@@ -319,19 +379,39 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
     #
     # Symbole links, nicht mittig: Mittig ist Windows 11, links ist
     # Windows 7 bis 10 - und damit das, was mehr Umsteiger kennen.
-    # Umstellbar ueber --mittig.
+    # Umstellbar ueber --stil mittig.
+    mk = monitorschluessel(umgebung, schema, "panel-positions")
+
     return Antwort(
         Stand.UMSETZBAR,
         (
             _erweiterungen_zulassen(),
             _aktiviere(uuid),
-            _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand", umgebung),
-            _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel", umgebung),
-            _setze(schema, "panel-element-positions", elemente(umgebung.stil), "Leiste aufteilen, Punkteraster ausblenden", umgebung),
+            _setze(
+                schema,
+                "panel-positions",
+                '{"' + mk + '":"' + LEISTE_NACH_D2P[umgebung.leiste] + '"}',
+                f"Leiste nach {umgebung.leiste}",
+                umgebung,
+            ),
+            _setze(
+                schema,
+                "panel-sizes",
+                '{"' + mk + '":' + str(leistenbreite(umgebung.leiste)) + "}",
+                "Leistenstärke",
+                umgebung,
+            ),
+            _setze(schema, "panel-element-positions", elemente(umgebung.stil, umgebung.leiste, mk), "Leiste aufteilen, Punkteraster ausblenden", umgebung),
             _setze(schema, "group-apps", "true", "Fenster eines Programms zusammenfassen", umgebung),
             _setze(schema, "show-favorites", "true", "Angepinnte Programme zeigen", umgebung),
             _setze(schema, "show-running-apps", "true", "Offene Fenster zeigen", umgebung),
-            _setze(schema, "dot-position", "'BOTTOM'", "Markierung offener Fenster unten", umgebung),
+            _setze(
+                schema,
+                "dot-position",
+                "'" + LEISTE_NACH_D2P[umgebung.leiste] + "'",
+                "Markierung offener Fenster an der Leistenkante",
+                umgebung,
+            ),
             # Halbtransparente Leiste. dash-to-panel bringt das selbst
             # mit, es braucht kein zusaetzliches Paket:
             #   trans-use-custom-opacity  schaltet die Themenfarbe ab
