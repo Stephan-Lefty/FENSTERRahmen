@@ -80,6 +80,15 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         gruppe.add(sicht);
 
         gruppe.add(this._farbe(e));
+
+        const flaechen = new Adw.SwitchRow({
+            title: 'Arbeitsflächen anzeigen',
+            subtitle: 'Eine Reihe Zahlen neben der Uhr, ein Klick wechselt',
+        });
+        e.bind('arbeitsflaechen', flaechen, 'active',
+            Gio.SettingsBindFlags.DEFAULT);
+        gruppe.add(flaechen);
+
         return gruppe;
     }
 

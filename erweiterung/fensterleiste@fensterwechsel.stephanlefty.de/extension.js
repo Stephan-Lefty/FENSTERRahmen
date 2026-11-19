@@ -48,6 +48,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {Startknopf} from './startmenue.js';
 import {Leistenmenue} from './leistenmenue.js';
 import {Programmmenue} from './programmmenue.js';
+import {Flaechenwaehler} from './arbeitsflaechen.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -502,6 +503,12 @@ class Fensterleiste extends St.Widget {
         });
         this.add_child(this.systembereich);
 
+        /* Die Arbeitsflaechen stehen VOR Uhr und Systemsymbolen -
+         * also zwischen den Fenstern und der Uhr. Das ist die
+         * Stelle, an der andere Leisten sie auch haben, und sie
+         * trennt die beiden Dinge, die man am haeufigsten anfasst. */
+        this.flaechenbereich = this.systembereich;
+
         this._knoepfe = new Map();
 
         /* ABMELDEN IST KEIN ABSCHALTEN.
@@ -641,9 +648,10 @@ export default class FensterleisteExtension extends Extension {
          */
         /* Auch das Knopfbild loest einen Neuaufbau aus: Das Symbol
          * steckt im Startknopf, und der entsteht beim Aufbau. */
-        this._umbauSignale = ['stil', 'leistenplatz', 'menuesymbol'].map(
-            schluessel => this._eigene.connect(
-                `changed::${schluessel}`, () => this._neuBauen()));
+        this._umbauSignale = [
+            'stil', 'leistenplatz', 'menuesymbol', 'arbeitsflaechen',
+        ].map(schluessel => this._eigene.connect(
+            `changed::${schluessel}`, () => this._neuBauen()));
 
         /* Farbe und Deckkraft aendern nur das Aussehen, nicht den
          * Aufbau - dafuer genuegt ein neuer Anstrich. Die Leiste
@@ -705,8 +713,22 @@ export default class FensterleisteExtension extends Extension {
         this._anstreichen();
         this._startknopfAnlegen();
         this._leistenmenueAnlegen();
+        this._flaechenAnlegen();
         this._systemUebernehmen();
         this._auffrischen();
+    }
+
+    /* Die Arbeitsflaechen, wenn sie gewuenscht sind.
+     *
+     * VOR _systemUebernehmen(): Danach wandern GNOMEs Uhr und
+     * Systemsymbole in denselben Bereich, und die sollen rechts
+     * davon stehen. */
+    _flaechenAnlegen() {
+        if (!this._eigene.get_boolean('arbeitsflaechen'))
+            return;
+
+        this._flaechen = new Flaechenwaehler(this._leiste.senkrecht);
+        this._leiste.flaechenbereich.add_child(this._flaechen);
     }
 
     /*
@@ -810,6 +832,15 @@ export default class FensterleisteExtension extends Extension {
             this._leistenmenue = null;
         }
         this._rechtsklick = null;
+
+        /* Die Arbeitsflaechen hoeren auf den Arbeitsflaechen-Manager.
+         * Die Leiste mit ihnen zu zerstoeren genuegt - ihr
+         * destroy-Handler loest die Signale -, aber die Reihenfolge
+         * ist sicherer, wenn es hier ausdruecklich steht. */
+        if (this._flaechen) {
+            this._flaechen.destroy();
+            this._flaechen = null;
+        }
 
         if (this._start) {
             Main.panel.menuManager.removeMenu(this._start.menu);

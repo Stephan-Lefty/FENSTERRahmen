@@ -154,6 +154,17 @@ export class Leistenmenue {
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
+        /* Ein Schalter, kein Eintrag mit Punkt: Es ist ein An und
+         * Aus, keine Auswahl aus mehreren. */
+        this._flaechen = new PopupMenu.PopupSwitchMenuItem(
+            'Arbeitsflächen anzeigen',
+            this._eigene.get_boolean('arbeitsflaechen'));
+        this._flaechen.connect('toggled', (_eintrag, an) =>
+            this._eigene.set_boolean('arbeitsflaechen', an));
+        this.menu.addMenuItem(this._flaechen);
+
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
         const mehr = new PopupMenu.PopupMenuItem('Weitere Einstellungen …');
         mehr.connect('activate', () => this._oeffneEinstellungen());
         this.menu.addMenuItem(mehr);
@@ -190,6 +201,13 @@ export class Leistenmenue {
 
         const prozent = this._eigene.get_int('deckkraft');
         this._regler.setzeTitel(this._reglerTitel(prozent));
+
+        /* setToggleState und nicht "toggle": Das Erste setzt den
+         * Zustand, das Zweite dreht ihn um - und loest dabei das
+         * Signal aus, das die Einstellung aendert. Beim blossen
+         * Oeffnen des Menues waere das ein Umschalten ohne Klick. */
+        this._flaechen.setToggleState(
+            this._eigene.get_boolean('arbeitsflaechen'));
     }
 
     /* An der Mausstelle oeffnen. */

@@ -113,6 +113,19 @@
       </description>
     </key>
 
+    <key name="arbeitsflaechen" type="b">
+      <default>false</default>
+      <summary>Arbeitsflaechen in der Leiste zeigen</summary>
+      <description>
+        Zeigt eine Reihe kleiner Knoepfe neben der Uhr - einen je
+        Arbeitsflaeche, ein Klick wechselt hinueber.
+
+        Aus als Vorgabe: Wer von Windows kommt, kennt keine
+        Arbeitsflaechen und sieht zuerst nur eine Reihe Zahlen, die
+        er nicht einordnen kann. Wer sie kennt, findet den Schalter.
+      </description>
+    </key>
+
     <key name="nebentaste-programm" type="s">
       <default>''</default>
       <summary>Welches Programm die Nebentaste startet</summary>
