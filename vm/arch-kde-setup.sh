@@ -6,20 +6,22 @@
 # absichtlich kein Geheimnis. Nichts davon gehoert auf einen echten
 # Rechner.
 #
-# Wird von der Arch-Live-Umgebung ueber den Boot-Parameter
+# Wird ueber cloud-init in die Live-Umgebung gebracht: vm-anlegen.sh
+# baut daraus eine Seed-ISO nach der NoCloud-Spezifikation (Volume-Name
+# CIDATA, darin meta-data und user-data) und haengt sie als zweites
+# CD-Laufwerk an. cloud-init 26.2 liegt in der releng-ISO, es braucht
+# also weder HTTP-Server noch Netzzugang von aussen.
 #
-#     script=http://192.168.122.1:<port>/arch-kde-setup.sh
+# Der zweite Weg waere der Boot-Parameter script=<URL>, den archiso in
+# configs/releng/airootfs/root/.automated_script.sh auswertet. Er
+# braucht aber zwingend eine erreichbare URL - cloud-init kommt mit
+# einem lokalen Datentraeger aus und ist deshalb hier der Weg.
 #
-# geladen und ausgefuehrt. Der Mechanismus steckt in archisos
-# configs/releng/airootfs/root/.automated_script.sh: Der Parameter wird
-# aus /proc/cmdline gelesen, bei http/https/ftp/tftp per curl geholt,
-# ausfuehrbar gemacht und gestartet.
-#
-# DIE FALLE, die dort ausdruecklich im Kommentar steht: Das Skript
-# laeuft los, WAEHREND andere Dienste noch arbeiten - insbesondere
-# pacman-init, das den Signatur-Schluesselbund erst aufbaut. Ohne das
-# Warten unten scheitert pacstrap an "unknown trust" bei jedem Paket.
-# Deshalb ist die erste echte Zeile ein is-system-running --wait.
+# ACHTUNG, DIE FALLE: Ueber cloud-init laeuft dieses Skript in
+# cloud-final.service, und das ist SELBST Teil des Boots. Alles, was
+# hier auf das Ende des Boots wartet (systemctl is-system-running
+# --wait), ist ein Deadlock - siehe die ausfuehrliche Begruendung bei
+# warte_auf_pacman_init() weiter unten.
 
 set -euo pipefail
 
@@ -47,11 +49,48 @@ stolperstein() {
 }
 trap 'stolperstein $LINENO' ERR
 
-melde "warte auf fertige Live-Umgebung"
-# Liefert 'running' oder 'degraded'; beides ist brauchbar. Der
-# Rueckgabewert ist bei 'degraded' ungleich 0, deshalb das || true -
-# sonst bricht set -e hier ab, obwohl alles in Ordnung ist.
-systemctl is-system-running --wait >/dev/null 2>&1 || true
+# Abbruch mit eigener Begruendung. Die Meldung landet ueber melde()
+# auch auf dem Bildschirm - und genau dort sucht man sie, wenn eine
+# unbeaufsichtigte Installation nicht weitergeht.
+fehler() {
+    melde "ABBRUCH: $1"
+    sleep infinity
+}
+
+melde "warte auf den Signatur-Schluesselbund"
+# Hier lag ein selbstgebauter Deadlock (19.11.2026): Zuerst stand an
+# dieser Stelle
+#
+#     systemctl is-system-running --wait
+#
+# weil archiso in .automated_script.sh ausdruecklich dazu raet. Dieser
+# Rat gilt aber nur fuer den script=-Weg. Ueber cloud-init laeuft das
+# Skript in cloud-final.service - und das ist SELBST Teil des Boots.
+# Das Skript wartete also auf das Ende des Boots, und der Boot wartete
+# auf das Ende des Skripts. Die VM blieb bei "warte auf fertige
+# Live-Umgebung" stehen, ohne Fehlermeldung, ohne Zeitlimit.
+#
+# Gewartet wird deshalb gezielt auf den einen Dienst, auf den es
+# ankommt: pacman-init baut den Signatur-Schluesselbund auf, und ohne
+# ihn scheitert pacstrap an "unknown trust" bei jedem Paket.
+# pacman-init ist ein oneshot - nach Erfolg steht er auf inactive/dead
+# mit Result=success, nicht auf active. Deshalb wird Result abgefragt
+# und nicht is-active.
+warte_auf_pacman_init() {
+    local versuche=0
+    while [ "$versuche" -lt 150 ]; do
+        case "$(systemctl show pacman-init.service -p Result --value 2>/dev/null)" in
+            success) return 0 ;;
+            exit-code|signal|core-dump|timeout)
+                fehler "pacman-init ist fehlgeschlagen - ohne Schlüsselbund kein pacstrap."
+                ;;
+        esac
+        sleep 2
+        versuche=$((versuche + 1))
+    done
+    fehler "pacman-init wurde nach fünf Minuten nicht fertig."
+}
+warte_auf_pacman_init
 
 melde "Uhr stellen"
 timedatectl set-ntp true || true

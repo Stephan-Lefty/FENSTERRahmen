@@ -59,6 +59,43 @@ def sichere_gnome(ziel: Path, ausfuehren=subprocess.run) -> Sicherung:
     return Sicherung(ziel, (datei,))
 
 
+def hole_plasma_zurueck(ordner: Path, ziel: Path | None = None) -> tuple[int, int]:
+    """Spielt die Dateikopien zurueck.
+
+    Liefert (zurueckgespielt, geloescht).
+
+    Der zweite Wert ist der Grund, warum diese Funktion ueberhaupt
+    noetig ist und nicht einfach "cp -r" reicht: Plasma legt seine
+    Konfigurationsdateien erst an, wenn eine Einstellung vom Standard
+    abweicht. Eine Datei, die es vor dem Lauf NICHT gab, muss beim
+    Zurueckholen geloescht werden - nicht wiederhergestellt. Sonst
+    bleibt eine Datei zurueck, die FENSTERWechsel selbst erzeugt hat,
+    und der Zustand ist nicht der von vorher.
+
+    Diese Merkzettel legt sichere_plasma() als "<name>.gab-es-nicht" ab.
+    """
+    ziel = ziel or Path(
+        os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    )
+    zurueckgespielt = 0
+    geloescht = 0
+
+    for name in PLASMA_DATEIEN:
+        kopie = ordner / name
+        merkzettel = ordner / f"{name}.gab-es-nicht"
+        am_ziel = ziel / name
+
+        if kopie.is_file():
+            am_ziel.parent.mkdir(parents=True, exist_ok=True)
+            am_ziel.write_bytes(kopie.read_bytes())
+            zurueckgespielt += 1
+        elif merkzettel.is_file() and am_ziel.is_file():
+            am_ziel.unlink()
+            geloescht += 1
+
+    return zurueckgespielt, geloescht
+
+
 def sichere_plasma(ziel: Path, quelle: Path | None = None) -> Sicherung:
     """Kopiert die Konfigurationsdateien, die wir anfassen.
 

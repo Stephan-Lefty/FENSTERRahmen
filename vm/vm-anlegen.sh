@@ -10,6 +10,29 @@
 #
 # Vorher: Die ISOs muessen in $ISO_ORDNER liegen.
 
+# ----------------------------------------------------------------------
+# WARNUNG ZUM AUFRAEUMEN (teuer gelernt am 19.11.2026)
+#
+#     virsh undefine <vm> --remove-all-storage
+#
+# loescht ALLE angehaengten Datentraeger - auch die Installations-ISO
+# und die Seed-ISO, obwohl beide nur lesend eingebunden sind. Die
+# 1,3 GB grosse Arch-ISO war damit weg und musste neu geladen werden.
+#
+# Zum Wegraeumen einer VM deshalb lieber:
+#
+#     virsh destroy <vm>                      # erst ausschalten!
+#     virsh undefine <vm> --nvram             # Definition weg
+#     rm /mnt/raid/VMs/<vm>.qcow2             # nur die eigene Platte
+#
+# Das --nvram braucht nur die Arch-VM (UEFI), sonst bleiben die
+# Firmware-Variablen zurueck.
+#
+# Zweite Falle derselben Sorte: "undefine" an einer LAUFENDEN VM macht
+# sie nur transient - sie laeuft weiter und verschwindet erst beim
+# Ausschalten. Erst destroy, dann undefine.
+# ----------------------------------------------------------------------
+
 set -euo pipefail
 
 ISO_ORDNER="${ISO_ORDNER:-/mnt/raid/VMs/iso}"

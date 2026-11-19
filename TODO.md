@@ -46,18 +46,33 @@ geprüft, aber noch nicht scharf gelaufen.
 
 ## Noch nicht gebaut
 
-- **`zurueck` für Plasma.** Die Sicherung wird angelegt (Kopien von
-  `kdeglobals`, `dolphinrc`, `kglobalshortcutsrc`, `kwinrc`), aber das
-  Zurückspielen verweist bisher nur auf den Ordner. Dazu gehört auch
-  der Fall „Datei gab es vorher nicht" – dann muss sie gelöscht
-  werden, nicht wiederhergestellt.
-
-- **Englische Doku.** `README.en.md` und `CHANGELOG.en.md` fehlen noch.
-
 - **Mehrere Bildschirme.** Dash-to-Panel wird nur für den
   Hauptbildschirm (`"0"`) eingestellt. Ein zweiter Monitor behält die
   Standardanordnung. Bewusst so, statt für eine Kosmetik die
   Monitorerkennung nachzubauen – aber es gehört dokumentiert.
+
+## Fallen beim Aufsetzen der Test-VMs
+
+Vier Anläufe, bis Debian lief – alle vier mit demselben Muster: eine
+Einstellung, die gesetzt *aussieht* und still verworfen wird. Steht
+ausführlich in `vm/vm-anlegen.sh` und `vm/preseed-debian13.cfg`, hier
+nur als Merkzettel:
+
+- Die Preseed-Datei **muss** `preseed.cfg` heißen (Debian-Handbuch
+  B.2.1). Jeder andere Name wird beim initrd-Preseeding nicht gefunden.
+- Auf einer **seriellen Konsole** bietet der Installer nur `C` und
+  `English` an. `de_DE.UTF-8` läuft dann ins Leere und die
+  Installation hängt ohne Zeitlimit. Deshalb kein `console=ttyS0` in
+  den Boot-Parametern, und Sprache über die Einzelwerte
+  (`language`/`country`/`locale`) statt der Kurzform.
+- `virsh undefine --remove-all-storage` löscht **auch die
+  Installations-ISO**, obwohl sie nur lesend eingebunden ist. Hat
+  1,3 GB Arch-ISO gekostet.
+- `virsh undefine` an einer **laufenden** VM macht sie nur transient –
+  sie läuft weiter und verschwindet erst beim Ausschalten.
+- Im Arch-Skript: `systemctl is-system-running --wait` ist über
+  cloud-init ein **Deadlock**, weil das Skript selbst in
+  `cloud-final.service` und damit im Boot läuft.
 
 ## Im Auge behalten
 

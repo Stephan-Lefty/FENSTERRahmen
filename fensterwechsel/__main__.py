@@ -22,7 +22,12 @@ from . import __version__
 from .backend import Bericht, Stand
 from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht
 from .merkmale import KATALOG, finde
-from .sicherung import sichere_gnome, sichere_plasma, sicherungsordner
+from .sicherung import (
+    hole_plasma_zurueck,
+    sichere_gnome,
+    sichere_plasma,
+    sicherungsordner,
+)
 
 ZEICHEN = {
     Stand.UMSETZBAR: "→",
@@ -165,12 +170,27 @@ def _befehl_zurueck(args) -> int:
         print(f"Spiele {dconf} zurück ...")
         with dconf.open("rb") as quelle:
             ergebnis = subprocess.run(["dconf", "load", "/"], stdin=quelle)
+        if ergebnis.returncode == 0:
+            print(
+                "Zurückgeholt. Damit die Shell es übernimmt: abmelden und "
+                "wieder anmelden."
+            )
         return ergebnis.returncode
 
-    print(
-        "Für Plasma liegt die Sicherung als Dateikopie vor. "
-        f"Zurückspielen von Hand aus: {ordner}"
-    )
+    zurueck, geloescht = hole_plasma_zurueck(ordner)
+    if not zurueck and not geloescht:
+        print(f"In {ordner} liegt nichts zum Zurückholen.", file=sys.stderr)
+        return 1
+
+    print(f"{zurueck} Datei(en) zurückgespielt, {geloescht} entfernt.")
+    if geloescht:
+        # Erklaeren, warum geloescht wurde - sonst sieht es nach einem
+        # Fehler aus.
+        print(
+            "Entfernt wurden Dateien, die es vor dem Lauf nicht gab. "
+            "Plasma legt sie erst an, wenn etwas vom Standard abweicht."
+        )
+    print("Damit Plasma es übernimmt: abmelden und wieder anmelden.")
     return 0
 
 
