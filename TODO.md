@@ -96,8 +96,14 @@ FENSTERWechsel nie angeboten hat.
       .desktop-Dateien, rechts die Programme. FENSTERWechsel steht
       als erste Gruppe darin.
 
+- [x] **Suchfeld im Menü** (19.11.2026) – mit
+      `Gio.DesktopAppInfo.search()`, also GNOMEs eigener Suche samt
+      Schlüsselwörtern. **Am Gerät noch ungeprüft:** synthetische
+      Mausklicks erreichen den Startknopf nicht mehr, auch nicht mit
+      der Fassung, in der das Menü nachweislich aufging. Von Hand
+      nachsehen.
+
       Noch offen am Menü:
-      - Suchfeld
       - Tastenkürzel (Super) zum Öffnen
       - angeheftete Programme als Raster oben
 
@@ -109,6 +115,45 @@ FENSTERWechsel nie angeboten hat.
 - [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)
 - [ ] Ecken-Snap – GNOME kann die Hälften selbst, nur die Viertel
       fehlen
+
+### Die Zielgestalt der Leiste
+
+Festgelegt von Stephan am 19.11.2026. Der Kern ist die **Aufteilung**,
+nicht die Liste der Knöpfe:
+
+> Über das Menü immer nur von GNOME auf „Win" und zurück umschalten.
+> Alle anderen Einstellungen unter „Win" dann mit einem Rechtsklick
+> auf die Leiste.
+
+Das trennt zwei Dinge, die bisher vermischt waren: Der **Umstieg** ist
+eine Entscheidung, die man einmal trifft – die gehört ins Menü. Das
+**Einrichten** der vertrauten Oberfläche ist Feinarbeit an etwas, das
+man vor sich sieht – das gehört an die Stelle, auf die man zeigt.
+
+Was per Rechtsklick auf die Leiste einstellbar sein soll:
+
+1. Leiste klassisch oder modern
+2. Leistenplatz unten, links, oben, rechts
+3. Durchsichtigkeit per Schieberegler, 100 bis 0 %
+4. Farbe der Leiste
+5. Das Bild auf dem Menüknopf
+
+Dazu, ebenfalls von Stephan:
+
+> Unser Menü muss natürlich optisch 1 zu 1 zu GNOME passen. So dass
+> man das Gefühl hat, dass es sauber integriert ist.
+
+Umgesetzt für die Zeilen, das Suchfeld und die Auswahlfarbe – sie
+tragen jetzt GNOMEs eigene Klassen statt eigener Farbwerte.
+
+**Was dafür noch fehlt:** ein eigenes gsettings-Schema. Bisher hat die
+Erweiterung bewusst keines – ohne mitgeliefertes und übersetztes
+Schema lädt sie sonst gar nicht. Schieberegler, Farbe und Knopfbild
+brauchen aber einen Ort, an dem ihre Werte stehen. Farbe und Bildwahl
+gehören außerdem nicht in ein Leistenmenü, sondern in ein
+Einstellungsfenster (`prefs.js` mit libadwaita) – das sieht von sich
+aus nach GNOME aus und kann einen Farbwähler und einen Dateidialog,
+was ein Menü in der Shell beides nicht kann.
 
 ### Warum kein Fork
 
