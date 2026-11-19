@@ -259,3 +259,58 @@ def test_drei_eintraege_reichen():
     assert len(EINTRAEGE) == 3
     kennungen = {e[0] for e in EINTRAEGE}
     assert kennungen == {"stil-links", "stil-mittig", "original"}
+
+
+def test_gruppe_nimmt_alle_eintraege_auf():
+    from fensterwechsel.stand import EINTRAEGE, gruppe_schritte
+
+    schritte = gruppe_schritte("gnome")
+    apps = [s for s in schritte if s[-2] == "apps"][0][-1]
+    for kennung, *_ in EINTRAEGE:
+        assert kennung in apps, kennung
+
+
+def test_gruppe_nur_unter_gnome():
+    """Plasma hat keine app-folders - dort wäre es ein Fehlschlag."""
+    from fensterwechsel.stand import gruppe_schritte
+
+    assert gruppe_schritte("plasma") == []
+
+
+def test_gruppe_ueberschreibt_andere_nicht():
+    """folder-children trägt auch System, Utilities und Eigenes.
+
+    Die Liste zu überschreiben statt zu ergänzen würde all das
+    mitreißen.
+    """
+    from fensterwechsel.stand import GRUPPE, gruppe_eintragen
+
+    assert gruppe_eintragen(["System", "Utilities"]) == [
+        "System", "Utilities", GRUPPE,
+    ]
+    # Schon drin: nichts zu tun.
+    assert gruppe_eintragen(["System", GRUPPE]) is None
+
+
+def test_anheften_ergaenzt_statt_zu_ersetzen():
+    """Dort stehen Firefox und was der Benutzer selbst angeheftet hat."""
+    from fensterwechsel.stand import EINTRAEGE, anheften
+
+    vorhanden = ["firefox.desktop", "org.gnome.Nautilus.desktop"]
+    neu = anheften(vorhanden)
+    assert neu[:2] == vorhanden, "Vorhandene wurden verändert"
+    assert len(neu) == len(vorhanden) + len(EINTRAEGE)
+
+
+def test_anheften_doppelt_tut_nichts():
+    from fensterwechsel.stand import EINTRAEGE, anheften, eintrag_pfad
+
+    alle = [eintrag_pfad(k).name for k, *_ in EINTRAEGE]
+    assert anheften(alle) is None
+
+
+def test_anheften_wert_hat_das_richtige_format():
+    """Typ aa{ss} - eine Liste von Wörterbüchern, nicht von Zeichenketten."""
+    from fensterwechsel.stand import anheften_wert
+
+    assert anheften_wert(["a.desktop"]) == "[{'id': 'a.desktop'}]"

@@ -204,3 +204,83 @@ def _entferne_abgeschaffte() -> None:
         pfad = eintrag_pfad(kennung)
         if pfad.is_file():
             pfad.unlink()
+
+
+# ------------------------------------------------- Gruppe in der Übersicht
+#
+# GNOMEs Programmübersicht kann Einträge zu einer Gruppe zusammenfassen.
+# Stephan hat das am 19.11.2026 von Hand gemacht und den Weg damit
+# gezeigt - gespeichert wird es in dconf unter
+# org/gnome/desktop/app-folders/folders/<kennung>.
+#
+# Feste Kennung statt der zufälligen UUID, die GNOME selbst vergibt:
+# Nur so lässt sich die Gruppe beim Entfernen wiederfinden.
+#
+# Das ersetzt das "FW:" im Namen NICHT. Die Gruppe gibt es nur in
+# GNOMEs eigener Übersicht; im ArcMenu stehen die Einträge weiterhin
+# flach unter Systemwerkzeuge, und dort trägt das Präfix.
+
+GRUPPE = "fensterwechsel"
+GRUPPE_PFAD = f"/org/gnome/desktop/app-folders/folders/{GRUPPE}/"
+
+
+def gruppe_schritte(desktop: str = "gnome") -> list[list[str]]:
+    """Befehle, die die Gruppe anlegen. Leer, wenn nicht GNOME.
+
+    Gibt Befehle zurück statt sie auszuführen - wie die Backends
+    auch. So lässt sich der Trockenlauf ohne Sonderweg abbilden.
+    """
+    if desktop != "gnome":
+        return []
+
+    dateien = ", ".join(f"'{eintrag_pfad(k).name}'" for k, *_ in EINTRAEGE)
+    schema = "org.gnome.desktop.app-folders.folder"
+    return [
+        ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "name", "FENSTERWechsel"],
+        ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "translate", "false"],
+        ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "apps", f"[{dateien}]"],
+    ]
+
+
+def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
+    """Ergänzt die Gruppe in folder-children - ohne die anderen zu verlieren.
+
+    Die Liste zu überschreiben statt zu ergänzen würde System,
+    Utilities und was der Benutzer sonst angelegt hat mitreißen.
+    None heißt: steht schon drin, nichts zu tun.
+    """
+    if GRUPPE in vorhandene:
+        return None
+    return [*vorhandene, GRUPPE]
+
+
+# ----------------------------------------------- Anheften im Startmenü
+#
+# ArcMenus Windows-11-Layout zeigt oben "Angeheftet". Dort standen bis
+# zum 19.11.2026 nur Firefox, Dateien, Terminal und ArcMenus eigene
+# Einstellungen - Letztere ohne Symbol, weil sie auf ein internes
+# Icon zeigen, das die Oberfläche nicht findet.
+#
+# Stephan wollte die FENSTERWechsel-Befehle dort haben. Sie bringen
+# ihr Symbol aus der .desktop-Datei mit, also erscheint es auch.
+
+def anheften(vorhandene_ids: list[str]) -> list[str] | None:
+    """Ergänzt die eigenen Einträge in der Anheftungsliste.
+
+    ERGÄNZEN, nicht ersetzen: Dort stehen Firefox, Dateien und was
+    der Benutzer selbst angeheftet hat. Dieselbe Regel wie bei
+    folder-children - eine Liste zu überschreiben, die einem nicht
+    allein gehört, ist der schnellste Weg, Vertrauen zu verlieren.
+
+    None heißt: steht schon alles drin.
+    """
+    eigene = [eintrag_pfad(k).name for k, *_ in EINTRAEGE]
+    fehlende = [e for e in eigene if e not in vorhandene_ids]
+    if not fehlende:
+        return None
+    return [*vorhandene_ids, *fehlende]
+
+
+def anheften_wert(ids: list[str]) -> str:
+    """Baut den GVariant-Text für pinned-apps (Typ aa{ss})."""
+    return "[" + ", ".join("{'id': '" + i + "'}" for i in ids) + "]"

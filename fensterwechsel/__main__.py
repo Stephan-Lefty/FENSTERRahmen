@@ -215,6 +215,8 @@ def _befehl_anwenden(args) -> int:
     anzahl = _sorge_fuer_menueeintraege(desktop)
     if anzahl:
         print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
+    _sorge_fuer_gruppe(desktop)
+    _sorge_fuer_anheftung(desktop)
 
     if desktop == "gnome":
         _melde_ob_neustart_noetig()
@@ -283,6 +285,92 @@ def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
         return 0
 
 
+def _sorge_fuer_gruppe(desktop: str) -> None:
+    """Fasst die Einträge in GNOMEs Übersicht zu einer Gruppe zusammen.
+
+    Stephan hat das am 19.11.2026 von Hand gemacht und damit gezeigt,
+    dass es geht. Drei einzelne Kacheln zwischen LibreOffice und
+    Shotwell sehen nach Zubehör aus; eine Gruppe sieht nach einem
+    Programm aus.
+
+    Die Gruppe ersetzt das "FW:" im Namen NICHT - sie gibt es nur in
+    GNOMEs eigener Übersicht. Im ArcMenu stehen die Einträge
+    weiterhin flach unter Systemwerkzeuge.
+    """
+    from .stand import gruppe_eintragen, gruppe_schritte
+
+    for befehl in gruppe_schritte(desktop):
+        subprocess.run(befehl, capture_output=True, text=True)
+
+    if desktop != "gnome":
+        return
+
+    # folder-children ERGÄNZEN, nicht überschreiben: Dort stehen auch
+    # System, Utilities und was der Benutzer selbst angelegt hat.
+    gelesen = subprocess.run(
+        ["gsettings", "get", "org.gnome.desktop.app-folders", "folder-children"],
+        capture_output=True,
+        text=True,
+    )
+    if gelesen.returncode != 0:
+        return
+    roh = gelesen.stdout.strip()
+    vorhandene = [t.strip().strip("'\"") for t in roh.strip("[]@as ").split(",") if t.strip()]
+    neue = gruppe_eintragen([v for v in vorhandene if v])
+    if neue is None:
+        return
+    liste = "[" + ", ".join(f"'{n}'" for n in neue) + "]"
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.desktop.app-folders", "folder-children", liste],
+        capture_output=True,
+        text=True,
+    )
+
+
+def _sorge_fuer_anheftung(desktop: str) -> None:
+    """Heftet die eigenen Einträge in ArcMenus "Angeheftet" an.
+
+    Nur unter GNOME und nur, wenn ArcMenu da ist. Die Liste wird
+    ERGÄNZT - dort stehen Firefox, Dateien und was der Benutzer
+    selbst angeheftet hat.
+    """
+    if desktop != "gnome":
+        return
+
+    from .erkennung import EchteUmgebung
+    from .gnome import ARCMENU_SCHEMA
+    from .stand import anheften, anheften_wert
+
+    umgebung = EchteUmgebung()
+    ordner = umgebung.schemadir_fuer(ARCMENU_SCHEMA)
+
+    lesen = ["gsettings"]
+    if ordner:
+        lesen += ["--schemadir", ordner]
+    lesen += ["get", ARCMENU_SCHEMA, "pinned-apps"]
+    gelesen = subprocess.run(lesen, capture_output=True, text=True)
+    if gelesen.returncode != 0:
+        return
+
+    # Aus "[{'id': 'a.desktop'}, ...]" die Kennungen holen. Bewusst
+    # mit einer schlichten Suche statt eines GVariant-Parsers: Es geht
+    # nur um die Frage "steht unsere Datei schon drin?".
+    import re
+
+    vorhandene = re.findall(r"'id':\s*'([^']+)'", gelesen.stdout)
+    neue = anheften(vorhandene)
+    if neue is None:
+        return
+
+    schreiben = ["gsettings"]
+    if ordner:
+        schreiben += ["--schemadir", ordner]
+    schreiben += [
+        "set", ARCMENU_SCHEMA, "pinned-apps", anheften_wert(neue),
+    ]
+    subprocess.run(schreiben, capture_output=True, text=True)
+
+
 def _befehl_zurueck(args) -> int:
     ordner = sicherungsordner()
     desktop = _desktop_bestimmen(args.desktop)
@@ -329,6 +417,21 @@ def _befehl_zurueck(args) -> int:
         # Entfernen lassen sie sich mit "fensterwechsel menue --entfernen".
         _sorge_fuer_menueeintraege()
 
+        if not geladen:
+            # Ohne Abzug steht jetzt die Werkseinstellung - also auch
+            # GNOMEs Standardhintergrund. Stephans GNOME-Bild ist
+            # hier die freundlichere Antwort als ein nacktes Blau.
+            from .gnome import hintergrund
+
+            pfad = hintergrund("original")
+            for schluessel in ("picture-uri", "picture-uri-dark"):
+                subprocess.run(
+                    ["gsettings", "set", "org.gnome.desktop.background",
+                     schluessel, f"file://{pfad}"],
+                    capture_output=True, text=True,
+                )
+
+        _sorge_fuer_gruppe("gnome")
         print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
         print(
             "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "

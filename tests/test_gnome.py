@@ -424,3 +424,32 @@ def test_hauptschalter_kommt_vor_dem_einschalten():
         assert einschalten, f"{schluessel}: Einschalten fehlt"
         assert hauptschalter[0] < einschalten[0], schluessel
         assert befehle[hauptschalter[0]][-1] == "false"
+
+
+def test_hintergrund_haengt_am_stil():
+    from fensterwechsel.gnome import hintergrund
+
+    assert hintergrund("links").endswith("hintergrund-windows.png")
+    assert hintergrund("mittig").endswith("hintergrund-windows.png")
+    assert hintergrund("original").endswith("hintergrund-gnome.png")
+
+
+def test_hintergrundbilder_liegen_im_paket():
+    from pathlib import Path
+
+    from fensterwechsel.gnome import hintergrund
+
+    for stil in ("links", "original"):
+        assert Path(hintergrund(stil)).is_file(), stil
+
+
+def test_hintergrund_wird_hell_und_dunkel_gesetzt():
+    """GNOME 48 führt zwei Bilder - picture-uri und picture-uri-dark.
+
+    Wer nur das erste setzt, sieht im Dunkelmodus weiter das alte.
+    Wieder eine Einstellung, die gesetzt aussieht und nicht wirkt.
+    """
+    antwort = gnome.taskleiste_unten(gnome_vollstaendig())
+    gesetzt = {s.befehl[-2] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+    assert "picture-uri" in gesetzt
+    assert "picture-uri-dark" in gesetzt

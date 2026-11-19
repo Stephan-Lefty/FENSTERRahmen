@@ -21,6 +21,35 @@ from .backend import STIL_LINKS, STIL_MITTIG, Antwort, Schritt, Stand, Umgebung
 NAME = "GNOME"
 
 
+def bild(name: str) -> str:
+    """Pfad zu einer mitgelieferten Bilddatei.
+
+    Liegt im Paket, nicht im Repo: Die Werte sind DATEIPFADE, die
+    GNOME zur Laufzeit liest. Ein Pfad ins Quellverzeichnis waere
+    nach einer Installation ungueltig - der Startknopf bliebe leer,
+    der Hintergrund schwarz.
+    """
+    return str(Path(__file__).parent / "bilder" / name)
+
+
+def hintergrund(stil: str) -> str:
+    """Das Hintergrundbild zum Stil.
+
+    Beide Bilder stammen von Stephan (19.11.2026) und zeigen dasselbe
+    Motiv in zwei Groessen - sie gehoeren zum Stil wie die Leiste,
+    nicht zur Optik im Sinne eines Themes. Ein Hintergrundbild
+    ueberschreibt nichts und laesst sich mit zwei Klicks aendern.
+    """
+    name = "hintergrund-gnome.png" if stil == ORIGINAL_STIL else "hintergrund-windows.png"
+    return bild(name)
+
+
+#: Kennung fuer "kein Windows-Stil" - hier nur, um den Hintergrund
+#: zuzuordnen, ohne stand.py zu importieren (das wuerde einen Kreis
+#: ergeben: stand -> backend -> gnome -> stand).
+ORIGINAL_STIL = "original"
+
+
 def startknopf_symbol() -> str:
     """Pfad zum Symbol fuer den Startknopf.
 
@@ -28,7 +57,7 @@ def startknopf_symbol() -> str:
     liest die Datei bei jedem Start. Ein Pfad ins Quellverzeichnis
     waere nach einer Installation ungueltig, und der Knopf bliebe leer.
     """
-    return str(Path(__file__).parent / "bilder" / "startknopf.png")
+    return bild("startknopf.png")
 
 # Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
 # Debians Paketquellen - deshalb werden sie installiert und nicht
@@ -309,6 +338,32 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
             #   trans-panel-opacity       0.0 ganz durchsichtig, 1.0 deckend
             _setze(schema, "trans-use-custom-opacity", "true", "Eigene Durchsichtigkeit statt Themenfarbe", umgebung),
             _setze(schema, "trans-panel-opacity", "0.15", "Leiste fast durchsichtig", umgebung),
+            # Der Hintergrund gehoert zum Stil. picture-uri UND
+            # picture-uri-dark: GNOME 48 fuehrt zwei Bilder, und wer
+            # nur das erste setzt, sieht im Dunkelmodus weiter das
+            # alte - wieder eine Einstellung, die gesetzt aussieht
+            # und nicht wirkt.
+            _setze(
+                "org.gnome.desktop.background",
+                "picture-uri",
+                f"'file://{hintergrund(umgebung.stil)}'",
+                "Hintergrundbild",
+                umgebung,
+            ),
+            _setze(
+                "org.gnome.desktop.background",
+                "picture-uri-dark",
+                f"'file://{hintergrund(umgebung.stil)}'",
+                "Hintergrundbild (Dunkelmodus)",
+                umgebung,
+            ),
+            _setze(
+                "org.gnome.desktop.background",
+                "picture-options",
+                "'zoom'",
+                "Hintergrund bildschirmfüllend",
+                umgebung,
+            ),
         ),
     )
 
