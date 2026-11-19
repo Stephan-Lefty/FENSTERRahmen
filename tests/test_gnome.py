@@ -511,3 +511,31 @@ def test_ohne_vorherigen_wert_bleibt_null():
     antwort = gnome.taskleiste_unten(umgebung)
     werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
     assert werte["panel-positions"].startswith('{"0":')
+
+
+def test_startsymbol_passt_zur_leistenstaerke():
+    """Fest 26 Pixel fielen neben den anderen Symbolen ab.
+
+    Gemeldet am 19.11.2026: "bis auf das FENSTERWechsel Icon sind
+    alle anderen größer". Bei einer senkrechten Leiste mit 64 Pixeln
+    wäre der Unterschied noch deutlicher.
+    """
+    from fensterwechsel.gnome import leistenbreite, startsymbol_groesse
+
+    for leiste in ("unten", "oben", "links", "rechts"):
+        groesse = startsymbol_groesse(leiste)
+        # Es muss in die Leiste passen und darf nicht verschwinden.
+        assert groesse < leistenbreite(leiste), leiste
+        assert groesse > leistenbreite(leiste) * 0.5, leiste
+
+
+def test_versionsmeldung_wird_abgeschaltet():
+    """Sie erschien bei jedem Umstellen - und schuld war zurueck.
+
+    update-notifier-project-version liegt unter /org/gnome/shell/,
+    und das Zurückholen leert genau diesen Bereich. Danach hält
+    ArcMenu sich für frisch installiert.
+    """
+    antwort = gnome.startmenue_mit_programmliste(gnome_vollstaendig())
+    werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
+    assert werte.get("update-notifier-enabled") == "false"

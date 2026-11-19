@@ -116,6 +116,7 @@ EINTRAEGE = (
         "Taskleiste unten, Symbole am Rand, Startmenü mit Kategorien "
         "und vollständiger Programmliste",
         f"anwenden --wirklich --warten --stil {STIL_LINKS}",
+        None,
     ),
     (
         "stil-mittig",
@@ -123,30 +124,47 @@ EINTRAEGE = (
         "Taskleiste unten, Symbole mittig, Startmenü mit angehefteten "
         "Programmen als Kacheln",
         f"anwenden --wirklich --warten --stil {STIL_MITTIG}",
+        None,
     ),
+    # Die vier Leistenplaetze - jeder mit EIGENEM Symbol.
+    #
+    # Sie gab es schon einmal und flogen wieder raus, weil sieben
+    # gleich aussehende Kacheln niemandem helfen (Stephan,
+    # 19.11.2026: "Das verwirrt den User nur!"). Der Fehler lag aber
+    # nicht an der Funktion, sondern an der Darstellung - was er
+    # danach auch sagte: "Du hast bei Windows jetzt wieder rechts,
+    # links und oben raus geworfen".
+    #
+    # Mit einem Symbol, das die Leiste an ihrem Platz zeigt, ist auf
+    # einen Blick klar, was ein Eintrag tut. Das war die eigentliche
+    # Antwort.
     (
         "leiste-unten",
         "FW: Leiste unten",
         "Verschiebt die Leiste an den unteren Rand – der Stil bleibt",
         "anwenden --wirklich --warten --leiste unten",
+        "leiste-unten.png",
     ),
     (
         "leiste-oben",
         "FW: Leiste oben",
         "Verschiebt die Leiste an den oberen Rand – der Stil bleibt",
         "anwenden --wirklich --warten --leiste oben",
+        "leiste-oben.png",
     ),
     (
         "leiste-links",
         "FW: Leiste links",
         "Stellt die Leiste senkrecht an den linken Rand – der Stil bleibt",
         "anwenden --wirklich --warten --leiste links",
+        "leiste-links.png",
     ),
     (
         "leiste-rechts",
         "FW: Leiste rechts",
         "Stellt die Leiste senkrecht an den rechten Rand – der Stil bleibt",
         "anwenden --wirklich --warten --leiste rechts",
+        "leiste-rechts.png",
     ),
     (
         "original",
@@ -162,6 +180,7 @@ EINTRAEGE = (
         "Stellt den Zustand von vor der ersten Umstellung wieder her – "
         "das sind Ihre eigenen Einstellungen, nicht die ab Werk",
         "zurueck --warten",
+        None,
     ),
 )
 
@@ -180,6 +199,11 @@ EINTRAEGE = (
 #
 # Drei Eintraege statt vier. In einem Menue fuer Umsteiger zaehlt
 # jede Zeile, die nicht da ist.
+
+
+def _bilderordner() -> Path:
+    """Wo die mitgelieferten Symbole liegen - im Paket, nicht im Repo."""
+    return Path(__file__).parent / "bilder"
 
 
 def _anwendungsordner() -> Path:
@@ -266,21 +290,60 @@ def tote_anheftungen(roh: str, vorhandene: set[str]) -> str | None:
     return bereinigt
 
 
-def lege_menueeintraege_an(symbol: str, desktop: str = "GNOME") -> tuple[Path, ...]:
-    """Schreibt die vier Eintraege nach ~/.local/share/applications.
+#: Welche Eintraege im Urzustand sinnvoll sind.
+#:
+#: Wer auf der urspruenglichen Oberflaeche sitzt, hat keine Leiste,
+#: die sich verschieben liesse - und braucht auch kein "zurück",
+#: weil er schon dort ist. Uebrig bleiben die beiden Stile
+#: (Stephan, 19.11.2026: "Bei Gnome darf eigentlich im Menü nur der
+#: Wechsel auf klassisch und modern auftauchen").
+#:
+#: Vier Eintraege weniger im Menue sind vier Gelegenheiten weniger,
+#: etwas anzuklicken, das gerade nichts tut.
+IM_URZUSTAND = ("stil-links", "stil-mittig")
+
+
+def passende_eintraege(stand: str) -> tuple[tuple, ...]:
+    """Die Eintraege, die im jetzigen Zustand etwas bewirken."""
+    if stand == ORIGINAL:
+        return tuple(e for e in EINTRAEGE if e[0] in IM_URZUSTAND)
+    return EINTRAEGE
+
+
+def lege_menueeintraege_an(
+    symbol: str, desktop: str = "GNOME", stand: str = ORIGINAL
+) -> tuple[Path, ...]:
+    """Schreibt die passenden Eintraege nach ~/.local/share/applications.
 
     desktop steht im Namen des Zurueck-Eintrags ("FW: GNOME zurück").
     Ohne ihn hiess der Eintrag nur "FW: Original" - und niemand sah
     ihm an, dass er der Weg zurueck zu GNOME ist.
+
+    stand entscheidet, WELCHE Eintraege ueberhaupt erscheinen. Was
+    gerade nichts bewirken kann, wird geloescht statt angezeigt.
     """
     ordner = _anwendungsordner()
     ordner.mkdir(parents=True, exist_ok=True)
     _entferne_abgeschaffte()
+
+    passend = passende_eintraege(stand)
+
+    # Alles entfernen, was im jetzigen Zustand nicht hergehoert.
+    gewollt = {e[0] for e in passend}
+    for kennung, *_ in EINTRAEGE:
+        if kennung not in gewollt:
+            pfad = eintrag_pfad(kennung)
+            if pfad.is_file():
+                pfad.unlink()
+
     angelegt = []
-    for kennung, name, beschreibung, befehl in EINTRAEGE:
+    for kennung, name, beschreibung, befehl, eigenes in passend:
         pfad = eintrag_pfad(kennung)
+        # Eigenes Symbol, wo eines hinterlegt ist - sonst das
+        # Programmsymbol.
+        bild = str(_bilderordner() / eigenes) if eigenes else symbol
         pfad.write_text(
-            eintrag_text(name.format(desktop=desktop), beschreibung, befehl, symbol),
+            eintrag_text(name.format(desktop=desktop), beschreibung, befehl, bild),
             encoding="utf-8",
         )
         pfad.chmod(0o644)

@@ -109,7 +109,7 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
     sicherung.mkdir(parents=True)
     (sicherung / "dconf-vorher.ini").write_text("[org/gnome/shell]\n")
 
-    stand_modul.lege_menueeintraege_an("/irgendwo/icon.png")
+    stand_modul.lege_menueeintraege_an("/irgendwo/icon.png", "GNOME", "rand")
     vorher = sorted(p.name for p in (tmp_path / "applications").iterdir())
     assert vorher, "Vorbedingung: Einträge müssen existieren"
 
@@ -120,8 +120,12 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
 
     main(["zurueck", "--desktop", "gnome"])
 
-    nachher = sorted(p.name for p in (tmp_path / "applications").iterdir())
-    assert nachher == vorher, "Die Einträge wurden entfernt"
+    nachher = {p.name for p in (tmp_path / "applications").iterdir()}
+    # Der Weg zurück zum vertrauten Stil MUSS bleiben.
+    assert any("stil-links" in n for n in nachher), "Kein Weg zurück"
+    assert any("stil-mittig" in n for n in nachher), "Kein Weg zurück"
+    # "GNOME zurück" verschwindet dagegen - man ist schon dort.
+    assert not any("original" in n for n in nachher)
     assert "bleiben" in capsys.readouterr().out
 
 
@@ -130,7 +134,7 @@ def test_menue_entfernen_geht_ausdruecklich(tmp_path, monkeypatch, capsys):
     from fensterwechsel import stand as stand_modul
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    stand_modul.lege_menueeintraege_an("/irgendwo/icon.png")
+    stand_modul.lege_menueeintraege_an("/irgendwo/icon.png", "GNOME", "rand")
     assert list((tmp_path / "applications").iterdir())
 
     main(["menue", "--entfernen"])
@@ -173,7 +177,7 @@ def test_jeder_menueeintrag_wartet():
     """
     from fensterwechsel.stand import EINTRAEGE
 
-    for kennung, _, _, befehl in EINTRAEGE:
+    for kennung, _, _, befehl, _ in EINTRAEGE:
         assert "--warten" in befehl, f"{kennung} wartet nicht"
 
 
@@ -207,7 +211,7 @@ def test_zurueck_eintrag_nennt_den_desktop(tmp_path, monkeypatch):
 
     for desktop, erwartet in (("GNOME", "FW: GNOME zurück"),
                               ("KDE Plasma", "FW: KDE Plasma zurück")):
-        lege_menueeintraege_an("/irgendwo.png", desktop)
+        lege_menueeintraege_an("/irgendwo.png", desktop, "rand")
         inhalt = (tmp_path / "applications"
                   / "de.stephanlefty.FENSTERWechsel.original.desktop").read_text()
         assert f"Name={erwartet}" in inhalt, desktop
@@ -248,43 +252,59 @@ def test_abgeschaffte_eintraege_verschwinden(tmp_path, monkeypatch):
     alt.write_text("[Desktop Entry]\nName=FW: Stand anzeigen\n")
     assert alt.is_file()
 
-    lege_menueeintraege_an("/irgendwo.png", "GNOME")
+    lege_menueeintraege_an("/irgendwo.png", "GNOME", "rand")
     assert not alt.exists(), "Der abgeschaffte Eintrag steht noch da"
 
 
-def test_menue_deckt_beide_achsen_ab():
-    """Zwei Stile, vier Leistenplätze, der Weg zurück.
+def test_jeder_leisteneintrag_hat_ein_eigenes_symbol():
+    """Sieben gleich aussehende Kacheln sind kein Menü, sondern ein Rätsel.
 
-    Die Achsen sind unabhängig: Wer die Leiste verschiebt, behält den
-    Stil, und umgekehrt. Deshalb braucht es nicht 2x4 Einträge,
-    sondern 2+4.
+    Stephan am 19.11.2026: "Das verwirrt den User nur!" - und als die
+    Einträge daraufhin verschwanden: "Du hast bei Windows jetzt
+    wieder rechts, links und oben raus geworfen."
+
+    Beides stimmt. Das Problem war die Darstellung, nicht die
+    Funktion. Ein Symbol, das die Leiste an ihrem Platz zeigt, macht
+    auf einen Blick klar, was ein Eintrag tut.
     """
-    from fensterwechsel.stand import EINTRAEGE
+    from pathlib import Path
 
-    kennungen = {e[0] for e in EINTRAEGE}
-    assert kennungen == {
-        "stil-links", "stil-mittig",
-        "leiste-unten", "leiste-oben", "leiste-links", "leiste-rechts",
-        "original",
-    }
+    from fensterwechsel.stand import EINTRAEGE, _bilderordner
 
+    symbole = set()
+    for kennung, _, _, _, eigenes in EINTRAEGE:
+        if not kennung.startswith("leiste-"):
+            continue
+        assert eigenes, f"{kennung} hat kein eigenes Symbol"
+        assert (_bilderordner() / eigenes).is_file(), eigenes
+        symbole.add(eigenes)
 
-def test_leisten_eintraege_geben_keinen_stil_vor():
-    """Sonst würden sie den eingestellten Stil überschreiben."""
-    from fensterwechsel.stand import EINTRAEGE
-
-    for kennung, _, _, befehl in EINTRAEGE:
-        if kennung.startswith("leiste-"):
-            assert "--stil" not in befehl, kennung
+    assert len(symbole) == 4, f"Symbole nicht unterscheidbar: {symbole}"
 
 
 def test_stil_eintraege_geben_keine_leiste_vor():
-    """Und umgekehrt."""
+    """Wer den Stil wechselt, behält seinen Leistenplatz."""
     from fensterwechsel.stand import EINTRAEGE
 
-    for kennung, _, _, befehl in EINTRAEGE:
+    for kennung, _, _, befehl, _ in EINTRAEGE:
         if kennung.startswith("stil-"):
             assert "--leiste" not in befehl, kennung
+
+
+def test_im_urzustand_nur_die_beiden_stile():
+    """Ohne Leiste gibt es nichts zu verschieben, und "zurück" wäre
+    ein Klick ins Leere - man ist schon dort."""
+    from fensterwechsel.stand import ORIGINAL, passende_eintraege
+
+    kennungen = {e[0] for e in passende_eintraege(ORIGINAL)}
+    assert kennungen == {"stil-links", "stil-mittig"}
+
+
+def test_nach_dem_umstellen_kommt_zurueck_dazu():
+    from fensterwechsel.stand import passende_eintraege
+
+    kennungen = {e[0] for e in passende_eintraege("rand")}
+    assert "original" in kennungen
 
 
 def test_stand_merkt_sich_beides(tmp_path, monkeypatch):
@@ -410,7 +430,7 @@ def test_keine_fremdmarke_in_der_oberflaeche():
     from fensterwechsel.stand import EINTRAEGE
 
     verboten = ("windows", "win ", "win(", "win-", "microsoft")
-    for kennung, name, beschreibung, _ in EINTRAEGE:
+    for kennung, name, beschreibung, *_ in EINTRAEGE:
         sichtbar = f"{name} {beschreibung}".lower()
         for wort in verboten:
             assert wort not in sichtbar, f"{kennung}: {wort!r} in {sichtbar!r}"

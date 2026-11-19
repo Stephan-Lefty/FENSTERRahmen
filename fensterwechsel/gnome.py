@@ -182,6 +182,22 @@ def monitorschluessel(umgebung: Umgebung, schema: str, schluessel: str) -> str:
     return "0"
 
 
+def startsymbol_groesse(leiste: str) -> float:
+    """Wie gross das Startsymbol sein muss, damit es zu den anderen passt.
+
+    Fest 26 Pixel waren zu klein (Stephan, 19.11.2026: "bis auf das
+    FENSTERWechsel Icon sind alle anderen groesser"). Die
+    Programmsymbole richten sich nach der Leiste, das Startsymbol
+    nicht - und bei einer senkrechten Leiste mit 64 Pixeln faellt der
+    Unterschied noch deutlicher aus.
+
+    dash-to-panel laesst je Seite einen Rand von appicon-margin
+    (8 Pixel in der Vorgabe). Dieselbe Rechnung hier ergibt ein
+    Symbol, das neben den anderen nicht abfaellt.
+    """
+    return float(leistenbreite(leiste) - 2 * 8)
+
+
 def leistenbreite(leiste: str) -> int:
     """Wie stark die Leiste ist - quer gemessen.
 
@@ -560,8 +576,27 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
             _setze(
                 ARCMENU_SCHEMA,
                 "custom-menu-button-icon-size",
-                "26.0",
+                f"{startsymbol_groesse(umgebung.leiste):.1f}",
                 "Größe des Startsymbols",
+                umgebung,
+            ),
+            # Die Spenden- und Versionsmeldung abschalten.
+            #
+            # Sie erschien bei JEDEM Umstellen (Stephan, 19.11.2026:
+            # "es kommt immer beim umstellen diese Meldung"), und
+            # schuld war dieses Programm: update-notifier-project-version
+            # liegt unter /org/gnome/shell/, und "zurueck" leert genau
+            # diesen Bereich. Danach haelt ArcMenu sich fuer frisch
+            # installiert und gratuliert sich selbst.
+            #
+            # Abschalten statt die Version nachzufuehren: Wer die
+            # Oberflaeche umstellt, will nicht um Spenden gebeten
+            # werden - schon gar nicht bei jedem Klick.
+            _setze(
+                ARCMENU_SCHEMA,
+                "update-notifier-enabled",
+                "false",
+                "Versionsmeldung von ArcMenu abschalten",
                 umgebung,
             ),
         ),

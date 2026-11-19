@@ -222,7 +222,7 @@ def _befehl_anwenden(args) -> int:
     # Die Menüeinträge gehören zum Ergebnis, nicht zu einem eigenen
     # Befehl: Wer umgestellt hat, soll den Weg zurück finden, ohne
     # ein Terminal zu öffnen.
-    anzahl = _sorge_fuer_menueeintraege(desktop)
+    anzahl = _sorge_fuer_menueeintraege(desktop, stil)
     if anzahl:
         print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
     _sorge_fuer_gruppe(desktop)
@@ -278,7 +278,7 @@ def _melde_ob_neustart_noetig() -> None:
         print(f"  {uuid}")
 
 
-def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
+def _sorge_fuer_menueeintraege(desktop: str = "gnome", stand: str = ORIGINAL) -> int:
     """Legt die Einträge unter Systemwerkzeuge an (oder frischt sie auf).
 
     Wird nach JEDEM Lauf aufgerufen - auch nach "zurueck". Der Weg
@@ -288,7 +288,7 @@ def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
         from .gnome import startknopf_symbol
 
         name = BACKENDS[desktop].NAME if desktop in BACKENDS else "GNOME"
-        angelegt = lege_menueeintraege_an(startknopf_symbol(), name)
+        angelegt = lege_menueeintraege_an(startknopf_symbol(), name, stand)
 
         # Ohne das zeigt die Oberfläche weiter die alten Namen -
         # siehe index_auffrischen_befehl().
@@ -475,6 +475,7 @@ def _befehl_zurueck(args) -> int:
                     capture_output=True, text=True,
                 )
 
+        _sorge_fuer_menueeintraege("gnome", ORIGINAL)
         _sorge_fuer_gruppe("gnome")
         print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
         print(
@@ -500,7 +501,7 @@ def _befehl_zurueck(args) -> int:
             "Entfernt wurden Dateien, die es vor dem Lauf nicht gab. "
             "Plasma legt sie erst an, wenn etwas vom Standard abweicht."
         )
-    _sorge_fuer_menueeintraege()
+    _sorge_fuer_menueeintraege("plasma", ORIGINAL)
     print("Damit Plasma es übernimmt: abmelden und wieder anmelden.")
     print(
         "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
