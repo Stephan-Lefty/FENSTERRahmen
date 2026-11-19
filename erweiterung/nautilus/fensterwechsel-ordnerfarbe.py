@@ -34,7 +34,11 @@ Fremdkörper.
 import os
 import subprocess
 
-from gi.repository import GLib, GObject, Nautilus
+from gi.repository import Gio, GLib, GObject, Nautilus
+
+#: Die Eigenschaft, in der das eigene Symbol eines Ordners steht.
+#: GNOMEs eigener Mechanismus - sie haengt am Ordner, nicht an uns.
+SYMBOL = "metadata::custom-icon"
 
 #: GNOMEs Palette. Die Werte stammen aus den Human Interface
 #: Guidelines, nicht aus dem Farbkasten - deshalb passen sie zu dem,
@@ -158,6 +162,47 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
         return eintrag
 
     @staticmethod
+    def _symbol_lesen(pfad):
+        """Das eigene Symbol eines Ordners, oder None."""
+        try:
+            info = Gio.File.new_for_path(pfad).query_info(
+                SYMBOL, Gio.FileQueryInfoFlags.NONE, None
+            )
+            return info.get_attribute_string(SYMBOL)
+        except GLib.Error:
+            return None
+
+    @staticmethod
+    def _symbol_setzen(pfad, wert):
+        """Dasselbe Symbol an einen zweiten Ort haengen.
+
+        Gemeldet von Stephan am 19.11.2026: "Aber die Farbe wird
+        nicht mitgenommen!"
+
+        Richtig: metadata::custom-icon haengt an DEM Ordner, auf den
+        es gesetzt wurde. Eine Verknuepfung ist eine eigene Datei mit
+        eigenen Eigenschaften - sie erbt nichts vom Ziel. Auf dem
+        Schreibtisch stand deshalb ein blauer Ordner neben einem
+        roten, und beide waren derselbe.
+
+        Ueber gio und nicht ueber Gio.File.set_attribute: Die
+        Metadaten liegen beim Dateimanager-Dienst, nicht im
+        Dateisystem, und der Umweg ueber das Werkzeug ist der Weg,
+        der auch in der Kommandozeile funktioniert - eine Wahrheit
+        statt zweier.
+        """
+        if not wert:
+            return
+        try:
+            subprocess.Popen(
+                ["gio", "set", pfad, SYMBOL, wert],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            pass
+
+    @staticmethod
     def _verknuepfen(_eintrag, pfad, ziel, vorhanden):
         """Eine Verknüpfung anlegen oder entfernen.
 
@@ -181,6 +226,14 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
                 # fremde Daten ueberschreiben.
                 return
             os.symlink(pfad, ziel)
+
+            # Die Farbe mitnehmen. Eine Verknuepfung ist eine eigene
+            # Datei und erbt nichts vom Ziel - ohne diese Zeile
+            # stuenden auf dem Schreibtisch ein blauer und im
+            # Dateimanager ein roter Ordner, und beide waeren
+            # derselbe.
+            Ordnerfarbe._symbol_setzen(
+                ziel, Ordnerfarbe._symbol_lesen(pfad))
         except OSError:
             # Kein Schreibrecht, Ordner weg, Dateisystem voll. Im
             # Kontextmenue laesst sich das nicht melden - aber ein
@@ -199,7 +252,37 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
             if not pfad:
                 continue
             self._rufe(["fensterwechsel", "ordnerfarbe", farbe, "--ordner", pfad])
+            self._verknuepfung_mitfaerben(pfad, farbe)
             datei.invalidate_extension_info()
+
+    def _verknuepfung_mitfaerben(self, pfad, farbe):
+        """Eine Verknuepfung auf dem Schreibtisch mitfaerben.
+
+        Deckt den anderen Weg ab: erst verknuepfen, spaeter die Farbe
+        aendern. Ohne das bliebe die Verknuepfung in der alten Farbe
+        stehen, und niemand kaeme auf die Idee, dass sie eine eigene
+        Datei mit eigenen Eigenschaften ist.
+
+        Geprueft wird, dass es WIRKLICH eine Verknuepfung auf diesen
+        Ordner ist. Ein gleichnamiger echter Ordner auf dem
+        Schreibtisch geht uns nichts an.
+        """
+        schreibtisch = GLib.get_user_special_dir(
+            GLib.UserDirectory.DIRECTORY_DESKTOP
+        )
+        if not schreibtisch:
+            return
+
+        ziel = os.path.join(schreibtisch, os.path.basename(pfad))
+        if not os.path.islink(ziel) or os.path.realpath(ziel) != pfad:
+            return
+
+        # Der Befehl laeuft im Hintergrund, die Datei entsteht also
+        # erst gleich. Deshalb wird hier nicht gelesen, sondern
+        # derselbe Pfad noch einmal gesetzt - der Befehl kennt ihn.
+        self._rufe(
+            ["fensterwechsel", "ordnerfarbe", farbe, "--ordner", ziel]
+        )
 
     def _zuruecksetzen(self, _eintrag, ordner):
         """Die Eigenschaft entfernen, nicht überschreiben.
