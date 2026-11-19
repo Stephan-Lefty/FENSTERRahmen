@@ -85,6 +85,58 @@ def sichere_gnome(ziel: Path, ausfuehren=subprocess.run) -> Sicherung:
     return Sicherung(ziel, (datei,))
 
 
+#: Wo die eigene Erweiterung ihre Einstellungen ablegt. Derselbe
+#: Pfad wie im Schema - ein zweiter Ort waere eine zweite Wahrheit.
+EIGENER_PFAD = "/org/gnome/shell/extensions/fensterleiste/"
+
+
+def _lies_eigene_einstellungen(ausfuehren) -> str:
+    """Die eigenen Einstellungen als dconf-Abzug, oder leer.
+
+    Leer ist der Normalfall und kein Fehler: Vor der ersten
+    Aenderung steht dort nichts, und wer die Erweiterung gar nicht
+    hat, hat auch keinen Pfad.
+    """
+    try:
+        ergebnis = ausfuehren(
+            ["dconf", "dump", EIGENER_PFAD],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception:
+        return ""
+    if ergebnis.returncode != 0:
+        return ""
+    return ergebnis.stdout or ""
+
+
+def _schreib_eigene_einstellungen(abzug: str, ausfuehren) -> None:
+    """Zurueckschreiben, was vor dem Leeren dastand.
+
+    Ein leerer Abzug wird uebergangen: "dconf load" mit leerer
+    Eingabe tut nichts, aber ein Aufruf, der nichts tut, steht
+    hinterher trotzdem im Protokoll und laedt zu der Frage ein, was
+    er dort soll.
+    """
+    if not abzug.strip():
+        return
+    try:
+        ausfuehren(
+            ["dconf", "load", EIGENER_PFAD],
+            input=abzug,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+    except Exception:
+        # Die eigenen Einstellungen zu verlieren ist aergerlich. Den
+        # Rueckweg daran scheitern zu lassen waere schlimmer: Dann
+        # saesse jemand vor einer Oberflaeche, die er loswerden
+        # wollte.
+        pass
+
+
 def hole_gnome_zurueck(
     ordner: Path, ausfuehren=subprocess.run
 ) -> tuple[int, int]:
@@ -114,6 +166,19 @@ def hole_gnome_zurueck(
     # Abzug ist die Kuer, nicht die Pflicht.
     hat_abzug = abzug.is_file()
 
+    # Die eigenen Einstellungen ueber das Leeren hinwegretten.
+    #
+    # Sie liegen unter /org/gnome/shell/extensions/fensterleiste/ -
+    # dem ueblichen Ort fuer eine Erweiterung und damit mitten in
+    # /org/gnome/shell/, das gleich geleert wird. Ohne diese beiden
+    # Zeilen waere eine eingestellte Leistenfarbe nach einem Ausflug
+    # zu GNOME wieder weg.
+    #
+    # Das waere falsch: Der Wechsel der Oberflaeche ist kein
+    # Zuruecksetzen der Vorlieben. Wer zurueckkommt, soll seine Leiste
+    # so vorfinden, wie er sie eingerichtet hat.
+    eigene = _lies_eigene_einstellungen(ausfuehren)
+
     geleert = 0
     for pfad in GNOME_PFADE:
         ergebnis = ausfuehren(
@@ -123,12 +188,19 @@ def hole_gnome_zurueck(
             geleert += 1
 
     if not hat_abzug:
+        _schreib_eigene_einstellungen(eigene, ausfuehren)
         return geleert, 0
 
     with abzug.open("rb") as quelle:
         ergebnis = ausfuehren(["dconf", "load", "/"], stdin=quelle, timeout=60)
     if ergebnis.returncode != 0:
         raise RuntimeError("dconf load ist fehlgeschlagen")
+
+    # NACH dem Laden, nicht davor: Der Abzug stammt aus der Zeit vor
+    # dem ersten Umstellen und enthaelt die eigenen Einstellungen
+    # entweder gar nicht oder in einem aelteren Stand. Zuerst
+    # geschrieben, wuerde er sie gleich wieder ueberschreiben.
+    _schreib_eigene_einstellungen(eigene, ausfuehren)
 
     return geleert, 1
 

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FENSTERWechsel: Einstellungen der Fensterleiste
+
+  ZWEI DINGE VORWEG, DIE MAN HIER NICHT SIEHT
+
+  1. Sobald metadata.json ein "settings-schema" nennt, laedt die
+     Erweiterung NUR NOCH, wenn dieses Schema uebersetzt vorliegt.
+     Nicht "ohne Einstellungen" - gar nicht. Deshalb war bisher
+     keines da, und deshalb gehoert zu jeder Installation ein
+     glib-compile-schemas. Das uebernimmt installieren.sh.
+
+  2. Der Pfad liegt unter /org/gnome/shell/ - und genau den setzt
+     "fensterwechsel zurueck" zurueck. Ohne Gegenmassnahme waere eine
+     eingestellte Farbe nach einem Ausflug zu GNOME wieder weg. Der
+     Wechsel der Oberflaeche ist aber kein Zuruecksetzen der
+     Vorlieben, deshalb sichert sicherung.py diesen Unterpfad
+     getrennt.
+
+  ZU DEN WERTEN
+
+  Die Nicks der Aufzaehlungen sind dieselben Woerter wie in
+  backend.py (STIL_LINKS = "rand", LEISTE_UNTEN = "unten" und so
+  weiter). Das ist Absicht: Ein zweites Vokabular fuer dieselbe Sache
+  waere eine Uebersetzungstabelle, die irgendwann auseinanderlaeuft.
+-->
+<schemalist>
+
+  <enum id="de.stephanlefty.fensterwechsel.stil">
+    <value nick="rand" value="0"/>
+    <value nick="zentriert" value="1"/>
+  </enum>
+
+  <enum id="de.stephanlefty.fensterwechsel.leistenplatz">
+    <value nick="unten" value="0"/>
+    <value nick="oben" value="1"/>
+    <value nick="links" value="2"/>
+    <value nick="rechts" value="3"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.fensterleiste"
+          path="/org/gnome/shell/extensions/fensterleiste/">
+
+    <key name="stil" enum="de.stephanlefty.fensterwechsel.stil">
+      <default>'rand'</default>
+      <summary>Wo die Symbole stehen</summary>
+      <description>
+        rand: Startknopf und Programme am Anfang der Leiste - der
+        klassische Stil. zentriert: beide in der Mitte.
+      </description>
+    </key>
+
+    <key name="leistenplatz" enum="de.stephanlefty.fensterwechsel.leistenplatz">
+      <default>'unten'</default>
+      <summary>An welchem Rand die Leiste sitzt</summary>
+      <description>
+        Unten, oben, links oder rechts. Bei links und rechts stehen
+        die Programme untereinander.
+      </description>
+    </key>
+
+    <key name="deckkraft" type="i">
+      <default>82</default>
+      <range min="0" max="100"/>
+      <summary>Deckkraft der Leiste in Prozent</summary>
+      <description>
+        100 ist voll sichtbar, 0 ganz durchsichtig. Deckkraft und
+        nicht Durchsichtigkeit, weil "Durchsichtigkeit 100" beides
+        heissen koennte.
+      </description>
+    </key>
+
+    <key name="farbe" type="s">
+      <default>'#000000'</default>
+      <summary>Farbe der Leiste</summary>
+      <description>
+        Als #RRGGBB. Die Durchsichtigkeit steht getrennt unter
+        deckkraft - sonst muesste man zwei Dinge auf einmal
+        einstellen, um eines davon zu aendern.
+      </description>
+    </key>
+
+    <key name="menuesymbol" type="s">
+      <default>''</default>
+      <summary>Bild auf dem Menueknopf</summary>
+      <description>
+        Pfad zu einer Bilddatei. Leer bedeutet: das mitgelieferte
+        Symbol. Ein leerer Text ist hier besser als der fest
+        eingetragene Pfad des mitgelieferten Bildes - der waere nach
+        einem Umzug der Installation ungueltig, und der Knopf bliebe
+        leer.
+      </description>
+    </key>
+
+  </schema>
+</schemalist>

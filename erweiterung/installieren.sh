@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Die eigene Erweiterung installieren.
+#
+#     ./installieren.sh            fuer den angemeldeten Benutzer
+#     ./installieren.sh --system   fuer alle (braucht Rechte)
+#
+# WARUM ES DIESES SKRIPT GIBT
+#
+# Eine GNOME-Erweiterung ist ein Ordner, den man kopiert - bis sie
+# Einstellungen bekommt. Dann gehoert ein uebersetztes Schema dazu,
+# und zwar zwingend:
+#
+#   Sobald metadata.json ein "settings-schema" nennt, laedt die
+#   Erweiterung NUR NOCH, wenn das Schema uebersetzt vorliegt.
+#   Nicht "ohne Einstellungen" - gar nicht.
+#
+# Ein vergessenes glib-compile-schemas ergibt also keine Erweiterung
+# mit Standardwerten, sondern eine, die stumm fehlt. Deshalb kopiert
+# dieses Skript nicht nur, es uebersetzt auch - und prueft hinterher,
+# ob die Shell das Schema wirklich findet.
+
+set -euo pipefail
+
+UUID="fensterleiste@fensterwechsel.stephanlefty.de"
+SCHEMA="org.gnome.shell.extensions.fensterleiste"
+QUELLE="$(cd "$(dirname "$0")/$UUID" && pwd)"
+
+if [ "${1:-}" = "--system" ]; then
+    ZIEL="/usr/share/gnome-shell/extensions/$UUID"
+else
+    ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
+fi
+
+command -v glib-compile-schemas >/dev/null || {
+    echo "glib-compile-schemas fehlt. Nachinstallieren mit:" >&2
+    echo "  sudo apt install libglib2.0-dev-bin" >&2
+    exit 2
+}
+
+echo "Von:  $QUELLE"
+echo "Nach: $ZIEL"
+
+mkdir -p "$ZIEL"
+# --delete waere hier falsch: Im Zielordner kann eine compiled
+# gschemas.compiled liegen, die wir gleich neu erzeugen - aber auch
+# nichts, was uns gehoert. Wir ueberschreiben, statt aufzuraeumen.
+cp -r "$QUELLE/." "$ZIEL/"
+
+glib-compile-schemas "$ZIEL/schemas"
+
+# Gegenprobe. Ohne sie waere das Ergebnis dieses Skripts "sieht gut
+# aus" - und die Erweiterung laedt beim naechsten Anmelden nicht.
+if ! GSETTINGS_SCHEMA_DIR="$ZIEL/schemas" gsettings list-keys "$SCHEMA" >/dev/null 2>&1; then
+    echo "Das Schema $SCHEMA wird nicht gefunden - die Erweiterung würde" >&2
+    echo "nicht laden. Inhalt von $ZIEL/schemas:" >&2
+    ls -la "$ZIEL/schemas" >&2
+    exit 3
+fi
+
+echo "Schema übersetzt und gefunden."
+echo
+echo "Einschalten mit:"
+echo "    gnome-extensions enable $UUID"
+echo
+echo "Unter Wayland wird eine neue Fassung erst nach dem Ab- und"
+echo "Anmelden geladen - die Shell behält den alten Code im Speicher."

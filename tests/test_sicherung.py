@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from fensterwechsel.sicherung import (
+    EIGENER_PFAD,
     GNOME_PFADE,
     hole_gnome_zurueck,
     PLASMA_DATEIEN,
@@ -186,3 +187,114 @@ def test_gnome_zurueck_ohne_abzug_stellt_werkseinstellung_her(tmp_path):
     assert geleert == len(GNOME_PFADE)
     assert geladen == 0, "Ohne Abzug darf nichts geladen werden"
     assert not [a for a in aufrufe if a[:2] == ["dconf", "load"]]
+
+
+# ===================================================================
+# DIE EIGENEN EINSTELLUNGEN ÜBERLEBEN DAS ZURÜCKHOLEN
+#
+# Sie liegen unter /org/gnome/shell/extensions/fensterleiste/ – dem
+# üblichen Ort für eine Erweiterung und damit mitten in dem Bereich,
+# den „zurueck" leert. Ohne Gegenmaßnahme wäre eine eingestellte
+# Leistenfarbe nach einem Ausflug zu GNOME wieder weg.
+#
+# Das wäre falsch: Der Wechsel der Oberfläche ist kein Zurücksetzen
+# der Vorlieben.
+# ===================================================================
+
+
+def _mitschnitt(eigener_abzug: str = ""):
+    """Ein Ausführer, der mitschreibt und einen Abzug vortäuscht."""
+    aufrufe = []
+
+    def merken(befehl, **kwargs):
+        aufrufe.append({"befehl": list(befehl), "input": kwargs.get("input")})
+        ausgabe = ""
+        if list(befehl)[:2] == ["dconf", "dump"] and befehl[2] == EIGENER_PFAD:
+            ausgabe = eigener_abzug
+        return subprocess.CompletedProcess(befehl, 0, stdout=ausgabe, stderr="")
+
+    return aufrufe, merken
+
+
+def test_eigene_einstellungen_werden_vor_dem_leeren_gelesen(tmp_path):
+    ordner = tmp_path / "s"
+    ordner.mkdir()
+    aufrufe, merken = _mitschnitt("[/]\nfarbe='#0000ff'\n")
+
+    hole_gnome_zurueck(ordner, ausfuehren=merken)
+
+    dumps = [i for i, a in enumerate(aufrufe) if a["befehl"][:2] == ["dconf", "dump"]]
+    resets = [i for i, a in enumerate(aufrufe) if a["befehl"][:3] == ["dconf", "reset", "-f"]]
+
+    assert dumps, "Die eigenen Einstellungen werden gar nicht gelesen"
+    assert dumps[0] < resets[0], "Gelesen wird erst, nachdem schon geleert wurde"
+
+
+def test_eigene_einstellungen_kommen_danach_zurueck(tmp_path):
+    """Die blaue Leiste bleibt blau."""
+    ordner = tmp_path / "s"
+    ordner.mkdir()
+    aufrufe, merken = _mitschnitt("[/]\nfarbe='#0000ff'\ndeckkraft=40\n")
+
+    hole_gnome_zurueck(ordner, ausfuehren=merken)
+
+    zurueck = [a for a in aufrufe if a["befehl"] == ["dconf", "load", EIGENER_PFAD]]
+    assert zurueck, "Die eigenen Einstellungen werden nicht zurückgeschrieben"
+    assert "#0000ff" in zurueck[0]["input"]
+    assert "deckkraft=40" in zurueck[0]["input"]
+
+
+def test_eigene_einstellungen_kommen_nach_dem_abzug(tmp_path):
+    """Reihenfolge: erst der alte Abzug, dann die eigenen Werte.
+
+    Der Abzug stammt aus der Zeit vor dem ersten Umstellen. Zuerst
+    geschrieben, würden die eigenen Werte gleich wieder überschrieben.
+    """
+    ordner = tmp_path / "s"
+    ordner.mkdir()
+    (ordner / "dconf-vorher.ini").write_text("[org/gnome/desktop/wm/preferences]\n")
+    aufrufe, merken = _mitschnitt("[/]\nfarbe='#0000ff'\n")
+
+    hole_gnome_zurueck(ordner, ausfuehren=merken)
+
+    alles = [a["befehl"] for a in aufrufe]
+    assert alles.index(["dconf", "load", EIGENER_PFAD]) > alles.index(["dconf", "load", "/"])
+
+
+def test_ohne_eigene_einstellungen_kein_ueberfluessiger_aufruf(tmp_path):
+    """Wer die Erweiterung nie benutzt hat, hat dort nichts stehen."""
+    ordner = tmp_path / "s"
+    ordner.mkdir()
+    aufrufe, merken = _mitschnitt("")
+
+    hole_gnome_zurueck(ordner, ausfuehren=merken)
+
+    assert not [a for a in aufrufe if a["befehl"] == ["dconf", "load", EIGENER_PFAD]]
+
+
+def test_eigener_pfad_liegt_im_geleerten_bereich():
+    """Die Begründung für diese ganze Mechanik, als Test.
+
+    Läge der Pfad außerhalb, wäre das Retten überflüssig – und dieser
+    Test fiele auf, bevor jemand den toten Code jahrelang pflegt.
+    """
+    assert any(EIGENER_PFAD.startswith(p) for p in GNOME_PFADE)
+
+
+def test_rueckweg_scheitert_nicht_an_den_eigenen_einstellungen(tmp_path):
+    """Lieber die Farbe verlieren als den Rückweg.
+
+    Wer „zurueck" ruft, sitzt vor einer Oberfläche, die er loswerden
+    will. Daran darf nichts scheitern, schon gar nicht eine Kosmetik.
+    """
+    ordner = tmp_path / "s"
+    ordner.mkdir()
+
+    def stoerrisch(befehl, **kwargs):
+        if list(befehl)[:2] == ["dconf", "dump"]:
+            raise OSError("dconf ist hier nicht installiert")
+        return subprocess.CompletedProcess(befehl, 0, stdout="", stderr="")
+
+    geleert, geladen = hole_gnome_zurueck(ordner, ausfuehren=stoerrisch)
+
+    assert geleert == len(GNOME_PFADE)
