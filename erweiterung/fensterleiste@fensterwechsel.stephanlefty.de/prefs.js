@@ -77,15 +77,168 @@ export default class FensterleistePrefs extends ExtensionPreferences {
     fillPreferencesWindow(fenster) {
         const e = this.getSettings();
 
-        const seite = new Adw.PreferencesPage({
-            title: 'Leiste',
-            icon_name: 'preferences-desktop-appearance-symbolic',
-        });
-        fenster.add(seite);
+        /*
+         * Hoch genug fuer mehr als eine Gruppe.
+         *
+         * Die Vorgabe blieb bei vier Gruppen so niedrig, dass man
+         * schon fuer die zweite rollen musste - also fuer alles
+         * ausser dem Stil. Wer nicht weiss, dass da noch etwas
+         * kommt, rollt nicht.
+         *
+         * ZWEI METHODEN, WEIL ES ZWEI KLASSEN GIBT: Bis GNOME 46 war
+         * das hier ein Adw.PreferencesWindow mit set_default_size,
+         * seit 47 ein Adw.PreferencesDialog mit content_width und
+         * content_height. Der erste Versuch rief nur das Erste auf
+         * und blieb wirkungslos - das Fenster war ein Dialog
+         * (19.11.2026).
+         */
+        if (fenster.set_content_height) {
+            fenster.set_content_width(620);
+            fenster.set_content_height(760);
+        } else if (fenster.set_default_size) {
+            fenster.set_default_size(620, 760);
+        }
 
-        seite.add(this._aussehen(e));
-        seite.add(this._symbole(e));
-        seite.add(this._menueknopf(e, fenster));
+        /*
+         * ZWEI SEITEN, NICHT VIER GRUPPEN UNTEREINANDER.
+         *
+         * Der erste Entwurf hatte alles auf einer Seite, und das
+         * Fenster zeigte davon zwei Gruppen - fuer den Rest musste
+         * man rollen. Wer nicht weiss, dass da noch etwas kommt,
+         * rollt nicht; die Ordnerfarbe war damit vorhanden und
+         * unauffindbar.
+         *
+         * Die Groesse zu erzwingen half nicht: Ein
+         * Adw.PreferencesDialog richtet sich nach seinem
+         * Elternfenster, und content_height ist nur ein Wunsch.
+         *
+         * Zwei Seiten loesen es ohne Trick - und sie ordnen besser:
+         * Das eine ist die Leiste selbst, das andere sind Symbole.
+         */
+        const leiste = new Adw.PreferencesPage({
+            title: 'Leiste',
+            icon_name: 'view-reveal-symbolic',
+        });
+        leiste.add(this._aussehen(e));
+        leiste.add(this._menueknopf(e, fenster));
+        fenster.add(leiste);
+
+        const symbole = new Adw.PreferencesPage({
+            title: 'Symbole',
+            icon_name: 'folder-symbolic',
+        });
+        symbole.add(this._symbole(e));
+        symbole.add(this._ordner(e, fenster));
+        fenster.add(symbole);
+    }
+
+    /* -------------------------------------------------- Ordner */
+
+    /*
+     * Die Ordnerfarbe.
+     *
+     * HIER STEHT NUR DER KNOPF, DIE ARBEIT MACHT FENSTERWechsel.
+     *
+     * Ordnersymbole einzufaerben heisst, einen Symbolsatz zu
+     * erzeugen: vierzehn SVG-Dateien einlesen, den Farbton drehen,
+     * wegschreiben, eine index.theme danebenlegen. Das steht in
+     * fensterwechsel/ordnerfarben.py und soll dort stehen bleiben -
+     * dieselbe Rechnung ein zweites Mal in JavaScript waere zwei
+     * Rechnungen, die irgendwann verschiedene Farben ergeben.
+     *
+     * Deshalb ruft dieses Fenster den Befehl auf, statt selbst zu
+     * rechnen. Fehlt er, sagt das Fenster das - statt einen Knopf
+     * anzubieten, der nichts tut.
+     */
+    _ordner(e, fenster) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Ordnerfarbe',
+            description: 'Färbt die Ordnersymbole im ganzen System – '
+                + 'Dateimanager, Schreibtisch und Seitenleiste.',
+        });
+
+        const zeile = new Adw.ActionRow({
+            title: 'Farbe der Ordner',
+            subtitle: 'Hell und Dunkel bleiben erhalten, nur der Farbton '
+                + 'wandert',
+        });
+
+        const knopf = new Gtk.ColorButton({valign: Gtk.Align.CENTER});
+        const rgba = new Gdk.RGBA();
+        rgba.parse('#62a0ea');  /* GNOMEs eigenes Ordnerblau */
+        knopf.set_rgba(rgba);
+
+        /* Erst auf Knopfdruck, nicht bei jeder Farbbewegung: Der
+         * Befehl schreibt vierzehn Dateien und stellt den Symbolsatz
+         * um. Das bei jedem Zwischenton zu tun, waehrend jemand im
+         * Farbkreis herumfaehrt, waere Unfug. */
+        const anwenden = new Gtk.Button({
+            label: 'Anwenden',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['suggested-action'],
+        });
+        anwenden.connect('clicked', () => {
+            const f = knopf.get_rgba();
+            const hex = n => Math.round(n * 255).toString(16).padStart(2, '0');
+            this._rufe(
+                fenster, zeile,
+                ['fensterwechsel', 'ordnerfarbe',
+                 `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`]);
+        });
+
+        const zurueck = new Gtk.Button({
+            icon_name: 'edit-undo-symbolic',
+            tooltip_text: 'Zurück zu den Symbolen des Systems',
+            valign: Gtk.Align.CENTER,
+        });
+        zurueck.connect('clicked', () => {
+            this._rufe(
+                fenster, zeile,
+                ['fensterwechsel', 'ordnerfarbe', '--zuruecksetzen']);
+        });
+
+        zeile.add_suffix(knopf);
+        zeile.add_suffix(anwenden);
+        zeile.add_suffix(zurueck);
+        gruppe.add(zeile);
+
+        /* Einzelne Ordner gehen auch, aber nicht von hier: Dafuer
+         * braeuchte es einen Ordnerwaehler, und wer einen Ordner
+         * meint, hat ihn gerade vor sich. Der Hinweis nennt den Weg. */
+        const einzeln = new Adw.ActionRow({
+            title: 'Einzelne Ordner anders färben',
+            subtitle: "fensterwechsel ordnerfarbe '#e66100' --ordner ~/Bilder",
+        });
+        einzeln.add_css_class('property');
+        gruppe.add(einzeln);
+
+        return gruppe;
+    }
+
+    /*
+     * Einen Befehl aufrufen und das Ergebnis melden.
+     *
+     * Ohne Rueckmeldung waere ein Knopf, der nichts bewirkt, nicht
+     * von einem zu unterscheiden, der gewirkt hat - und genau diese
+     * Art Fehler hat dieses Programm schon zu oft gehabt.
+     */
+    _rufe(fenster, zeile, befehl) {
+        const urzustand = zeile.subtitle;
+        try {
+            const lauf = Gio.Subprocess.new(
+                befehl,
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+
+            lauf.communicate_utf8_async(null, null, (quelle, ergebnis) => {
+                const [, ausgabe, fehler] = quelle.communicate_utf8_finish(ergebnis);
+                const erste = (ausgabe || fehler || '').split('\n')[0];
+                zeile.subtitle = erste || urzustand;
+            });
+        } catch (e) {
+            zeile.subtitle =
+                'FENSTERWechsel wurde nicht gefunden – '
+                + 'bitte im Terminal aufrufen.';
+        }
     }
 
     /* ------------------------------------------------- Symbole */
