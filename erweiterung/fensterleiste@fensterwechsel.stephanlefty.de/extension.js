@@ -1,8 +1,9 @@
 /*
  * FENSTERWechsel: Fensterleiste
  *
- * Eine Leiste am unteren Bildschirmrand mit den offenen Fenstern -
- * der eigene Unterbau fuer FENSTERWechsel.
+ * Eine Leiste am unteren Bildschirmrand mit den angehefteten
+ * Programmen und den offenen Fenstern - der eigene Unterbau fuer
+ * FENSTERWechsel.
  *
  * WARUM DAS HIER STEHT
  *
@@ -11,10 +12,19 @@
  * es ist fremd, und mit ihm stehen und fallen drei der neun Merkmale.
  * Ziel ist, ohne fremde Erweiterungen auszukommen.
  *
- * Von jenen 16.000 Zeilen brauchen wir einen Bruchteil: eine Leiste,
- * die offenen Fenster, ein Klick zum Wechseln. Keine Vorschaubilder,
- * keine zwanzig Einstellungen, kein eigener Dialog - die Einstellungen
- * kommen aus gsettings, dort wo FENSTERWechsel sie ohnehin setzt.
+ * Von jenen 16.000 Zeilen brauchen wir einen Bruchteil. Keine
+ * Vorschaubilder, keine zwanzig Einstellungen, kein eigener Dialog -
+ * die Einstellungen kommen aus gsettings, dort wo FENSTERWechsel sie
+ * ohnehin setzt.
+ *
+ * DAS LEITBILD: EIN SYMBOL JE PROGRAMM
+ *
+ * Nicht je Fenster. Ein angeheftetes Programm steht immer an
+ * derselben Stelle - ob es laeuft oder nicht. Laeuft es, bekommt es
+ * eine Markierung; ein Klick holt es nach vorn statt es noch einmal
+ * zu starten. Genau so verhaelt sich die Leiste auf dem gewohnten
+ * System, und darauf kommt es an: Wer sein Programm sucht, soll
+ * immer an dieselbe Stelle greifen.
  *
  * AUFBAU
  *
@@ -28,6 +38,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
+import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -37,94 +48,152 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
  * Prototyp fest, damit die Machbarkeit nicht an Nebensachen haengt. */
 const LEISTENHOEHE = 44;
 
-/* Ein Knopf in der Leiste, der fuer ein Fenster steht. */
-const Fensterknopf = GObject.registerClass(
-class Fensterknopf extends St.Button {
-    _init(fenster) {
+/* Die Elemente der GNOME-Leiste, die nach unten wandern.
+ *
+ * Sie werden UMGEHAENGT, nicht nachgebaut. Eine eigene Uhr waere
+ * schnell geschrieben; ein eigener Kalender mit Terminen, eine eigene
+ * Lautstaerkeregelung, ein eigenes Netzwerkmenue und ein eigener
+ * Abmeldedialog nicht. Alles das haengt an diesen beiden Elementen,
+ * und es funktioniert weiter, wenn man sie an einen anderen Ort
+ * stellt.
+ *
+ * Die Namen sind nicht geraten: Sie stehen so im Quelltext von
+ * Dash to Panel, das sie seit Jahren in Gebrauch hat.
+ */
+const SYSTEMELEMENTE = ['dateMenu', 'quickSettings'];
+
+/*
+ * Gehoert dieses Fenster in die Leiste?
+ *
+ * Drei Bedingungen, und die zweite ist der Grund, warum diese
+ * Funktion ueberhaupt existiert:
+ *
+ * 1. NORMAL - Dialoge und Werkzeugfenster haengen an ihrem
+ *    Hauptfenster und brauchen keinen eigenen Knopf.
+ *
+ * 2. Nicht das Fenster von Desktop Icons NG. Jene Erweiterung malt
+ *    die Schreibtischsymbole in ein gewoehnliches Fenster und bittet
+ *    mit set_skip_taskbar_hint(), es zu uebergehen. Das ist ein
+ *    X11-Hinweis, und unter Wayland tut er nichts - in der ersten
+ *    Fassung stand deshalb ein Knopf namens "@!0,0;BDHF" ganz links
+ *    in der Leiste (19.11.2026, Debian-VM).
+ *    Wo der Hinweis nicht ankommt, bleibt die Markierung, die DING
+ *    selbst an sein Fenster haengt. Dash to Panel prueft sie an drei
+ *    Stellen - das ist kein geratener Name, sondern der Weg, den das
+ *    Projekt seit Jahren geht.
+ *
+ * 3. skip_taskbar fuer alles uebrige, das sich korrekt meldet.
+ */
+function zeigbar(fenster) {
+    return fenster.get_window_type() === Meta.WindowType.NORMAL &&
+        !fenster.customJS_ding &&
+        !fenster.skip_taskbar;
+}
+
+/* Ein Knopf in der Leiste. Er steht fuer ein PROGRAMM, nicht fuer ein
+ * Fenster - siehe das Leitbild oben. */
+const Programmknopf = GObject.registerClass(
+class Programmknopf extends St.Button {
+    _init(programm) {
         super._init({
             style_class: 'fensterleiste-knopf',
             can_focus: true,
             x_expand: false,
         });
 
-        this._fenster = fenster;
+        this._programm = programm;
 
         const kasten = new St.BoxLayout({
             style_class: 'fensterleiste-knopf-inhalt',
             y_align: Clutter.ActorAlign.CENTER,
         });
+        kasten.add_child(programm.create_icon_texture(22));
 
-        /* Das Symbol des Programms, nicht des Fensters: Ein Fenster
-         * hat keines, die Anwendung schon. */
-        const verwaltung = Shell.WindowTracker.get_default();
-        const anwendung = verwaltung.get_window_app(fenster);
-        if (anwendung) {
-            kasten.add_child(anwendung.create_icon_texture(24));
+        /* Angeheftete Programme, die nicht laufen, zeigen nur ihr
+         * Symbol - wie auf dem gewohnten System. Mit Beschriftung
+         * waere die Leiste nach sieben Favoriten voll, bevor das
+         * erste Fenster offen ist. */
+        const offen = this._fenster();
+        if (offen.length > 0) {
+            this._beschriftung = new St.Label({
+                text: this._kurzerTitel(offen),
+                y_align: Clutter.ActorAlign.CENTER,
+                style_class: 'fensterleiste-titel',
+            });
+            kasten.add_child(this._beschriftung);
         }
 
-        this._beschriftung = new St.Label({
-            text: this._kurzerTitel(),
-            y_align: Clutter.ActorAlign.CENTER,
-            style_class: 'fensterleiste-titel',
-        });
-        kasten.add_child(this._beschriftung);
-
-        this.set_child(kasten);
-
-        /* Der Titel aendert sich im Betrieb - ein Browser zeigt den
-         * Namen der Seite. Ohne dieses Signal bliebe die Beschriftung
-         * auf dem Stand von vorhin stehen. */
-        this._titelSignal = fenster.connect(
-            'notify::title', () => this._titelAuffrischen());
+        /* Ein schmaler Strich an der Leistenkante zeigt "laeuft" -
+         * so, wie man es kennt. */
+        const stapel = new St.BoxLayout({vertical: true, y_expand: true});
+        stapel.add_child(kasten);
+        stapel.add_child(new St.Widget({
+            style_class: offen.length > 0
+                ? 'fensterleiste-punkt aktiv-punkt'
+                : 'fensterleiste-punkt',
+            x_align: Clutter.ActorAlign.CENTER,
+        }));
+        this.set_child(stapel);
 
         this.connect('clicked', () => this._umschalten());
-        this.connect('destroy', () => this._abraeumen());
-
-        /* Sichtbar machen, welches Fenster gerade vorn ist. Ohne das
-         * sieht die Leiste aus wie eine Liste ohne Gegenwart. */
-        this._fokusSignal = fenster.connect(
-            'focus', () => this.hervorhebung());
         this.hervorhebung();
     }
 
-    _kurzerTitel() {
-        const titel = this._fenster.get_title() || '';
-        return titel.length > 28 ? `${titel.slice(0, 27)}…` : titel;
+    /* Nur die Fenster auf der aktuellen Arbeitsflaeche. */
+    _fenster() {
+        const flaeche = global.workspace_manager.get_active_workspace();
+        return this._programm.get_windows().filter(
+            f => zeigbar(f) && f.get_workspace() === flaeche);
     }
 
-    _titelAuffrischen() {
-        this._beschriftung.text = this._kurzerTitel();
+    _kurzerTitel(offen) {
+        const titel = offen.length > 1
+            ? `${this._programm.get_name()} (${offen.length})`
+            : (offen[0]?.get_title() || this._programm.get_name());
+        return titel.length > 26 ? `${titel.slice(0, 25)}…` : titel;
     }
 
-    /* Klick auf ein Fenster: nach vorn holen - oder minimieren, wenn
-     * es schon vorn ist. Genau so verhaelt sich eine Taskleiste auf
-     * dem gewohnten System, und das ist der Punkt. */
+    /*
+     * Ein Klick tut dreierlei, je nach Lage - und das ist kein
+     * Zufall, sondern das gewohnte Verhalten:
+     *
+     *   laeuft nicht         starten
+     *   laeuft, nicht vorn   nach vorn holen
+     *   laeuft und vorn      minimieren
+     *
+     * Bei mehreren Fenstern wird durchgeschaltet statt minimiert:
+     * Wer dreimal auf dasselbe Symbol klickt, will seine drei
+     * Fenster sehen, nicht dreimal dasselbe.
+     */
     _umschalten() {
-        if (this._fenster.has_focus() && !this._fenster.minimized) {
-            this._fenster.minimize();
+        const offen = this._fenster();
+
+        if (offen.length === 0) {
+            this._programm.activate();
             return;
         }
-        this._fenster.activate(global.get_current_time());
+
+        if (offen.length > 1) {
+            const vorn = offen.find(f => f.has_focus());
+            const naechstes = vorn
+                ? offen[(offen.indexOf(vorn) + 1) % offen.length]
+                : offen[0];
+            naechstes.activate(global.get_current_time());
+            return;
+        }
+
+        const fenster = offen[0];
+        if (fenster.has_focus() && !fenster.minimized)
+            fenster.minimize();
+        else
+            fenster.activate(global.get_current_time());
     }
 
     hervorhebung() {
-        if (this._fenster.has_focus())
+        if (this._fenster().some(f => f.has_focus()))
             this.add_style_class_name('aktiv');
         else
             this.remove_style_class_name('aktiv');
-    }
-
-    _abraeumen() {
-        for (const name of ['_titelSignal', '_fokusSignal']) {
-            if (this[name]) {
-                this._fenster.disconnect(this[name]);
-                this[name] = null;
-            }
-        }
-    }
-
-    get fenster() {
-        return this._fenster;
     }
 });
 
@@ -138,10 +207,8 @@ class Fensterleiste extends St.Widget {
             reactive: true,
         });
 
-        /* Drei Bereiche nebeneinander, wie bei einer gewohnten
-         * Taskleiste: links die Fenster, rechts Uhr und
-         * Systemsymbole. Die Mitte bleibt vorerst leer - dort kaeme
-         * spaeter die zentrierte Anordnung hin. */
+        /* Zwei Bereiche: links die Programme, rechts Uhr und
+         * Systemsymbole. */
         this._reihe = new St.BoxLayout({
             style_class: 'fensterleiste-reihe',
             x_expand: true,
@@ -165,49 +232,98 @@ class Fensterleiste extends St.Widget {
         this._reihe.add_child(this.systembereich);
 
         this._knoepfe = new Map();
+
+        /* ABMELDEN IST KEIN ABSCHALTEN.
+         *
+         * Beim Abmelden raeumt die Shell ihre Oberflaeche ab, BEVOR
+         * sie den Erweiterungen Bescheid sagt. Dazwischen sterben die
+         * Fenster, unsere Signale feuern ein letztes Mal, und
+         * auffrischen() greift auf einen Kasten zu, den es auf der
+         * C-Seite nicht mehr gibt:
+         *
+         *   Object St.BoxLayout has been already disposed
+         *   - impossible to access it
+         *
+         * Sichtbar wurde das erst im Journal, nicht auf dem
+         * Bildschirm (19.11.2026). Harmlos war es trotzdem nicht: Es
+         * sind zwei Ausnahmen in einem Ablauf, in dem GNOME ohnehin
+         * genug zu tun hat.
+         *
+         * "destroy" kommt, solange das Objekt noch benutzbar ist -
+         * danach ist dieses Kennzeichen die einzige verlaessliche
+         * Auskunft darueber, dass es weg ist. */
+        this._abgeraeumt = false;
+        this.connect('destroy', () => {
+            this._abgeraeumt = true;
+        });
     }
 
-    /* Die Liste von Grund auf neu aufbauen.
+    get istWeg() {
+        return this._abgeraeumt;
+    }
+
+    /*
+     * Die Liste von Grund auf neu aufbauen.
      *
      * Einzelne Knoepfe zu ergaenzen und zu entfernen waere sparsamer
      * und deutlich fehleranfaelliger: Fenster wechseln die
-     * Arbeitsflaeche, werden verschoben, schliessen sich waehrend des
-     * Aufbaus. Bei einer Handvoll Fenstern kostet ein Neuaufbau
-     * nichts. */
-    auffrischen() {
+     * Arbeitsflaeche, Programme starten und enden waehrend des
+     * Aufbaus. Bei einer Handvoll Programmen kostet ein Neuaufbau
+     * nichts.
+     *
+     * REIHENFOLGE: erst die angehefteten in der Reihenfolge der
+     * Favoriten, dann die uebrigen laufenden. Die angehefteten
+     * stehen damit immer an derselben Stelle - das ist der ganze
+     * Sinn des Anheftens.
+     */
+    auffrischen(angeheftete) {
+        if (this._abgeraeumt)
+            return;
+
         this._kasten.destroy_all_children();
         this._knoepfe.clear();
 
+        const verwaltung = Shell.AppSystem.get_default();
+        const gezeigt = new Set();
+
+        for (const kennung of angeheftete) {
+            const programm = verwaltung.lookup_app(kennung);
+            if (!programm)
+                continue;
+            this._knopfAnlegen(programm);
+            gezeigt.add(programm);
+        }
+
+        /* Alles, was laeuft und nicht angeheftet ist, kommt dahinter -
+         * in der Reihenfolge, in der die Fenster zuletzt benutzt
+         * wurden. */
         const flaeche = global.workspace_manager.get_active_workspace();
         for (const fenster of global.display.get_tab_list(
                  Meta.TabList.NORMAL, flaeche)) {
-            if (fenster.skip_taskbar)
+            if (!zeigbar(fenster))
                 continue;
-            const knopf = new Fensterknopf(fenster);
-            this._kasten.add_child(knopf);
-            this._knoepfe.set(fenster, knopf);
+            const programm =
+                Shell.WindowTracker.get_default().get_window_app(fenster);
+            if (!programm || gezeigt.has(programm))
+                continue;
+            this._knopfAnlegen(programm);
+            gezeigt.add(programm);
         }
     }
 
+    _knopfAnlegen(programm) {
+        const knopf = new Programmknopf(programm);
+        this._kasten.add_child(knopf);
+        this._knoepfe.set(programm, knopf);
+    }
+
     hervorhebungen() {
+        if (this._abgeraeumt)
+            return;
         for (const knopf of this._knoepfe.values())
             knopf.hervorhebung();
     }
 });
-
-/* Die Elemente der GNOME-Leiste, die nach unten wandern.
- *
- * Sie werden UMGEHAENGT, nicht nachgebaut. Eine eigene Uhr waere
- * schnell geschrieben; ein eigener Kalender mit Terminen, eine eigene
- * Lautstaerkeregelung, ein eigenes Netzwerkmenue und ein eigener
- * Abmeldedialog nicht. Alles das haengt an diesen beiden Elementen,
- * und es funktioniert weiter, wenn man sie an einen anderen Ort
- * stellt.
- *
- * Die Namen sind nicht geraten: Sie stehen so im Quelltext von
- * Dash to Panel, das sie seit Jahren in Gebrauch hat.
- */
-const SYSTEMELEMENTE = ['dateMenu', 'quickSettings'];
 
 export default class FensterleisteExtension extends Extension {
     enable() {
@@ -220,6 +336,13 @@ export default class FensterleisteExtension extends Extension {
             trackFullscreen: true,
         });
 
+        /* Die Favoriten kommen aus GNOMEs eigener Einstellung. Eine
+         * eigene Liste waere eine zweite Wahrheit: Wer ein Programm
+         * in der Uebersicht anheftet, erwartet es auch hier. */
+        this._einstellungen = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        this._favoritenSignal = this._einstellungen.connect(
+            'changed::favorite-apps', () => this._auffrischen());
+
         this._leistePlatzieren();
 
         /* Auf alles hoeren, was die Liste veraendert. Jede dieser
@@ -230,6 +353,7 @@ export default class FensterleisteExtension extends Extension {
             [global.display, 'window-created'],
             [global.display, 'grab-op-end'],
             [global.workspace_manager, 'active-workspace-changed'],
+            [Shell.AppSystem.get_default(), 'app-state-changed'],
         ].map(([quelle, name]) => {
             const kennung = quelle.connect(name, () => this._auffrischen());
             return {quelle, kennung};
@@ -286,6 +410,15 @@ export default class FensterleisteExtension extends Extension {
     }
 
     _systemZurueckgeben() {
+        /* Ist die Leiste schon abgeraeumt, laeuft kein Abschalten,
+         * sondern ein Abmelden - und dann baut die Shell die obere
+         * Leiste gerade selbst ab. Dort noch etwas einhaengen zu
+         * wollen, holt sich nur eine Ausnahme ab. */
+        if (this._leiste?.istWeg) {
+            this._entliehen = null;
+            return;
+        }
+
         for (const {behaelter, herkunft, stelle} of this._entliehen ?? []) {
             behaelter.get_parent()?.remove_child(behaelter);
             herkunft.insert_child_at_index(behaelter, stelle);
@@ -296,22 +429,23 @@ export default class FensterleisteExtension extends Extension {
 
     disable() {
         this._systemZurueckgeben();
+
         for (const {quelle, kennung} of this._signale ?? [])
             quelle.disconnect(kennung);
         this._signale = null;
 
-        if (this._fensterSignal) {
-            global.window_manager.disconnect(this._fensterSignal);
-            this._fensterSignal = null;
+        for (const [halter, name] of [
+            [global.window_manager, '_fensterSignal'],
+            [global.display, '_fokusSignal'],
+            [Main.layoutManager, '_groesseSignal'],
+            [this._einstellungen, '_favoritenSignal'],
+        ]) {
+            if (this[name]) {
+                halter?.disconnect(this[name]);
+                this[name] = null;
+            }
         }
-        if (this._fokusSignal) {
-            global.display.disconnect(this._fokusSignal);
-            this._fokusSignal = null;
-        }
-        if (this._groesseSignal) {
-            Main.layoutManager.disconnect(this._groesseSignal);
-            this._groesseSignal = null;
-        }
+        this._einstellungen = null;
 
         if (this._leiste) {
             Main.layoutManager.removeChrome(this._leiste);
@@ -333,6 +467,7 @@ export default class FensterleisteExtension extends Extension {
     }
 
     _auffrischen() {
-        this._leiste?.auffrischen();
+        const favoriten = this._einstellungen?.get_strv('favorite-apps') ?? [];
+        this._leiste?.auffrischen(favoriten);
     }
 }

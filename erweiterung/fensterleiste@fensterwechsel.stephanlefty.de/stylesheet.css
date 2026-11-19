@@ -18,7 +18,7 @@
 }
 
 .fensterleiste-knopf {
-    padding: 2px 10px;
+    padding: 1px 8px 0 8px;
     border-radius: 6px;
     transition-duration: 100ms;
 }
@@ -47,7 +47,38 @@
 }
 
 .fensterleiste-knopf StIcon {
-    icon-size: 24px;
+    icon-size: 22px;
+}
+
+/* DER LAUFSTRICH
+ *
+ * Ein schmaler Balken unter dem Symbol zeigt: dieses Programm laeuft.
+ * Das ist die einzige Unterscheidung zwischen einem angehefteten
+ * Programm, das bereitsteht, und einem, das offen ist - und sie muss
+ * auf einen Blick lesbar sein, ohne den Knopf zu vergroessern.
+ *
+ * Der Platz wird IMMER belegt, auch wenn das Programm nicht laeuft:
+ * Sonst wuerden die Symbole beim Starten eines Programms um zwei
+ * Pixel nach oben springen. Deshalb ist der Strich im Ruhezustand
+ * durchsichtig, nicht unsichtbar. */
+.fensterleiste-punkt {
+    height: 2px;
+    width: 20px;
+    margin-top: 2px;
+    border-radius: 1px;
+    background-color: transparent;
+}
+
+.fensterleiste-punkt.aktiv-punkt {
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Das vordere Fenster bekommt den Strich in voller Deckung - und in
+ * der Breite des ganzen Knopfes, wie man es vom gewohnten System
+ * kennt. */
+.fensterleiste-knopf.aktiv .fensterleiste-punkt.aktiv-punkt {
+    background-color: #ffffff;
+    width: 28px;
 }
 
 /* Der Bereich rechts, in dem GNOMEs Uhr und Systemsymbole sitzen.
