@@ -14,7 +14,13 @@ import pytest
 from fensterwechsel import gnome
 from fensterwechsel.backend import Stand
 
-from .attrappe import ARCMENU_ORDNER, Attrappe, gnome_nackt, gnome_vollstaendig
+from .attrappe import (
+    ARCMENU_ORDNER,
+    Attrappe,
+    gnome_mit_eigener_leiste,
+    gnome_nackt,
+    gnome_vollstaendig,
+)
 
 ARCMENU = "org.gnome.shell.extensions.arcmenu"
 
@@ -561,3 +567,129 @@ def test_versionsmeldung_wird_abgeschaltet():
     antwort = gnome.startmenue_mit_programmliste(gnome_vollstaendig())
     werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
     assert werte.get("update-notifier-enabled") == "false"
+
+
+# ===================================================================
+# DIE EIGENE LEISTE HAT VORRANG
+#
+# Gemeldet von Stephan am 19.11.2026: "Beim erneuten Anmelden haben
+# wir wieder 2 Leisten übereinander."
+#
+# Die Ursache war kein Fehler, sondern ein Widerspruch: FENSTERWechsel
+# schaltete dash-to-panel ein, weil die Taskleiste eines der neun
+# Merkmale ist – und die eigene Erweiterung lief daneben auch. Jedes
+# Umstellen brachte beide zurück.
+# ===================================================================
+
+
+def test_eigene_leiste_schaltet_die_fremde_ab():
+    """Abschalten, nicht übergehen.
+
+    Wer FENSTERWechsel schon einmal mit dash-to-panel benutzt hat, hat
+    es in enabled-extensions stehen. Es nur nicht einzuschalten ließe
+    beide Leisten nebeneinander laufen – genau der gemeldete Fall.
+    """
+    antwort = gnome.taskleiste_unten(gnome_mit_eigener_leiste())
+    befehle = [s.befehl for s in antwort.schritte]
+
+    assert (
+        "gnome-extensions",
+        "disable",
+        "dash-to-panel@jderose9.github.com",
+    ) in befehle
+
+
+def test_eigene_leiste_schaltet_auch_arcmenu_ab():
+    """Das Startmenü steckt in derselben Erweiterung.
+
+    ArcMenus Knopf sitzt in der oberen Leiste, und die blendet die
+    eigene Erweiterung aus: Er wäre eingeschaltet und unsichtbar.
+    """
+    antwort = gnome.taskleiste_unten(gnome_mit_eigener_leiste())
+    befehle = [s.befehl for s in antwort.schritte]
+
+    assert ("gnome-extensions", "disable", "arcmenu@arcmenu.com") in befehle
+
+
+def test_eigene_leiste_wird_eingeschaltet():
+    antwort = gnome.taskleiste_unten(gnome_mit_eigener_leiste())
+    befehle = [s.befehl for s in antwort.schritte]
+
+    assert ("gnome-extensions", "enable", gnome.EIGENE_LEISTE) in befehle
+
+
+def test_eigene_leiste_setzt_nichts_an_dash_to_panel():
+    """Keine Einstellung an einer Erweiterung, die gerade ausgeht.
+
+    Sie wäre wirkungslos – und damit genau die Art Zeile, an der
+    dieses Programm sich schon dreimal verschluckt hat.
+    """
+    antwort = gnome.taskleiste_unten(gnome_mit_eigener_leiste())
+    schemata = [s.befehl[2] for s in antwort.schritte if s.befehl[0] == "gsettings"]
+
+    assert not any("dash-to-panel" in s for s in schemata)
+
+
+def test_eigene_leiste_sagt_dass_der_leistenplatz_nicht_wirkt():
+    """Lieber eine Lücke im Bericht als eine stille Nichtwirkung.
+
+    Die eigene Leiste sitzt bisher immer unten. Würde „--leiste links“
+    kommentarlos durchlaufen, stünde am Ende „erledigt“ und die Leiste
+    säße weiter unten.
+    """
+    antwort = gnome.taskleiste_unten(gnome_mit_eigener_leiste(leiste="links"))
+
+    assert "links" in antwort.hinweis
+    assert antwort.stand is Stand.UMSETZBAR
+
+
+def test_eigene_leiste_sagt_dass_der_stil_nicht_wirkt():
+    antwort = gnome.taskleiste_unten(gnome_mit_eigener_leiste(stil="zentriert"))
+
+    assert "Stile" in antwort.hinweis
+
+
+def test_ohne_eigene_leiste_bleibt_alles_wie_vorher():
+    """Der alte Weg darf sich nicht verändert haben.
+
+    Wer die eigene Erweiterung nicht installiert hat, bekommt
+    dash-to-panel wie bisher – samt seiner Einstellungen.
+    """
+    antwort = gnome.taskleiste_unten(gnome_vollstaendig())
+    befehle = [s.befehl for s in antwort.schritte]
+    schemata = [s.befehl[2] for s in antwort.schritte if s.befehl[0] == "gsettings"]
+
+    assert (
+        "gnome-extensions",
+        "enable",
+        "dash-to-panel@jderose9.github.com",
+    ) in befehle
+    assert any("dash-to-panel" in s for s in schemata)
+    assert not any(b[:2] == ("gnome-extensions", "disable") for b in befehle)
+
+
+def test_startmenue_kommt_aus_der_eigenen_erweiterung():
+    """Nicht zweimal dasselbe einschalten.
+
+    Alles Nötige steht schon im Taskleisten-Merkmal; hier wäre es
+    derselbe Schritt ein zweites Mal.
+    """
+    antwort = gnome.startmenue_mit_programmliste(gnome_mit_eigener_leiste())
+
+    assert antwort.stand is Stand.SCHON_SO
+    assert not antwort.schritte
+
+
+def test_hintergrundbild_kommt_auf_beiden_wegen():
+    """Der Hintergrund gehört zum Stil, nicht zur Leiste.
+
+    Er darf nicht davon abhängen, welcher Unterbau gerade läuft.
+    """
+    for umgebung in (gnome_vollstaendig(), gnome_mit_eigener_leiste()):
+        werte = {
+            s.befehl[-2]: s.befehl[-1]
+            for s in gnome.taskleiste_unten(umgebung).schritte
+            if s.befehl[0] == "gsettings"
+        }
+        assert "picture-uri" in werte
+        assert "picture-uri-dark" in werte, "Im Dunkelmodus bliebe das alte Bild"

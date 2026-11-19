@@ -83,6 +83,22 @@ def gnome_vollstaendig() -> Attrappe:
     )
 
 
+def gnome_mit_eigener_leiste(**kwargs) -> Attrappe:
+    """Ein GNOME, auf dem auch die eigene Erweiterung liegt.
+
+    Sie wird an ihrer metadata.json erkannt und nicht an einem Schema
+    - sie hat keines. Der Pfad kommt aus dem Modul selbst, damit der
+    Test nicht eine zweite Wahrheit darüber aufmacht, wo gesucht wird.
+    """
+    from fensterwechsel import gnome
+
+    umgebung = gnome_vollstaendig()
+    umgebung.dateien = umgebung.dateien | {gnome.eigene_leiste_pfade()[0]}
+    for name, wert in kwargs.items():
+        setattr(umgebung, name, wert)
+    return umgebung
+
+
 def gnome_nackt() -> Attrappe:
     """Ein GNOME ohne jede Erweiterung - der haeufigere Ausgangsfall."""
     return Attrappe(befehle={"gsettings", "nautilus"}, schemata={})

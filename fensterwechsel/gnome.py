@@ -87,6 +87,24 @@ def menuesymbol() -> str:
     """
     return bild("menuesymbol.png")
 
+# Die eigene Erweiterung. Sie liegt in diesem Repository unter
+# erweiterung/ und ersetzt zwei der vier fremden: die Leiste
+# (dash-to-panel) und das Startmenue (ArcMenu).
+#
+# WARUM SIE EINEN VORRANG BRAUCHT
+#
+# Gemeldet von Stephan am 19.11.2026: "Beim erneuten Anmelden haben
+# wir wieder 2 Leisten uebereinander." Die Ursache war kein Fehler,
+# sondern ein Widerspruch - FENSTERWechsel schaltete dash-to-panel
+# ein, weil die Taskleiste eines der neun Merkmale ist, und die
+# eigene Erweiterung war daneben auch an. Jedes Umstellen brachte
+# beide zurueck.
+#
+# Deshalb gilt ab hier: Ist die eigene Leiste installiert, gewinnt
+# sie, und die fremde wird ABGESCHALTET statt uebergangen. Sie nur
+# nicht einzuschalten genuegt nicht - sie war ja schon an.
+EIGENE_LEISTE = "fensterleiste@fensterwechsel.stephanlefty.de"
+
 # Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
 # Debians Paketquellen - deshalb werden sie installiert und nicht
 # mitgeliefert. Das haelt FENSTERWechsel frei von fremdem Code und damit
@@ -96,6 +114,14 @@ PAKETE = {
     "arcmenu@arcmenu.com": "gnome-shell-extension-arc-menu",
     "tiling-assistant@leleat-on-github": "gnome-shell-extension-tiling-assistant",
     "ding@rastersoft.com": "gnome-shell-extension-desktop-icons-ng",
+}
+
+# Das Schema zu jeder fremden Erweiterung. Daran laesst sich erkennen,
+# ob sie ueberhaupt installiert ist - eine nicht installierte
+# abschalten zu wollen, gaebe nur eine Fehlermeldung.
+PAKETE_SCHEMA = {
+    "dash-to-panel@jderose9.github.com": "org.gnome.shell.extensions.dash-to-panel",
+    "arcmenu@arcmenu.com": "org.gnome.shell.extensions.arcmenu",
 }
 
 # ArcMenus Layout-Namen sind NICHT stabil. Geprueft am 18.11.2026:
@@ -400,7 +426,131 @@ def _schema_bekannt(umgebung: Umgebung, schema: str) -> bool:
     return umgebung.schema_werte(schema, "__gibt_es_nicht__") is not None
 
 
+def _abschalten(uuid: str, grund: str) -> Schritt:
+    """Eine fremde Erweiterung ausschalten.
+
+    Nicht "nicht einschalten" - ausschalten. Wer FENSTERWechsel schon
+    einmal mit dash-to-panel benutzt hat, hat es in
+    enabled-extensions stehen; es zu uebergehen liesse beide Leisten
+    nebeneinander laufen.
+    """
+    return Schritt(grund, ("gnome-extensions", "disable", uuid))
+
+
+def eigene_leiste_pfade() -> tuple[str, ...]:
+    """Wo die eigene Erweiterung liegen kann.
+
+    Zwei Orte, weil beide ueblich sind: der Heimatordner bei einer
+    Installation fuer einen Benutzer, /usr/share bei einem Paket.
+    Geprueft wird die metadata.json und nicht der Ordner - ein
+    leerer Ordner bleibt stehen, wenn man eine Erweiterung von Hand
+    loescht, und waere dann eine falsche Auskunft.
+    """
+    return (
+        str(
+            Path.home()
+            / ".local/share/gnome-shell/extensions"
+            / EIGENE_LEISTE
+            / "metadata.json"
+        ),
+        f"/usr/share/gnome-shell/extensions/{EIGENE_LEISTE}/metadata.json",
+    )
+
+
+def eigene_leiste_da(umgebung: Umgebung) -> bool:
+    """Ist die eigene Erweiterung installiert?
+
+    Nicht ueber ihr Schema wie bei den fremden: Sie hat keines. Das
+    ist Absicht - eine Erweiterung mit settings-schema in der
+    metadata.json laedt gar nicht erst, solange das Schema nicht
+    mitgeliefert und uebersetzt ist.
+    """
+    return any(umgebung.datei_da(pfad) for pfad in eigene_leiste_pfade())
+
+
+def _eigene_taskleiste(umgebung: Umgebung) -> Antwort:
+    """Die eigene Leiste statt dash-to-panel.
+
+    Sie bringt Leiste, Fensterliste, angeheftete Programme, Uhr und
+    Systemsymbole mit - und das Startmenue gleich mit, weshalb auch
+    ArcMenu hier ausgeschaltet wird. Beide stehen sonst doppelt da,
+    und ArcMenus Knopf sitzt in der oberen Leiste, die die eigene
+    Erweiterung ausblendet: Er waere eingeschaltet und unsichtbar.
+
+    WAS SIE NOCH NICHT KANN, und das gehoert in den Bericht statt in
+    eine Ueberraschung: Leistenplatz und Stil. Die Leiste sitzt
+    unten, die Symbole stehen am Rand. --leiste und --stil wirken
+    hier also nicht - anders als mit dash-to-panel.
+    """
+    schritte = [_erweiterungen_zulassen()]
+
+    for fremd, grund in (
+        (
+            "dash-to-panel@jderose9.github.com",
+            "Fremde Leiste abschalten (die eigene übernimmt)",
+        ),
+        ("arcmenu@arcmenu.com", "Fremdes Startmenü abschalten (die eigene übernimmt)"),
+    ):
+        if _schema_bekannt(umgebung, PAKETE_SCHEMA[fremd]):
+            schritte.append(_abschalten(fremd, grund))
+
+    schritte.append(_aktiviere(EIGENE_LEISTE))
+
+    # Der Hintergrund gehoert zum Stil und haengt nicht an der Leiste.
+    schritte.extend(_hintergrundschritte(umgebung))
+
+    hinweise = []
+    if umgebung.leiste != LEISTE_UNTEN:
+        hinweise.append(
+            f"Die eigene Leiste sitzt immer unten – „--leiste {umgebung.leiste}“ "
+            "wirkt hier nicht."
+        )
+    if umgebung.stil != STIL_LINKS:
+        hinweise.append(
+            "Die eigene Leiste kennt die Stile noch nicht – die Symbole "
+            "stehen am Rand."
+        )
+
+    return Antwort(Stand.UMSETZBAR, tuple(schritte), hinweis="\n".join(hinweise))
+
+
+def _hintergrundschritte(umgebung: Umgebung) -> tuple[Schritt, ...]:
+    """Das Hintergrundbild zum Stil.
+
+    picture-uri UND picture-uri-dark: GNOME 48 fuehrt zwei Bilder,
+    und wer nur das erste setzt, sieht im Dunkelmodus weiter das alte
+    - wieder eine Einstellung, die gesetzt aussieht und nicht wirkt.
+    """
+    return (
+        _setze(
+            "org.gnome.desktop.background",
+            "picture-uri",
+            f"'file://{hintergrund(umgebung.stil)}'",
+            "Hintergrundbild",
+            umgebung,
+        ),
+        _setze(
+            "org.gnome.desktop.background",
+            "picture-uri-dark",
+            f"'file://{hintergrund(umgebung.stil)}'",
+            "Hintergrundbild (Dunkelmodus)",
+            umgebung,
+        ),
+        _setze(
+            "org.gnome.desktop.background",
+            "picture-options",
+            "'zoom'",
+            "Hintergrund bildschirmfüllend",
+            umgebung,
+        ),
+    )
+
+
 def taskleiste_unten(umgebung: Umgebung) -> Antwort:
+    # Die eigene Leiste hat Vorrang - sonst laufen zwei uebereinander.
+    if eigene_leiste_da(umgebung):
+        return _eigene_taskleiste(umgebung)
+
     uuid = "dash-to-panel@jderose9.github.com"
     schema = "org.gnome.shell.extensions.dash-to-panel"
     if not _schema_bekannt(umgebung, schema):
@@ -455,37 +605,26 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
             #   trans-panel-opacity       0.0 ganz durchsichtig, 1.0 deckend
             _setze(schema, "trans-use-custom-opacity", "true", "Eigene Durchsichtigkeit statt Themenfarbe", umgebung),
             _setze(schema, "trans-panel-opacity", "0.15", "Leiste fast durchsichtig", umgebung),
-            # Der Hintergrund gehoert zum Stil. picture-uri UND
-            # picture-uri-dark: GNOME 48 fuehrt zwei Bilder, und wer
-            # nur das erste setzt, sieht im Dunkelmodus weiter das
-            # alte - wieder eine Einstellung, die gesetzt aussieht
-            # und nicht wirkt.
-            _setze(
-                "org.gnome.desktop.background",
-                "picture-uri",
-                f"'file://{hintergrund(umgebung.stil)}'",
-                "Hintergrundbild",
-                umgebung,
-            ),
-            _setze(
-                "org.gnome.desktop.background",
-                "picture-uri-dark",
-                f"'file://{hintergrund(umgebung.stil)}'",
-                "Hintergrundbild (Dunkelmodus)",
-                umgebung,
-            ),
-            _setze(
-                "org.gnome.desktop.background",
-                "picture-options",
-                "'zoom'",
-                "Hintergrund bildschirmfüllend",
-                umgebung,
-            ),
+            # Der Hintergrund gehoert zum Stil, nicht zur Leiste -
+            # deshalb dieselben Schritte wie bei der eigenen Leiste.
+            *_hintergrundschritte(umgebung),
         ),
     )
 
 
 def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
+    # Die eigene Erweiterung bringt das Startmenue mit. Alles Noetige
+    # dafuer steht schon in _eigene_taskleiste() - hier waere es
+    # derselbe Schritt ein zweites Mal.
+    if eigene_leiste_da(umgebung):
+        return Antwort(
+            Stand.SCHON_SO,
+            hinweis=(
+                "Das Startmenü kommt aus der eigenen Erweiterung: "
+                "Kategorien links, Programme rechts, Suchfeld oben."
+            ),
+        )
+
     uuid = "arcmenu@arcmenu.com"
     werte = umgebung.schema_werte(ARCMENU_SCHEMA, "menu-layout")
     if werte is None:
