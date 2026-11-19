@@ -34,6 +34,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import {faerbe} from './faerbung.js';
+import {Programmmenue} from './programmmenue.js';
 
 /*
  * Die Kategorien des XDG-Standards, uebersetzt in die Gruppen, die
@@ -112,7 +113,8 @@ const UMSTELLWEGE = ['stil-links', 'stil-mittig', 'original'].map(
 /* Ein Eintrag in der Programmliste. */
 const Programmzeile = GObject.registerClass(
 class Programmzeile extends St.Button {
-    _init(programm, beiKlick, symbolstil = 'bunt', symbolfarbe = '') {
+    _init(programm, beiKlick, symbolstil = 'bunt', symbolfarbe = '',
+          beiNebentaste = null) {
         super._init({
             /* popup-menu-item ist GNOMEs eigene Klasse. Damit kommen
              * Rundung, Hover, Fokus und Abstaende aus dem Thema des
@@ -147,6 +149,28 @@ class Programmzeile extends St.Button {
         this._programm = programm;
         this._beiKlick = beiKlick;
         this.connect('clicked', () => this.starten());
+
+        /*
+         * DIE RECHTE MAUSTASTE IM STARTMENUE
+         *
+         * Gemeldet von Stephan am 19.11.2026: "Ich habe keine Chance,
+         * mit einem Rechtsklick ein Programm in der Taskleiste
+         * unterzubringen."
+         *
+         * Zu Recht: In der Leiste gibt es das Menue mit "An die
+         * Leiste anheften" - aber nur fuer Programme, die schon dort
+         * stehen oder laufen. Wer ein beliebiges Programm anheften
+         * will, findet es im Startmenue, und dort war Rechtsklick
+         * ohne Wirkung. Die Katze biss sich in den Schwanz.
+         */
+        if (beiNebentaste) {
+            this.connect('button-press-event', (_aktor, ereignis) => {
+                if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
+                    return Clutter.EVENT_PROPAGATE;
+                beiNebentaste(this._programm, this);
+                return Clutter.EVENT_STOP;
+            });
+        }
     }
 
     /* Auch von aussen aufrufbar: Die Eingabetaste im Suchfeld startet
@@ -276,6 +300,15 @@ class Startknopf extends PanelMenu.Button {
             GLib.source_remove(this._fokusZeitgeber);
             this._fokusZeitgeber = 0;
         }
+
+        /* Das Programmmenue und sein Anker haengen in der uiGroup,
+         * nicht an diesem Knopf - sie verschwinden also nicht von
+         * selbst, wenn er zerstoert wird. */
+        this._programmmenueObjekt?.destroy();
+        this._programmmenueObjekt = null;
+        this._anker?.destroy();
+        this._anker = null;
+
         super.destroy();
     }
 
@@ -670,7 +703,39 @@ class Startknopf extends PanelMenu.Button {
         return new Programmzeile(
             programm, () => this.menu.close(),
             this._eigene?.get_string('symbolstil') ?? 'bunt',
-            this._eigene?.get_string('symbolfarbe') ?? '');
+            this._eigene?.get_string('symbolfarbe') ?? '',
+            (prog, zeile) => this._programmmenue(prog, zeile));
+    }
+
+    /*
+     * Das Programmmenue aus dem Startmenue heraus oeffnen.
+     *
+     * DAS STARTMENUE GEHT DABEI ZU, und zwar mit Absicht. Zwei
+     * Menues uebereinander waeren beide nur halb bedienbar: GNOMEs
+     * Menueverwaltung laesst immer eines offen, und welches, haengt
+     * davon ab, welches sich zuletzt angemeldet hat. Lieber eine
+     * klare Abfolge - Liste zu, Menue auf.
+     *
+     * Der Anker merkt sich die Stelle: Das Menue soll dort aufgehen,
+     * wo der Eintrag stand, nicht am Bildschirmrand.
+     */
+    _programmmenue(programm, zeile) {
+        const [x, y] = zeile.get_transformed_position();
+
+        this.menu.close();
+
+        if (!this._anker) {
+            this._anker = new St.Widget({width: 0, height: 0, opacity: 0});
+            Main.layoutManager.uiGroup.add_child(this._anker);
+        }
+        this._anker.set_position(Math.round(x), Math.round(y));
+
+        /* Jedes Mal neu: Das Menue merkt sich sein Programm, und das
+         * ist bei jedem Aufruf ein anderes. */
+        this._programmmenueObjekt?.destroy();
+        this._programmmenueObjekt = new Programmmenue(
+            this._anker, programm, St.Side.LEFT);
+        this._programmmenueObjekt.menu.open(true);
     }
 
     _gruppeZeigen(schluessel, nachGruppe, zeile) {
