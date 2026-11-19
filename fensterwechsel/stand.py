@@ -480,6 +480,41 @@ def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
 ANHEFTEN = ("stil-links", "stil-mittig", "original")
 
 
+#: Der Symbolname, den ArcMenu fuer seinen eigenen Eintrag einsetzt.
+#:
+#: Er zeigt ins Leere: Die Datei gibt es nirgends im System, weil
+#: Debians Paket keine Symbole von ArcMenu mitliefert. Die Oberflaeche
+#: stellt den Eintrag deshalb ohne Bild dar (Stephan, 19.11.2026:
+#: "das Icon von Arc fehlt").
+ARCMENU_KAPUTTES_SYMBOL = "ArcMenu_ArcMenuIcon"
+
+#: Was stattdessen genommen wird - ein Zahnrad aus dem Icon-Theme.
+#: Vorhanden, sobald adwaita-icon-theme-legacy installiert ist, und
+#: inhaltlich richtig: Der Eintrag oeffnet Einstellungen.
+ARCMENU_ERSATZSYMBOL = "preferences-system"
+
+
+def repariere_arcmenu_symbol(roh: str) -> str | None:
+    """Ersetzt ArcMenus unauffindbares Symbol durch ein vorhandenes.
+
+    EIN EINGRIFF IN FREMDE KONFIGURATION, und deshalb so eng wie
+    moeglich gefasst: Angefasst wird genau eine Zeichenkette, und nur
+    wenn sie den bekannten kaputten Wert enthaelt. Alles andere am
+    Eintrag - Kennung, Name, Position in der Liste - bleibt
+    unberuehrt.
+
+    Der Fehler liegt bei Debians Paketierung, nicht beim Benutzer;
+    ihn stehen zu lassen hiesse, eine namenlose Kachel im Startmenue
+    als normal auszugeben. Auf ausdruecklichen Wunsch von Stephan
+    (19.11.2026).
+
+    None heisst: nichts zu reparieren.
+    """
+    if ARCMENU_KAPUTTES_SYMBOL not in roh:
+        return None
+    return roh.replace(ARCMENU_KAPUTTES_SYMBOL, ARCMENU_ERSATZSYMBOL)
+
+
 def anheften(roh: str) -> str | None:
     """Ergänzt die eigenen Einträge in der Anheftungsliste.
 

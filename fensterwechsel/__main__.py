@@ -392,7 +392,13 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     # Der GANZE Text geht hinein und ein ergänzter wieder heraus.
     # Die vorhandenen Blöcke bleiben Zeichen für Zeichen erhalten -
     # siehe die Begründung bei anheften().
-    from .stand import ANHEFTEN, EINTRAEGE, eintrag_pfad, tote_anheftungen
+    from .stand import (
+        ANHEFTEN,
+        EINTRAEGE,
+        eintrag_pfad,
+        repariere_arcmenu_symbol,
+        tote_anheftungen,
+    )
 
     # Erst aufräumen. "Gewollt" sind nur die Einträge, die angeheftet
     # gehören - alle anderen fliegen aus der Liste, auch wenn ihre
@@ -401,6 +407,13 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     vorhanden = {eintrag_pfad(k).name for k, *_ in EINTRAEGE if k in ANHEFTEN}
     bereinigt = tote_anheftungen(gelesen.stdout, vorhanden)
     ausgangslage = bereinigt if bereinigt is not None else gelesen.stdout
+
+    # ArcMenus eigener Eintrag zeigt auf ein Symbol, das es nicht
+    # gibt - siehe repariere_arcmenu_symbol().
+    repariert = repariere_arcmenu_symbol(ausgangslage)
+    if repariert is not None:
+        ausgangslage = repariert
+        bereinigt = repariert
 
     neu = anheften(ausgangslage)
     if neu is None and bereinigt is None:

@@ -503,3 +503,35 @@ def test_nur_stile_und_rueckweg_werden_angeheftet():
     neu = anheften("[{'id': 'firefox.desktop'}]")
     assert neu.count("de.stephanlefty") == 3, neu
     assert "leiste-" not in neu, "Leisten-Einträge gehören nicht angeheftet"
+
+
+def test_arcmenu_symbol_wird_repariert():
+    """ArcMenus eigener Eintrag zeigt auf ein Symbol, das es nicht gibt.
+
+    ArcMenu_ArcMenuIcon existiert nirgends im System - Debians Paket
+    liefert keine Symbole der Erweiterung mit. Die Oberfläche stellt
+    den Eintrag deshalb ohne Bild dar (Stephan, 19.11.2026: "das Icon
+    von Arc fehlt").
+    """
+    from fensterwechsel.stand import repariere_arcmenu_symbol
+
+    roh = (
+        "[{'id': 'firefox.desktop'}, "
+        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
+        "'name': 'ArcMenu Settings', 'icon': 'ArcMenu_ArcMenuIcon'}]"
+    )
+    neu = repariere_arcmenu_symbol(roh)
+
+    assert neu is not None
+    assert "ArcMenu_ArcMenuIcon" not in neu
+    assert "preferences-system" in neu
+    # Alles andere bleibt, wie es war.
+    assert "'name': 'ArcMenu Settings'" in neu
+    assert "firefox.desktop" in neu
+
+
+def test_ohne_kaputtes_symbol_keine_reparatur():
+    """Nicht blind überschreiben - nur den bekannten Fehlerwert."""
+    from fensterwechsel.stand import repariere_arcmenu_symbol
+
+    assert repariere_arcmenu_symbol("[{'id': 'firefox.desktop'}]") is None
