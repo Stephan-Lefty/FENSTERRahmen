@@ -230,7 +230,32 @@ def _befehl_anwenden(args) -> int:
 
     if desktop == "gnome":
         _melde_ob_neustart_noetig()
+        _erklaere_leiste_verschieben()
     return 1 if fehlgeschlagen else 0
+
+
+def _erklaere_leiste_verschieben() -> None:
+    """Sagt, wo man die Leiste verschiebt - statt es selbst anzubieten.
+
+    Es gab dafür erst vier Menüeinträge, dann einen. Beides ist weg,
+    seit Stephan gesehen hat, dass dash-to-panel den Positionswähler
+    selbst mitbringt (19.11.2026): auf Deutsch, auf der ersten Seite,
+    mit vier Knöpfen und sofortiger Vorschau - samt Leistendicke und
+    Länge, die wir gar nicht anbieten.
+
+    "Nein wir erklären ihm lieber die Funktion auf der rechten
+    Maustaste!" Genau das. Eine Funktion zu verdoppeln, die das
+    Original besser kann, macht ein Programm nicht hilfreicher,
+    sondern nur größer.
+
+    Der Wortlaut ist nicht geraten, sondern aus der Übersetzung der
+    Erweiterung ausgelesen.
+    """
+    print(
+        "\nTipp: Die Leiste lässt sich verschieben – Rechtsklick auf die\n"
+        "Leiste, dann »Einstellungen für Dash to Panel«. Dort stehen oben\n"
+        "die vier Knöpfe Unten, Oben, Links und Rechts, daneben die Dicke."
+    )
 
 
 def _melde_ob_neustart_noetig() -> None:

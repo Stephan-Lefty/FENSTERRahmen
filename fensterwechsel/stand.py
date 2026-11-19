@@ -126,46 +126,6 @@ EINTRAEGE = (
         f"anwenden --wirklich --warten --stil {STIL_MITTIG}",
         None,
     ),
-    # Die vier Leistenplaetze - jeder mit EIGENEM Symbol.
-    #
-    # Sie gab es schon einmal und flogen wieder raus, weil sieben
-    # gleich aussehende Kacheln niemandem helfen (Stephan,
-    # 19.11.2026: "Das verwirrt den User nur!"). Der Fehler lag aber
-    # nicht an der Funktion, sondern an der Darstellung - was er
-    # danach auch sagte: "Du hast bei Windows jetzt wieder rechts,
-    # links und oben raus geworfen".
-    #
-    # Mit einem Symbol, das die Leiste an ihrem Platz zeigt, ist auf
-    # einen Blick klar, was ein Eintrag tut. Das war die eigentliche
-    # Antwort.
-    (
-        "leiste-unten",
-        "FW: Leiste unten",
-        "Verschiebt die Leiste an den unteren Rand – der Stil bleibt",
-        "anwenden --wirklich --warten --leiste unten",
-        "leiste-unten.png",
-    ),
-    (
-        "leiste-oben",
-        "FW: Leiste oben",
-        "Verschiebt die Leiste an den oberen Rand – der Stil bleibt",
-        "anwenden --wirklich --warten --leiste oben",
-        "leiste-oben.png",
-    ),
-    (
-        "leiste-links",
-        "FW: Leiste links",
-        "Stellt die Leiste senkrecht an den linken Rand – der Stil bleibt",
-        "anwenden --wirklich --warten --leiste links",
-        "leiste-links.png",
-    ),
-    (
-        "leiste-rechts",
-        "FW: Leiste rechts",
-        "Stellt die Leiste senkrecht an den rechten Rand – der Stil bleibt",
-        "anwenden --wirklich --warten --leiste rechts",
-        "leiste-rechts.png",
-    ),
     (
         "original",
         # {desktop} wird beim Anlegen ersetzt - der Eintrag heisst
@@ -215,7 +175,14 @@ def eintrag_pfad(kennung: str) -> Path:
     return _anwendungsordner() / f"de.stephanlefty.FENSTERWechsel.{kennung}.desktop"
 
 
-def eintrag_text(name: str, beschreibung: str, befehl: str, symbol: str) -> str:
+#: Eintraege, die NICHT fensterwechsel aufrufen, sondern etwas
+#: anderes. Der Schluessel ist die Kennung, der Wert die Exec-Zeile.
+EXTERNE_BEFEHLE: dict[str, str] = {}
+
+
+def eintrag_text(
+    name: str, beschreibung: str, befehl: str, symbol: str, terminal: bool = True
+) -> str:
     """Der Inhalt einer .desktop-Datei.
 
     Terminal=true ist Absicht und keine Nachlaessigkeit: Jeder dieser
@@ -229,9 +196,9 @@ def eintrag_text(name: str, beschreibung: str, befehl: str, symbol: str) -> str:
 Type=Application
 Name={name}
 Comment={beschreibung}
-Exec=fensterwechsel {befehl}
+Exec={befehl}
 Icon={symbol}
-Terminal=true
+Terminal={terminal}
 Categories=System;Settings;
 Keywords=Umstieg;Oberfläche;Taskleiste;Startmenü;FENSTERWechsel;
 """
@@ -342,8 +309,18 @@ def lege_menueeintraege_an(
         # Eigenes Symbol, wo eines hinterlegt ist - sonst das
         # Programmsymbol.
         bild = str(_bilderordner() / eigenes) if eigenes else symbol
+
+        # Fremde Befehle laufen ohne Terminalfenster - sie öffnen
+        # ihre eigene Oberfläche und melden nichts.
+        if kennung in EXTERNE_BEFEHLE:
+            zeile, terminal = EXTERNE_BEFEHLE[kennung], False
+        else:
+            zeile, terminal = f"fensterwechsel {befehl}", True
+
         pfad.write_text(
-            eintrag_text(name.format(desktop=desktop), beschreibung, befehl, bild),
+            eintrag_text(
+                name.format(desktop=desktop), beschreibung, zeile, bild, terminal
+            ),
             encoding="utf-8",
         )
         pfad.chmod(0o644)
@@ -354,7 +331,24 @@ def lege_menueeintraege_an(
 #: Eintraege, die es einmal gab und nicht mehr gibt. Sie werden bei
 #: jedem Anlegen mit entfernt - sonst bliebe bei jemandem, der eine
 #: aeltere Fassung benutzt hat, eine Leiche im Menue stehen.
-ABGESCHAFFT = ("bericht",)
+ABGESCHAFFT = (
+    "bericht",
+    # Die vier einzelnen Leistenplaetze - ersetzt durch den einen
+    # Eintrag, der dash-to-panels eigenen Dialog oeffnet.
+    "leiste-unten",
+    "leiste-oben",
+    "leiste-links",
+    "leiste-rechts",
+    # Auch der eine Sammel-Eintrag, der sie ersetzen sollte. Stephan
+    # hat die Frage zu Ende gedacht (19.11.2026): "Also brauchen wir
+    # bei FENSTERWechsel nur klassisch, modern und Gnome."
+    #
+    # Richtig. Wer die Leiste verschieben will, erreicht
+    # dash-to-panels Einstellungen mit einem Rechtsklick auf die
+    # Leiste. Ein eigener Menueeintrag dafuer waere ein Wegweiser zu
+    # einer Tuer, vor der man ohnehin steht.
+    "leiste-einstellen",
+)
 
 
 def entferne_menueeintraege() -> int:

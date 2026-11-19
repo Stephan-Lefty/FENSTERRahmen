@@ -59,12 +59,19 @@ Tools**. Which ones depends on where you currently are:
 | State | Entries |
 |---|---|
 | original desktop | Klassisch · Modern |
-| switched over | Klassisch · Modern · panel bottom/top/left/right · back |
+| switched over | Klassisch · Modern · back |
 
-With no panel there is nothing to move, and "back" would be a click
-into the void – so those entries only appear once they can do
-something. Each of the four panel positions carries an icon showing
-where the panel will go.
+"Back" would be a click into the void while you are already there –
+so that entry only appears once it can do something.
+
+**Where the panel sits is dash-to-panel's own setting:** right-click
+the panel, then *Dash to Panel Settings*. Four buttons at the top –
+bottom, top, left, right – with the panel thickness next to them. It
+shows the effect immediately and does more than FENSTERWechsel would
+offer. Duplicating a feature the original handles better does not
+make a program more helpful, only bigger.
+
+The command line still offers it, see `--leiste` below.
 
 **No need to log out.** Changes are visible within seconds. Only when
 the shell does not yet know an extension – right after installing it –

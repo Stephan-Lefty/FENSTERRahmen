@@ -61,12 +61,21 @@ Nach dem ersten Lauf legt FENSTERWechsel Einträge unter
 | Zustand | Einträge |
 |---|---|
 | ursprüngliche Oberfläche | Klassisch · Modern |
-| umgestellt | Klassisch · Modern · Leiste unten/oben/links/rechts · zurück |
+| umgestellt | Klassisch · Modern · zurück |
 
-Ohne Leiste gibt es nichts zu verschieben, und „zurück" wäre ein Klick
-ins Leere – deshalb erscheinen diese Einträge erst, wenn sie etwas
-bewirken können. Die vier Leistenplätze tragen jeweils ein Symbol, das
-zeigt, wohin die Leiste wandert.
+„Zurück" wäre ein Klick ins Leere, solange man schon dort ist –
+deshalb erscheint der Eintrag erst, wenn er etwas bewirken kann.
+
+**Wo die Leiste sitzt, stellt dash-to-panel selbst ein:** Rechtsklick
+auf die Leiste, dann *Einstellungen für Dash to Panel*. Dort stehen
+oben vier Knöpfe – Unten, Oben, Links, Rechts – und daneben die
+Leistendicke. Das ist auf Deutsch, zeigt die Wirkung sofort und kann
+mehr, als FENSTERWechsel anbieten würde. Eine Funktion zu verdoppeln,
+die das Original besser beherrscht, macht ein Programm nicht
+hilfreicher, sondern nur größer.
+
+Auf der Kommandozeile geht es trotzdem, siehe `--leiste` weiter
+unten – für alle, die lieber tippen.
 
 **Ab- und anmelden ist nicht nötig.** Die Änderungen sind nach wenigen
 Sekunden sichtbar. Nur wenn die Shell eine Erweiterung noch gar nicht

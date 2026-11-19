@@ -178,6 +178,7 @@ def test_jeder_menueeintrag_wartet():
     from fensterwechsel.stand import EINTRAEGE
 
     for kennung, _, _, befehl, _ in EINTRAEGE:
+        assert befehl is not None, kennung
         assert "--warten" in befehl, f"{kennung} wartet nicht"
 
 
@@ -256,30 +257,24 @@ def test_abgeschaffte_eintraege_verschwinden(tmp_path, monkeypatch):
     assert not alt.exists(), "Der abgeschaffte Eintrag steht noch da"
 
 
-def test_jeder_leisteneintrag_hat_ein_eigenes_symbol():
-    """Sieben gleich aussehende Kacheln sind kein Menü, sondern ein Rätsel.
+def test_genau_drei_eintraege():
+    """Klassisch, modern, zurück - mehr braucht es nicht.
 
-    Stephan am 19.11.2026: "Das verwirrt den User nur!" - und als die
-    Einträge daraufhin verschwanden: "Du hast bei Windows jetzt
-    wieder rechts, links und oben raus geworfen."
+    Die vier Leistenplätze gab es zwischendurch als eigene Einträge
+    und danach als einen Sammel-Eintrag zu dash-to-panels Dialog.
+    Beides ist weg: Stephan hat gesehen, dass die Erweiterung den
+    Positionswähler selbst mitbringt - auf Deutsch, mit vier Knöpfen,
+    erreichbar per Rechtsklick auf die Leiste.
 
-    Beides stimmt. Das Problem war die Darstellung, nicht die
-    Funktion. Ein Symbol, das die Leiste an ihrem Platz zeigt, macht
-    auf einen Blick klar, was ein Eintrag tut.
+    "Also brauchen wir bei FENSTERWechsel nur klassisch, modern und
+    Gnome." Ein Menüeintrag, der zu einer Tür führt, vor der man
+    ohnehin steht, ist keiner.
     """
-    from pathlib import Path
+    from fensterwechsel.stand import EINTRAEGE
 
-    from fensterwechsel.stand import EINTRAEGE, _bilderordner
-
-    symbole = set()
-    for kennung, _, _, _, eigenes in EINTRAEGE:
-        if not kennung.startswith("leiste-"):
-            continue
-        assert eigenes, f"{kennung} hat kein eigenes Symbol"
-        assert (_bilderordner() / eigenes).is_file(), eigenes
-        symbole.add(eigenes)
-
-    assert len(symbole) == 4, f"Symbole nicht unterscheidbar: {symbole}"
+    assert {e[0] for e in EINTRAEGE} == {
+        "stil-links", "stil-mittig", "original",
+    }
 
 
 def test_stil_eintraege_geben_keine_leiste_vor():
@@ -569,3 +564,23 @@ def test_nur_stile_und_rueckweg_werden_angeheftet():
 
 
 
+
+
+def test_tipp_zum_verschieben_der_leiste(capsys, monkeypatch, tmp_path):
+    """Erklären statt verdoppeln.
+
+    dash-to-panel bringt den Positionswähler selbst mit - auf
+    Deutsch, mit vier Knöpfen, per Rechtsklick erreichbar. Statt
+    eigener Menüeinträge nennt das Programm den Weg dorthin
+    (Stephan, 19.11.2026: "Nein wir erklären ihm lieber die Funktion
+    auf der rechten Maustaste!").
+    """
+    from fensterwechsel.__main__ import _erklaere_leiste_verschieben
+
+    _erklaere_leiste_verschieben()
+    ausgabe = capsys.readouterr().out
+
+    # Der Wortlaut stammt aus der Übersetzung der Erweiterung,
+    # nicht aus dem Gedächtnis.
+    assert "Rechtsklick" in ausgabe
+    assert "Einstellungen für Dash to Panel" in ausgabe
