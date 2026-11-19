@@ -202,17 +202,72 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         zeile.add_suffix(zurueck);
         gruppe.add(zeile);
 
-        /* Einzelne Ordner gehen auch, aber nicht von hier: Dafuer
-         * braeuchte es einen Ordnerwaehler, und wer einen Ordner
-         * meint, hat ihn gerade vor sich. Der Hinweis nennt den Weg. */
+        /*
+         * Ein einzelner Ordner, mit eigener Farbe.
+         *
+         * Eigener Farbwaehler und nicht der von oben: Der ganze Sinn
+         * ist, dass dieser eine Ordner ANDERS aussieht. Denselben
+         * Waehler fuer beides zu nehmen hiesse, erst die globale
+         * Farbe zu verstellen, um eine einzelne zu setzen.
+         */
         const einzeln = new Adw.ActionRow({
-            title: 'Einzelne Ordner anders färben',
-            subtitle: "fensterwechsel ordnerfarbe '#e66100' --ordner ~/Bilder",
+            title: 'Einzelner Ordner',
+            subtitle: 'Bleibt am Ordner, auch wenn FENSTERWechsel geht',
         });
-        einzeln.add_css_class('property');
+
+        const tonEinzeln = new Gtk.ColorButton({valign: Gtk.Align.CENTER});
+        const rgbaEinzeln = new Gdk.RGBA();
+        rgbaEinzeln.parse('#e66100');
+        tonEinzeln.set_rgba(rgbaEinzeln);
+
+        const waehlen = new Gtk.Button({
+            label: 'Ordner wählen …',
+            valign: Gtk.Align.CENTER,
+        });
+        waehlen.connect('clicked', () => {
+            const f = tonEinzeln.get_rgba();
+            const hex = n => Math.round(n * 255).toString(16).padStart(2, '0');
+            this._ordnerWaehlen(
+                einzeln, `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`);
+        });
+
+        einzeln.add_suffix(tonEinzeln);
+        einzeln.add_suffix(waehlen);
         gruppe.add(einzeln);
 
         return gruppe;
+    }
+
+    /*
+     * Einen Ordner auswaehlen und einfaerben.
+     *
+     * DAS ELTERNFENSTER KOMMT AUS get_root(), NICHT AUS DEM
+     * UEBERGEBENEN OBJEKT.
+     *
+     * Was fillPreferencesWindow bekommt, ist seit GNOME 47 ein
+     * Adw.PreferencesDialog - kein Gtk.Window. Ein Gtk.FileDialog
+     * verlangt aber eines; mit dem Dialog als Elternteil erscheint
+     * der Waehler ohne Bezug und faellt hinter das Fenster zurueck.
+     * get_root() liefert das echte Fenster, in dem die Zeile haengt.
+     */
+    _ordnerWaehlen(zeile, farbe) {
+        const dialog = new Gtk.FileDialog({title: 'Welcher Ordner?'});
+
+        dialog.select_folder(zeile.get_root(), null, (quelle, ergebnis) => {
+            let ordner;
+            try {
+                ordner = quelle.select_folder_finish(ergebnis);
+            } catch {
+                return;  /* Abgebrochen - kein Fehler, nur eine Antwort. */
+            }
+            if (!ordner?.get_path())
+                return;
+
+            this._rufe(null, zeile, [
+                'fensterwechsel', 'ordnerfarbe', farbe,
+                '--ordner', ordner.get_path(),
+            ]);
+        });
     }
 
     /*
@@ -468,7 +523,10 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             default_filter: filter,
         });
 
-        dialog.open(fenster, null, (quelle, ergebnis) => {
+        /* get_root() und nicht das uebergebene Objekt: Das ist seit
+         * GNOME 47 ein Adw.PreferencesDialog und kein Gtk.Window -
+         * siehe die ausfuehrliche Begruendung bei _ordnerWaehlen. */
+        dialog.open(zeile.get_root(), null, (quelle, ergebnis) => {
             try {
                 const datei = quelle.open_finish(ergebnis);
                 e.set_string('menuesymbol', datei.get_path());
