@@ -14,7 +14,7 @@ import pytest
 from fensterwechsel import gnome
 from fensterwechsel.backend import Stand
 
-from .attrappe import Attrappe, gnome_nackt, gnome_vollstaendig
+from .attrappe import ARCMENU_ORDNER, Attrappe, gnome_nackt, gnome_vollstaendig
 
 ARCMENU = "org.gnome.shell.extensions.arcmenu"
 
@@ -157,6 +157,48 @@ def test_doppelklick_wenn_nautilus_den_wert_nicht_mehr_kennt():
 # ------------------------------------------------------------ Allgemein
 
 
+def test_arcmenu_befehle_tragen_den_schemadir():
+    """Der Bericht darf nichts versprechen, was das Anwenden nicht hält.
+
+    Gefunden am 19.11.2026 beim ersten Lauf auf echtem GNOME: Die
+    Erkennung fand ArcMenus Schema über --schemadir und meldete brav
+    "Startmenü auf Layout Mint". Die erzeugten BEFEHLE trugen den
+    Parameter aber nicht, und das Anwenden scheiterte mit "Kein
+    derartiges Schema". 25 von 27 Schritten liefen, zwei nicht - und
+    ausgerechnet die beiden, um die es geht.
+
+    Ursache ist Debians Paket gnome-shell-extension-arc-menu (65-2),
+    das sein Schema nach /usr/share/glib-2/schemas/ legt statt nach
+    /usr/share/glib-2.0/schemas/.
+    """
+    antwort = gnome.startmenue_mit_programmliste(gnome_vollstaendig())
+    assert antwort.stand is Stand.UMSETZBAR
+
+    # Nur die gsettings-Aufrufe; der erste Schritt ist das Einschalten
+    # der Erweiterung und braucht kein --schemadir.
+    gsettings_schritte = [s for s in antwort.schritte if s.befehl[0] == "gsettings"]
+    assert gsettings_schritte, "Es wird gar nichts gesetzt"
+
+    for schritt in gsettings_schritte:
+        assert "--schemadir" in schritt.befehl, schritt.beschreibung
+        stelle = schritt.befehl.index("--schemadir")
+        assert schritt.befehl[stelle + 1] == ARCMENU_ORDNER
+        # Reihenfolge zählt: --schemadir muss VOR "set" stehen.
+        assert stelle < schritt.befehl.index("set")
+
+
+def test_ohne_schemadir_kein_ueberfluessiger_parameter():
+    """Liegt das Schema im Cache, bleibt der Aufruf schlank."""
+    im_cache = Attrappe(
+        befehle={"gsettings"},
+        schemata={ARCMENU: {"menu-layout": ("Default", "Mint")}},
+        schemadirs={},
+    )
+    antwort = gnome.startmenue_mit_programmliste(im_cache)
+    for schritt in antwort.schritte:
+        assert "--schemadir" not in schritt.befehl
+
+
 def test_kein_schritt_ruft_eine_shell():
     """Befehle sind argv-Listen, nie Shell-Zeichenketten.
 
@@ -169,3 +211,40 @@ def test_kein_schritt_ruft_eine_shell():
             assert schritt.befehl[0] != "sh", schluessel
             assert schritt.befehl[0] != "bash", schluessel
             assert not any("&&" in teil for teil in schritt.befehl), schluessel
+
+
+def test_jede_erweiterung_wird_auch_eingeschaltet():
+    """Konfigurieren genügt nicht - die Erweiterung muss AN sein.
+
+    Der schwerwiegendste Fund beim ersten Lauf auf echtem GNOME
+    (19.11.2026): Das Backend setzte 27 Werte korrekt in dconf und
+    schaltete keine einzige Erweiterung ein. enabled-extensions blieb
+    leer, der Bildschirm zeigte unverändertes GNOME - und das Programm
+    meldete "27 von 27 erledigt".
+
+    Dieser Test prüft, dass jedes Merkmal, das auf einer Erweiterung
+    beruht, sie auch aktiviert, und zwar als ERSTEN Schritt.
+    """
+    auf_erweiterung = {
+        "taskleiste_unten": "dash-to-panel@jderose9.github.com",
+        "startmenue_mit_programmliste": "arcmenu@arcmenu.com",
+        "fenster_an_den_rand": "tiling-assistant@leleat-on-github",
+        "schreibtisch_symbole": "ding@rastersoft.com",
+    }
+    for schluessel, uuid in auf_erweiterung.items():
+        antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
+        assert antwort.stand is Stand.UMSETZBAR, schluessel
+        erster = antwort.schritte[0]
+        assert erster.befehl == ("gnome-extensions", "enable", uuid), (
+            f"{schluessel}: erster Schritt schaltet {uuid} nicht ein, "
+            f"sondern: {erster.befehl}"
+        )
+
+
+def test_merkmale_ohne_erweiterung_schalten_nichts_ein():
+    """Umgekehrt: Was ohne Erweiterung auskommt, fasst keine an."""
+    for schluessel in ("fensterknoepfe_rechts", "alt_tab_einzelne_fenster",
+                       "dateimanager_doppelklick", "dateimanager_liste"):
+        antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
+        for schritt in antwort.schritte:
+            assert schritt.befehl[0] != "gnome-extensions", schluessel

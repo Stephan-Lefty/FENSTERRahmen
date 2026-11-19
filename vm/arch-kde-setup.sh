@@ -144,7 +144,42 @@ hwclock --systohc
 sed -i 's/^#de_DE.UTF-8/de_DE.UTF-8/; s/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen
 printf 'LANG=de_DE.UTF-8\n' > /etc/locale.conf
+
+# DREI Stellen fuer die Tastatur, nicht eine (gefunden am 19.11.2026,
+# Stephan meldete "Tastaturbelegung ist nicht deutsch"):
+#
+#   1. /etc/vconsole.conf     nur die TEXTKONSOLE
+#   2. /etc/X11/xorg.conf.d/  X11 und XWayland
+#   3. ~/.config/kxkbrc       Plasma selbst - und DAS ist die, die
+#                             unter Wayland tatsaechlich zaehlt
+#
+# Nur vconsole.conf zu setzen (mein erster Versuch) sieht richtig aus
+# und laesst die grafische Sitzung trotzdem auf us stehen. Genau die
+# Sorte Fehler, die dieses Projekt an anderer Stelle schon dreimal
+# hatte: Eine Einstellung, die gesetzt ist und nicht dort wirkt, wo
+# man hinsieht.
 printf 'KEYMAP=de-latin1\n' > /etc/vconsole.conf
+
+mkdir -p /etc/X11/xorg.conf.d
+cat > /etc/X11/xorg.conf.d/00-keyboard.conf <<'TASTATUR'
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "de"
+        Option "XkbModel" "pc105"
+EndSection
+TASTATUR
+
+# Plasmas eigene Tastatureinstellung, in die Vorlage fuer neue
+# Benutzer. /etc/skel wird beim Anlegen des Kontos kopiert - deshalb
+# steht das hier VOR dem useradd weiter unten.
+mkdir -p /etc/skel/.config
+cat > /etc/skel/.config/kxkbrc <<'KXKB'
+[Layout]
+LayoutList=de
+Model=pc105
+Use=true
+KXKB
 
 printf '%s\n' "$RECHNERNAME" > /etc/hostname
 printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s.lokal %s\n' \

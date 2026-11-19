@@ -20,9 +20,14 @@ class Attrappe:
         self,
         befehle: set[str] | None = None,
         schemata: dict[str, dict[str, tuple[str, ...]]] | None = None,
+        schemadirs: dict[str, str] | None = None,
     ) -> None:
         self.befehle = befehle if befehle is not None else set()
         self.schemata = schemata if schemata is not None else {}
+        # Schema -> Ordner, fuer Schemata, die NICHT im systemweiten
+        # Zwischenspeicher liegen. Debians ArcMenu-Paket ist der Fall,
+        # fuer den das gebaut ist.
+        self.schemadirs = schemadirs if schemadirs is not None else {}
 
     def befehl_da(self, name: str) -> bool:
         return name in self.befehle
@@ -32,9 +37,21 @@ class Attrappe:
             return None
         return self.schemata[schema].get(schluessel, ())
 
+    def schemadir_fuer(self, schema: str) -> str | None:
+        return self.schemadirs.get(schema)
+
+
+#: Wo Debians ArcMenu-Paket sein Schema tatsaechlich findet. Kein
+#: erfundener Pfad - so sah es am 19.11.2026 in der Debian-13-VM aus.
+ARCMENU_ORDNER = "/usr/share/gnome-shell/extensions/arcmenu@arcmenu.com/schemas"
+
 
 def gnome_vollstaendig() -> Attrappe:
-    """Ein GNOME, auf dem alle vier Erweiterungen liegen."""
+    """Ein GNOME, auf dem alle vier Erweiterungen liegen.
+
+    Mit dem Debian-Eigenheit: ArcMenus Schema liegt NICHT im
+    systemweiten Zwischenspeicher, sondern nur im Erweiterungsordner.
+    """
     return Attrappe(
         befehle={"gsettings", "nautilus", "gnome-system-monitor", "gnome-extensions"},
         schemata={
@@ -46,6 +63,7 @@ def gnome_vollstaendig() -> Attrappe:
             "org.gnome.shell.extensions.ding": {},
             "org.gnome.nautilus.preferences": {"click-policy": ("single", "double")},
         },
+        schemadirs={"org.gnome.shell.extensions.arcmenu": ARCMENU_ORDNER},
     )
 
 

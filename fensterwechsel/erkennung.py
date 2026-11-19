@@ -107,6 +107,39 @@ class EchteUmgebung:
 
         return None
 
+    def schemadir_fuer(self, schema: str) -> str | None:
+        """Liefert den Ordner, in dem das Schema liegt - oder None.
+
+        None heisst: im systemweiten Zwischenspeicher. Nur wenn das
+        Schema dort FEHLT und in einem Erweiterungsordner liegt, muss
+        jeder gsettings-Aufruf ein --schemadir mitbekommen.
+        """
+        if not self.befehl_da("gsettings"):
+            return None
+
+        # Erst der Normalfall: Kennt der systemweite Cache es schon?
+        if self._kennt_schema(schema, None):
+            return None
+
+        for ordner in self._erweiterungsordner():
+            if self._kennt_schema(schema, ordner):
+                return ordner
+        return None
+
+    @staticmethod
+    def _kennt_schema(schema: str, schemadir: str | None) -> bool:
+        befehl = ["gsettings"]
+        if schemadir:
+            befehl += ["--schemadir", schemadir]
+        befehl += ["list-keys", schema]
+        try:
+            ergebnis = subprocess.run(
+                befehl, capture_output=True, text=True, timeout=10
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return ergebnis.returncode == 0
+
     @staticmethod
     def _lies_range(ausgabe: str) -> tuple[str, ...]:
         """Zerlegt die Ausgabe von 'gsettings range'.

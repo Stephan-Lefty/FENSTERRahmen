@@ -66,8 +66,61 @@ _KUERZEL_PFAD = (
 )
 
 
-def _setze(schema: str, schluessel: str, wert: str, was: str) -> Schritt:
-    return Schritt(was, ("gsettings", "set", schema, schluessel, wert))
+def _setze(
+    schema: str,
+    schluessel: str,
+    wert: str,
+    was: str,
+    umgebung: Umgebung | None = None,
+) -> Schritt:
+    """Baut einen gsettings-Aufruf - mit --schemadir, wo noetig.
+
+    Das --schemadir ist kein Luxus, sondern auf Debian 13 die
+    Voraussetzung dafuer, dass ArcMenu ueberhaupt eingestellt werden
+    kann: Das Paket gnome-shell-extension-arc-menu (65-2) legt sein
+    Schema nach /usr/share/glib-2/schemas/ statt
+    /usr/share/glib-2.0/schemas/ - ein Tippfehler im Paket. Dadurch
+    landet es nie im systemweiten Zwischenspeicher, und ein nacktes
+    "gsettings set" antwortet mit "Kein derartiges Schema".
+
+    Gefunden am 19.11.2026 beim ersten Lauf auf echtem GNOME, und
+    zwar in der unangenehmsten Form: Die Erkennung kannte den Umweg
+    schon, das Setzen nicht. Der Bericht meldete "Startmenue auf
+    Layout Mint", und beim Anwenden scheiterten genau diese beiden
+    Befehle. Ein Bericht, der etwas verspricht, das das Anwenden nicht
+    halten kann, ist schlimmer als eine ehrliche Fehlanzeige.
+    """
+    befehl = ["gsettings"]
+    if umgebung is not None:
+        ordner = umgebung.schemadir_fuer(schema)
+        if ordner:
+            befehl += ["--schemadir", ordner]
+    befehl += ["set", schema, schluessel, wert]
+    return Schritt(was, tuple(befehl))
+
+
+def _aktiviere(uuid: str) -> Schritt:
+    """Schaltet eine Erweiterung ein.
+
+    DER WICHTIGSTE SCHRITT ÜBERHAUPT, und er hat beim ersten Lauf auf
+    echtem GNOME komplett gefehlt (19.11.2026).
+
+    Eine installierte Erweiterung ist nicht eingeschaltet. GNOME fuehrt
+    die eingeschalteten in org.gnome.shell enabled-extensions, und die
+    Liste war nach einem vollstaendigen Lauf immer noch leer. Das
+    Ergebnis war das denkbar schlechteste: "27 von 27 erledigt", jeder
+    einzelne Wert korrekt in dconf - und auf dem Bildschirm
+    unveraendertes GNOME mit Aktivitaeten-Uebersicht. Ein Programm, das
+    Vollzug meldet, ohne etwas bewirkt zu haben.
+
+    "gnome-extensions enable" statt die Liste selbst zu schreiben: Der
+    Befehl pflegt enabled-extensions korrekt und kennt die Faelle, in
+    denen eine Erweiterung in mehreren Ordnern liegt.
+    """
+    return Schritt(
+        f"Erweiterung {uuid} einschalten",
+        ("gnome-extensions", "enable", uuid),
+    )
 
 
 def _fehlt_hinweis(uuid: str) -> str:
@@ -112,12 +165,13 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
-            _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand"),
-            _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel"),
-            _setze(schema, "group-apps", "true", "Fenster eines Programms zusammenfassen"),
-            _setze(schema, "show-favorites", "true", "Angepinnte Programme zeigen"),
-            _setze(schema, "show-running-apps", "true", "Offene Fenster zeigen"),
-            _setze(schema, "dot-position", "'BOTTOM'", "Markierung offener Fenster unten"),
+            _aktiviere(uuid),
+            _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand", umgebung),
+            _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel", umgebung),
+            _setze(schema, "group-apps", "true", "Fenster eines Programms zusammenfassen", umgebung),
+            _setze(schema, "show-favorites", "true", "Angepinnte Programme zeigen", umgebung),
+            _setze(schema, "show-running-apps", "true", "Offene Fenster zeigen", umgebung),
+            _setze(schema, "dot-position", "'BOTTOM'", "Markierung offener Fenster unten", umgebung),
         ),
     )
 
@@ -145,17 +199,20 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
+            _aktiviere(uuid),
             _setze(
                 ARCMENU_SCHEMA,
                 "menu-layout",
                 f"'{layout}'",
                 f"Startmenü auf Layout {layout} (Kategorien und Programmliste)",
+                umgebung,
             ),
             _setze(
                 ARCMENU_SCHEMA,
                 "position-in-panel",
                 "'Left'",
                 "Startknopf nach links",
+                umgebung,
             ),
         ),
     )
@@ -235,8 +292,9 @@ def fenster_an_den_rand(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
-            _setze(schema, "enable-tiling-popup", "false", "Kein Nachfragefenster beim Einrasten"),
-            _setze(schema, "maximize-with-gap", "false", "Maximieren ohne Rand"),
+            _aktiviere(uuid),
+            _setze(schema, "enable-tiling-popup", "false", "Kein Nachfragefenster beim Einrasten", umgebung),
+            _setze(schema, "maximize-with-gap", "false", "Maximieren ohne Rand", umgebung),
         ),
     )
 
@@ -261,7 +319,7 @@ def dateimanager_doppelklick(umgebung: Umgebung) -> Antwort:
         )
     return Antwort(
         Stand.UMSETZBAR,
-        (_setze(schema, "click-policy", "'double'", "Dateien öffnen mit Doppelklick"),),
+        (_setze(schema, "click-policy", "'double'", "Dateien öffnen mit Doppelklick", umgebung),),
     )
 
 
@@ -293,9 +351,10 @@ def schreibtisch_symbole(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
-            _setze(schema, "show-trash", "true", "Papierkorb auf dem Schreibtisch"),
-            _setze(schema, "show-home", "true", "Persönlicher Ordner auf dem Schreibtisch"),
-            _setze(schema, "start-corner", "'top-left'", "Symbole beginnen links oben"),
+            _aktiviere(uuid),
+            _setze(schema, "show-trash", "true", "Papierkorb auf dem Schreibtisch", umgebung),
+            _setze(schema, "show-home", "true", "Persönlicher Ordner auf dem Schreibtisch", umgebung),
+            _setze(schema, "start-corner", "'top-left'", "Symbole beginnen links oben", umgebung),
         ),
     )
 
@@ -329,7 +388,7 @@ def tastenkuerzel(umgebung: Umgebung) -> Antwort:
     # Die Liste der eigenen Kuerzel muss zuletzt geschrieben werden -
     # vorher zeigt sie auf Unterpfade, die noch leer sind.
     liste = "[" + ", ".join(f"'{p}'" for p in pfade) + "]"
-    schritte.append(_setze(schema, "custom-keybindings", liste, "Eigene Kürzel eintragen"))
+    schritte.append(_setze(schema, "custom-keybindings", liste, "Eigene Kürzel eintragen", umgebung))
     return Antwort(Stand.UMSETZBAR, tuple(schritte))
 
 

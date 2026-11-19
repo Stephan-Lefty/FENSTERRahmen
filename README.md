@@ -1,5 +1,7 @@
 [Deutsch](README.md) | [English](README.en.md) | [Änderungsprotokoll](CHANGELOG.md) | [TODO](TODO.md)
 
+<p align="center"><img src="assets/icon-256.png" width="160" alt="FENSTERWechsel"></p>
+
 # FENSTERWechsel
 
 Eine vertraute Oberfläche für Umsteiger – auf GNOME **und** KDE Plasma.

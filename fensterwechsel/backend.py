@@ -120,6 +120,23 @@ class Umgebung(Protocol):
         """
         ...
 
+    def schemadir_fuer(self, schema: str) -> str | None:
+        """In welchem Ordner liegt dieses Schema - falls nicht im Cache?
+
+        None heisst: im systemweiten Zwischenspeicher, gsettings
+        findet es von allein.
+
+        Ohne diese Methode waere das Programm auf Debian 13 halb
+        kaputt, und zwar auf die unangenehme Art (gefunden am
+        19.11.2026 beim ersten Lauf auf echtem GNOME): Die Erkennung
+        fand ArcMenus Schema ueber --schemadir und meldete brav
+        "Startmenue auf Layout Mint". Die ERZEUGTEN BEFEHLE trugen den
+        Parameter aber nicht, und das Setzen scheiterte mit "Kein
+        derartiges Schema". Der Bericht versprach also etwas, das das
+        Anwenden nicht halten konnte.
+        """
+        ...
+
 
 @dataclass
 class Bericht:
