@@ -289,6 +289,14 @@ def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
 
         name = BACKENDS[desktop].NAME if desktop in BACKENDS else "GNOME"
         angelegt = lege_menueeintraege_an(startknopf_symbol(), name)
+
+        # Ohne das zeigt die Oberfläche weiter die alten Namen -
+        # siehe index_auffrischen_befehl().
+        from .stand import index_auffrischen_befehl
+
+        subprocess.run(
+            index_auffrischen_befehl(), capture_output=True, text=True
+        )
         return len(angelegt)
     except OSError as fehler:
         print(f"Menüeinträge nicht angelegt: {fehler}", file=sys.stderr)
@@ -384,9 +392,18 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     # Der GANZE Text geht hinein und ein ergänzter wieder heraus.
     # Die vorhandenen Blöcke bleiben Zeichen für Zeichen erhalten -
     # siehe die Begründung bei anheften().
-    neu = anheften(gelesen.stdout)
-    if neu is None:
+    from .stand import EINTRAEGE, eintrag_pfad, tote_anheftungen
+
+    # Erst aufräumen: Verweise auf Dateien, die es nicht mehr gibt.
+    vorhanden = {eintrag_pfad(k).name for k, *_ in EINTRAEGE}
+    bereinigt = tote_anheftungen(gelesen.stdout, vorhanden)
+    ausgangslage = bereinigt if bereinigt is not None else gelesen.stdout
+
+    neu = anheften(ausgangslage)
+    if neu is None and bereinigt is None:
         return
+    if neu is None:
+        neu = bereinigt
 
     schreiben = ["gsettings"]
     if ordner:

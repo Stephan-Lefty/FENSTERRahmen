@@ -10,13 +10,19 @@ start.
 
 ## What it does
 
-FENSTERWechsel configures the desktop so that people switching over
-can find their way around: taskbar at the bottom, start menu
+FENSTERWechsel configures the desktop so that people coming from
+Windows can find their way around: taskbar at the bottom, start menu
 with categories and a full application list, window buttons on the
 right, Alt+Tab switching individual windows, double-click in the file
 manager.
 
-What it does **not** do: imitate another system.
+What it does **not** do: imitate Windows.
+
+The two styles are called **klassisch** (icons at the left edge) and
+**modern** (icons centred). Third-party trade marks deliberately do
+not appear in the interface – here in the text they are a statement
+of fact, in a menu entry they would read as a product name, and that
+is the distinction that matters legally.
 
 ## Why no theme
 

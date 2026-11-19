@@ -11,12 +11,19 @@ gemeint.
 
 ## Was es tut
 
-FENSTERWechsel stellt den Schreibtisch so ein, dass Umsteiger sich
-zurechtfinden: Taskleiste unten, Startmenü mit
+FENSTERWechsel stellt den Schreibtisch so ein, dass Leute, die von
+Windows umsteigen, sich zurechtfinden: Taskleiste unten, Startmenü mit
 Kategorien und vollständiger Programmliste, Fensterknöpfe rechts,
 Alt+Tab schaltet einzelne Fenster, Doppelklick im Dateimanager.
 
-Was es **nicht** tut: ein anderes System nachbauen.
+Was es **nicht** tut: Windows nachbauen.
+
+Die beiden Stile heißen im Programm **klassisch** (Symbole am linken
+Rand) und **modern** (Symbole in der Leistenmitte). Fremde
+Markennamen stehen bewusst nicht in der Oberfläche – hier im Text
+sind sie eine Tatsachenbeschreibung, in einem Menüeintrag wären sie
+eine Produktbezeichnung, und das ist der Unterschied, auf den es
+rechtlich ankommt.
 
 ## Warum kein Theme
 

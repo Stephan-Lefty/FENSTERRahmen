@@ -90,6 +90,19 @@ def schreibe_stand(stil: str, leiste: str = LEISTE_UNTEN) -> None:
 # weit vorn wie moeglich. Was hinten abgeschnitten wird, darf nicht
 # die Information sein, auf die es ankommt.
 #
+# KEIN FREMDER MARKENNAME in den Namen (Stephan, 19.11.2026).
+# Markenrecht unterscheidet zwei Arten der Nennung: Beschreibend
+# ("fuer Leute, die von X umsteigen") ist zulaessig, das ist eine
+# Tatsachenbehauptung ueber die Zielgruppe. Als PRODUKTBEZEICHNUNG -
+# ein Menueeintrag namens "X-Stil" - wirkt es wie eine
+# Herkunftsangabe, und das ist das Heikle.
+#
+# Eine Abkuerzung hilft dabei nicht: Wer eine Marke abkuerzt, benutzt
+# sie trotzdem. "Klassisch" und "Modern" beschreiben, was die Stile
+# tun, und kommen ganz ohne Fremdbezug aus. Wer das Programm sucht,
+# findet es ueber die README - dort steht ohne Umschweife, fuer wen
+# es gedacht ist.
+#
 # Ein Zeilenumbruch nach dem Doppelpunkt waere die andere Moeglichkeit
 # gewesen und geht nicht: .desktop-Dateien sind zeilenbasiert
 # (Schluessel=Wert je Zeile), ein \n im Name-Wert zerreisst die Datei.
@@ -99,14 +112,14 @@ def schreibe_stand(stil: str, leiste: str = LEISTE_UNTEN) -> None:
 EINTRAEGE = (
     (
         "stil-links",
-        "FW: Win (am Rand)",
+        "FW: Klassisch (am Rand)",
         "Taskleiste unten, Symbole am Rand, Startmenü mit Kategorien "
         "und vollständiger Programmliste",
         f"anwenden --wirklich --warten --stil {STIL_LINKS}",
     ),
     (
         "stil-mittig",
-        "FW: Win (zentriert)",
+        "FW: Modern (zentriert)",
         "Taskleiste unten, Symbole mittig, Startmenü mit angehefteten "
         "Programmen als Kacheln",
         f"anwenden --wirklich --warten --stil {STIL_MITTIG}",
@@ -196,8 +209,61 @@ Exec=fensterwechsel {befehl}
 Icon={symbol}
 Terminal=true
 Categories=System;Settings;
-Keywords=Win;GNOME;Plasma;Umstieg;Oberfläche;FENSTERWechsel;
+Keywords=Umstieg;Oberfläche;Taskleiste;Startmenü;FENSTERWechsel;
 """
+
+
+def index_auffrischen_befehl() -> list[str]:
+    """Der Befehl, der GNOMEs Anwendungsindex neu einliest.
+
+    DIESER SCHRITT HAT GEFEHLT, und das erklaert, warum die Uebersicht
+    nach jeder Aenderung durcheinander war (Stephan, 19.11.2026:
+    "Warum ist immer wieder die Uebersicht hier zerschossen?").
+
+    Die .desktop-Dateien zu schreiben genuegt nicht. Solange
+    ~/.local/share/applications/mimeinfo.cache nicht erneuert wird,
+    zeigt die Oberflaeche weiter die alten Namen - umbenannte
+    Eintraege erscheinen unter ihrem frueheren Namen, geloeschte
+    bleiben stehen. Es sah aus, als habe das Programm die Eintraege
+    kaputtgemacht; tatsaechlich hatte es nur vergessen, Bescheid zu
+    sagen.
+
+    update-desktop-database gehoert zum Paket desktop-file-utils und
+    ist auf jedem Desktop vorhanden, der .desktop-Dateien kennt.
+    """
+    return ["update-desktop-database", str(_anwendungsordner())]
+
+
+def tote_anheftungen(roh: str, vorhandene: set[str]) -> str | None:
+    """Entfernt Verweise auf .desktop-Dateien, die es nicht mehr gibt.
+
+    Wenn eine Kennung wegfaellt - so wie "bericht" am 19.11.2026 -
+    zeigt die Anheftung ins Leere. Die Oberflaeche stellt so einen
+    Eintrag als namenlose Kachel dar.
+
+    Angefasst werden NUR unsere eigenen Dateien. Was sonst in der
+    Liste steht, geht uns nichts an, auch wenn es ins Leere zeigt.
+    """
+    import re
+
+    tot = [
+        d for d in re.findall(r"'(de\.stephanlefty\.FENSTERWechsel\.[^']+)'", roh)
+        if d not in vorhandene
+    ]
+    if not tot:
+        return None
+
+    bereinigt = roh
+    for datei in tot:
+        # Den ganzen Block {...} mit dieser Datei herausschneiden.
+        bereinigt = re.sub(
+            r"\{[^{}]*'" + re.escape(datei) + r"'[^{}]*\}\s*,?\s*",
+            "",
+            bereinigt,
+        )
+    # Ein Komma vor der schliessenden Klammer waere ungueltig.
+    bereinigt = re.sub(r",\s*\]", "]", bereinigt)
+    return bereinigt
 
 
 def lege_menueeintraege_an(symbol: str, desktop: str = "GNOME") -> tuple[Path, ...]:

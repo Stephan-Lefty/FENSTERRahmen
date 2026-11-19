@@ -396,3 +396,74 @@ apps=['de.stephanlefty.FENSTERWechsel.stil-links.desktop']
     assert gefunden == ["19d2eb73-78d1-4206-9166-c43ccdd29541"]
     assert GRUPPE not in gefunden, "Die eigene Gruppe ist keine Dopplung"
     assert "System" not in gefunden, "Fremde Gruppen bleiben unberührt"
+
+
+def test_keine_fremdmarke_in_der_oberflaeche():
+    """Markennamen gehören nicht in Menüeinträge.
+
+    Beschreibend ("für Leute, die von X umsteigen") ist zulässig -
+    das ist eine Tatsachenbehauptung über die Zielgruppe. Als
+    Produktbezeichnung wirkt es wie eine Herkunftsangabe, und das ist
+    das Heikle. Eine Abkürzung hilft nicht: Wer eine Marke abkürzt,
+    benutzt sie trotzdem.
+    """
+    from fensterwechsel.stand import EINTRAEGE
+
+    verboten = ("windows", "win ", "win(", "win-", "microsoft")
+    for kennung, name, beschreibung, _ in EINTRAEGE:
+        sichtbar = f"{name} {beschreibung}".lower()
+        for wort in verboten:
+            assert wort not in sichtbar, f"{kennung}: {wort!r} in {sichtbar!r}"
+
+
+def test_keine_fremdmarke_in_den_merkmalen():
+    """Dieselbe Regel für "fensterwechsel erklaeren"."""
+    from fensterwechsel.merkmale import KATALOG
+
+    for merkmal in KATALOG:
+        text = f"{merkmal.titel} {merkmal.begruendung}".lower()
+        assert "windows" not in text, merkmal.schluessel
+        assert "microsoft" not in text, merkmal.schluessel
+
+
+def test_index_wird_aufgefrischt():
+    """Ohne update-desktop-database zeigt die Oberfläche alte Namen.
+
+    Stephan am 19.11.2026: "Warum ist immer wieder die Übersicht hier
+    zerschossen?" Die .desktop-Dateien zu schreiben genügt nicht -
+    umbenannte Einträge erscheinen sonst unter ihrem früheren Namen,
+    gelöschte bleiben stehen. Es sah aus, als habe das Programm sie
+    kaputtgemacht; tatsächlich hatte es nur vergessen, Bescheid zu
+    sagen.
+    """
+    from fensterwechsel.stand import index_auffrischen_befehl
+
+    befehl = index_auffrischen_befehl()
+    assert befehl[0] == "update-desktop-database"
+    assert befehl[1].endswith("applications")
+
+
+def test_tote_anheftungen_fliegen_raus():
+    """Eine Anheftung auf eine gelöschte Datei wird zur leeren Kachel."""
+    from fensterwechsel.stand import tote_anheftungen
+
+    roh = (
+        "[{'id': 'firefox.desktop'}, "
+        "{'id': 'de.stephanlefty.FENSTERWechsel.bericht.desktop'}, "
+        "{'id': 'de.stephanlefty.FENSTERWechsel.original.desktop'}]"
+    )
+    neu = tote_anheftungen(
+        roh, {"de.stephanlefty.FENSTERWechsel.original.desktop"}
+    )
+    assert neu is not None
+    assert "bericht" not in neu
+    assert "original.desktop" in neu
+    assert "firefox.desktop" in neu, "Fremde Einträge bleiben unberührt"
+
+
+def test_tote_anheftungen_fasst_fremdes_nicht_an():
+    """Auch wenn ein fremder Eintrag ins Leere zeigt - nicht unsere Sache."""
+    from fensterwechsel.stand import tote_anheftungen
+
+    roh = "[{'id': 'gibt-es-nicht.desktop'}]"
+    assert tote_anheftungen(roh, set()) is None
