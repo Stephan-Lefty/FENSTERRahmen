@@ -158,12 +158,14 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         });
 
         const zeile = new Adw.ActionRow({
-            title: 'Farbe der Ordner',
-            subtitle: 'Hell und Dunkel bleiben erhalten, nur der Farbton '
-                + 'wandert',
+            title: 'Alle Ordner',
+            subtitle: 'Farbfeld anklicken, dann auf »Anwenden«',
         });
 
-        const knopf = new Gtk.ColorButton({valign: Gtk.Align.CENTER});
+        const knopf = new Gtk.ColorButton({
+            valign: Gtk.Align.CENTER,
+            tooltip_text: 'Farbe wählen',
+        });
         const rgba = new Gdk.RGBA();
         rgba.parse('#62a0ea');  /* GNOMEs eigenes Ordnerblau */
         knopf.set_rgba(rgba);
@@ -210,12 +212,26 @@ export default class FensterleistePrefs extends ExtensionPreferences {
          * Waehler fuer beides zu nehmen hiesse, erst die globale
          * Farbe zu verstellen, um eine einzelne zu setzen.
          */
+        /* Der Untertitel sagt, WIE es geht - nicht, was es ist.
+         *
+         * Vorher stand dort "Bleibt am Ordner, auch wenn
+         * FENSTERWechsel geht". Das ist wahr und beantwortet eine
+         * Frage, die niemand gestellt hat. Stephan fragte statt
+         * dessen: "Wie wähle ich die Farbe für einzelne Ordner aus?"
+         * (19.11.2026) - das Farbfeld sieht aus wie eine Anzeige und
+         * ist ein Knopf.
+         *
+         * Eine Zeile mit zwei Schritten muss die Reihenfolge
+         * nennen. */
         const einzeln = new Adw.ActionRow({
             title: 'Einzelner Ordner',
-            subtitle: 'Bleibt am Ordner, auch wenn FENSTERWechsel geht',
+            subtitle: 'Erst auf das Farbfeld klicken, dann den Ordner wählen',
         });
 
-        const tonEinzeln = new Gtk.ColorButton({valign: Gtk.Align.CENTER});
+        const tonEinzeln = new Gtk.ColorButton({
+            valign: Gtk.Align.CENTER,
+            tooltip_text: 'Farbe für diesen einen Ordner wählen',
+        });
         const rgbaEinzeln = new Gdk.RGBA();
         rgbaEinzeln.parse('#e66100');
         tonEinzeln.set_rgba(rgbaEinzeln);
