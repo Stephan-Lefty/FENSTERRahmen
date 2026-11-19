@@ -79,6 +79,12 @@ class Fensterknopf extends St.Button {
 
         this.connect('clicked', () => this._umschalten());
         this.connect('destroy', () => this._abraeumen());
+
+        /* Sichtbar machen, welches Fenster gerade vorn ist. Ohne das
+         * sieht die Leiste aus wie eine Liste ohne Gegenwart. */
+        this._fokusSignal = fenster.connect(
+            'focus', () => this.hervorhebung());
+        this.hervorhebung();
     }
 
     _kurzerTitel() {
@@ -101,10 +107,19 @@ class Fensterknopf extends St.Button {
         this._fenster.activate(global.get_current_time());
     }
 
+    hervorhebung() {
+        if (this._fenster.has_focus())
+            this.add_style_class_name('aktiv');
+        else
+            this.remove_style_class_name('aktiv');
+    }
+
     _abraeumen() {
-        if (this._titelSignal) {
-            this._fenster.disconnect(this._titelSignal);
-            this._titelSignal = null;
+        for (const name of ['_titelSignal', '_fokusSignal']) {
+            if (this[name]) {
+                this._fenster.disconnect(this[name]);
+                this[name] = null;
+            }
         }
     }
 
@@ -154,6 +169,11 @@ class Fensterleiste extends St.Widget {
             this._knoepfe.set(fenster, knopf);
         }
     }
+
+    hervorhebungen() {
+        for (const knopf of this._knoepfe.values())
+            knopf.hervorhebung();
+    }
 });
 
 export default class FensterleisteExtension extends Extension {
@@ -186,6 +206,11 @@ export default class FensterleisteExtension extends Extension {
         this._fensterSignal = global.window_manager.connect(
             'destroy', () => this._auffrischen());
 
+        /* Der Wechsel des Vordergrundfensters aendert die Liste nicht,
+         * nur die Hervorhebung - deshalb kein voller Neuaufbau. */
+        this._fokusSignal = global.display.connect(
+            'notify::focus-window', () => this._leiste?.hervorhebungen());
+
         this._groesseSignal = Main.layoutManager.connect(
             'monitors-changed', () => this._leistePlatzieren());
 
@@ -200,6 +225,10 @@ export default class FensterleisteExtension extends Extension {
         if (this._fensterSignal) {
             global.window_manager.disconnect(this._fensterSignal);
             this._fensterSignal = null;
+        }
+        if (this._fokusSignal) {
+            global.display.disconnect(this._fokusSignal);
+            this._fokusSignal = null;
         }
         if (this._groesseSignal) {
             Main.layoutManager.disconnect(this._groesseSignal);

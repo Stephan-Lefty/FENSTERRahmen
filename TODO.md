@@ -70,9 +70,19 @@ FENSTERWechsel nie angeboten hat.
 
 ### Stand
 
-- [x] **Fensterleiste** – Prototyp unter `erweiterung/` (232 Zeilen):
-      Leiste am unteren Rand, offene Fenster als Knöpfe, Klick holt
-      nach vorn oder minimiert. Noch nicht in der VM erprobt.
+- [x] **Fensterleiste** – Prototyp unter `erweiterung/`, **in der
+      Debian-VM erprobt (19.11.2026)**: Leiste am unteren Rand,
+      offene Fenster mit Symbol und Titel, Klick holt nach vorn oder
+      minimiert, das vordere Fenster ist hervorgehoben.
+      Dreimal aus- und eingeschaltet: genau eine Leiste, keine Reste,
+      keine Fehler im Journal.
+
+      Noch offen an der Leiste selbst:
+      - Uhr und Systemsymbole (stehen weiter in der oberen Leiste)
+      - angeheftete Programme
+      - Rechtsklick-Menü je Fenster (schließen, maximieren)
+      - Leistenplatz oben/links/rechts
+      - Mehrschirm-Betrieb
 - [ ] Leistenplatz oben/links/rechts, Einstellungen aus gsettings
 - [ ] Startmenü mit Kategorien und Programmliste
 - [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)

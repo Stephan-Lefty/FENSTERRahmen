@@ -1,12 +1,15 @@
 /* FENSTERWechsel: Fensterleiste
  *
- * Bewusst schlicht und ohne Farben aus dem Theme: Die Leiste soll
- * sich einfuegen, nicht auffallen. Wer sie anders will, aendert
- * spaeter gsettings - nicht diese Datei.
+ * Bewusst schlicht: Die Leiste soll sich einfuegen, nicht auffallen.
+ *
+ * ZUR FARBE: Sie gehoert auf die BESCHRIFTUNG, nicht auf den Knopf.
+ * St.Label erbt "color" vom Elternteil nicht zuverlaessig - im ersten
+ * Versuch sah die Leiste deshalb aus, als waeren alle Eintraege
+ * ausgegraut (19.11.2026, erster Lauf in der VM).
  */
 
 .fensterleiste {
-    background-color: rgba(0, 0, 0, 0.78);
+    background-color: rgba(0, 0, 0, 0.82);
 }
 
 .fensterleiste-kasten {
@@ -17,16 +20,20 @@
 .fensterleiste-knopf {
     padding: 2px 10px;
     border-radius: 6px;
-    color: #ffffff;
     transition-duration: 100ms;
 }
 
 .fensterleiste-knopf:hover {
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
-.fensterleiste-knopf:active,
-.fensterleiste-knopf:focus {
+.fensterleiste-knopf:active {
+    background-color: rgba(255, 255, 255, 0.26);
+}
+
+/* Das Fenster im Vordergrund wird hervorgehoben - sonst sieht man
+ * der Leiste nicht an, wo man gerade ist. */
+.fensterleiste-knopf.aktiv {
     background-color: rgba(255, 255, 255, 0.22);
 }
 
@@ -36,4 +43,9 @@
 
 .fensterleiste-titel {
     font-size: 11pt;
+    color: #ffffff;
+}
+
+.fensterleiste-knopf StIcon {
+    icon-size: 24px;
 }
