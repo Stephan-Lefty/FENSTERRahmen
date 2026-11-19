@@ -190,7 +190,7 @@ def _befehl_anwenden(args) -> int:
     # Die Menüeinträge gehören zum Ergebnis, nicht zu einem eigenen
     # Befehl: Wer umgestellt hat, soll den Weg zurück finden, ohne
     # ein Terminal zu öffnen.
-    anzahl = _sorge_fuer_menueeintraege()
+    anzahl = _sorge_fuer_menueeintraege(desktop)
     if anzahl:
         print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
 
@@ -202,7 +202,7 @@ def _befehl_anwenden(args) -> int:
     return 1 if fehlgeschlagen else 0
 
 
-def _sorge_fuer_menueeintraege() -> None:
+def _sorge_fuer_menueeintraege(desktop: str = "gnome") -> int:
     """Legt die Einträge unter Systemwerkzeuge an (oder frischt sie auf).
 
     Wird nach JEDEM Lauf aufgerufen - auch nach "zurueck". Der Weg
@@ -211,7 +211,8 @@ def _sorge_fuer_menueeintraege() -> None:
     try:
         from .gnome import startknopf_symbol
 
-        angelegt = lege_menueeintraege_an(startknopf_symbol())
+        name = BACKENDS[desktop].NAME if desktop in BACKENDS else "GNOME"
+        angelegt = lege_menueeintraege_an(startknopf_symbol(), name)
         return len(angelegt)
     except OSError as fehler:
         print(f"Menüeinträge nicht angelegt: {fehler}", file=sys.stderr)

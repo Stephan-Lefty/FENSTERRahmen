@@ -192,3 +192,35 @@ def test_ohne_warten_wird_nicht_gewartet(monkeypatch):
 
     monkeypatch.setattr("builtins.input", niemals)
     main(["bericht", "--desktop", "plasma"])
+
+
+def test_zurueck_eintrag_nennt_den_desktop(tmp_path, monkeypatch):
+    """"FW: Original" sagte niemandem, wohin es zurückgeht.
+
+    Stephan fragte am 19.11.2026: "Was genau bedeutet FW: Original
+    [...] und mir fehlt der Befehl FW: Gnome". Der Eintrag WAR der
+    GNOME-Befehl - man sah es ihm nur nicht an.
+    """
+    from fensterwechsel.stand import lege_menueeintraege_an
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    for desktop, erwartet in (("GNOME", "FW: GNOME zurück"),
+                              ("KDE Plasma", "FW: KDE Plasma zurück")):
+        lege_menueeintraege_an("/irgendwo.png", desktop)
+        inhalt = (tmp_path / "applications"
+                  / "de.stephanlefty.FENSTERWechsel.original.desktop").read_text()
+        assert f"Name={erwartet}" in inhalt, desktop
+
+
+def test_kein_eintrag_heisst_wie_standard():
+    """"Stand anzeigen" war zu nah an "Standard".
+
+    Ein Eintrag, der nur anzeigt, darf nicht klingen wie einer, der
+    etwas umstellt.
+    """
+    from fensterwechsel.stand import EINTRAEGE
+
+    for _, name, *_ in EINTRAEGE:
+        assert "Standard" not in name
+        assert "Stand anzeigen" not in name

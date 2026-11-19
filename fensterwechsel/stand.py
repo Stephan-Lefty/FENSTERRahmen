@@ -98,14 +98,26 @@ EINTRAEGE = (
     ),
     (
         "original",
-        "FW: Original",
-        "Alles zurück auf den Stand vor der Umstellung",
+        # {desktop} wird beim Anlegen ersetzt - der Eintrag heisst
+        # also "FW: GNOME zurück" oder "FW: Plasma zurück", je
+        # nachdem, was laeuft.
+        #
+        # Vorher hiess er nur "FW: Original", und Stephan fragte zu
+        # Recht, was das bedeuten soll und wo der GNOME-Befehl sei
+        # (19.11.2026). Der Eintrag WAR der GNOME-Befehl - man sah es
+        # ihm nur nicht an.
+        "FW: {desktop} zurück",
+        "Stellt den Zustand von vor der ersten Umstellung wieder her – "
+        "das sind Ihre eigenen Einstellungen, nicht die ab Werk",
         "zurueck --warten",
     ),
     (
         "bericht",
-        "FW: Stand anzeigen",
-        "Zeigt für jedes Merkmal, wie es gerade steht",
+        # NICHT "Stand anzeigen": zu nah an "Standard", und damit
+        # verwechselbar mit einem Eintrag, der etwas umstellt. Dieser
+        # hier aendert nichts, und das muss man ihm ansehen.
+        "FW: Was ist aktiv?",
+        "Zeigt nur an, ändert nichts",
         "bericht --warten",
     ),
 )
@@ -142,13 +154,22 @@ Keywords=Windows;GNOME;Plasma;Umstieg;Oberfläche;FENSTERWechsel;
 """
 
 
-def lege_menueeintraege_an(symbol: str) -> tuple[Path, ...]:
+def lege_menueeintraege_an(symbol: str, desktop: str = "GNOME") -> tuple[Path, ...]:
+    """Schreibt die vier Eintraege nach ~/.local/share/applications.
+
+    desktop steht im Namen des Zurueck-Eintrags ("FW: GNOME zurück").
+    Ohne ihn hiess der Eintrag nur "FW: Original" - und niemand sah
+    ihm an, dass er der Weg zurueck zu GNOME ist.
+    """
     ordner = _anwendungsordner()
     ordner.mkdir(parents=True, exist_ok=True)
     angelegt = []
     for kennung, name, beschreibung, befehl in EINTRAEGE:
         pfad = eintrag_pfad(kennung)
-        pfad.write_text(eintrag_text(name, beschreibung, befehl, symbol), encoding="utf-8")
+        pfad.write_text(
+            eintrag_text(name.format(desktop=desktop), beschreibung, befehl, symbol),
+            encoding="utf-8",
+        )
         pfad.chmod(0o644)
         angelegt.append(pfad)
     return tuple(angelegt)
