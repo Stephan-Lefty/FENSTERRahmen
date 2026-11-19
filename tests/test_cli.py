@@ -8,6 +8,8 @@ Voraussetzung zum Zustimmen.
 
 from __future__ import annotations
 
+import subprocess
+
 import pytest
 
 from fensterwechsel.__main__ import main
@@ -84,3 +86,52 @@ def test_erklaeren_nennt_jedes_merkmal(capsys):
 def test_ohne_unterbefehl_ist_ein_fehler():
     with pytest.raises(SystemExit):
         main([])
+
+
+def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys):
+    """Sonst zieht man die Tür hinter sich zu.
+
+    Gemeldet von Stephan am 19.11.2026: "Wenn ich auf Gnome
+    umschalte, dann brauche ich auch den Wechsler zurück unter
+    Gnome." Der erste Entwurf löschte die Einträge beim Zurückholen -
+    danach blieb nur das Terminal, und wer dieses Programm benutzt,
+    sucht gerade keins.
+
+    Die Einträge sind das Bedienelement, nicht ein Nebenprodukt des
+    Zustands.
+    """
+    from fensterwechsel import stand as stand_modul
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    # Sicherung mit dconf-Abzug vortäuschen.
+    sicherung = tmp_path / "fensterwechsel" / "sicherung"
+    sicherung.mkdir(parents=True)
+    (sicherung / "dconf-vorher.ini").write_text("[org/gnome/shell]\n")
+
+    stand_modul.lege_menueeintraege_an("/irgendwo/icon.png")
+    vorher = sorted(p.name for p in (tmp_path / "applications").iterdir())
+    assert vorher, "Vorbedingung: Einträge müssen existieren"
+
+    def harmlos(befehl, **kwargs):
+        return subprocess.CompletedProcess(befehl, 0, stdout="", stderr="")
+
+    monkeypatch.setattr("fensterwechsel.sicherung.subprocess.run", harmlos)
+
+    main(["zurueck"])
+
+    nachher = sorted(p.name for p in (tmp_path / "applications").iterdir())
+    assert nachher == vorher, "Die Einträge wurden entfernt"
+    assert "bleiben" in capsys.readouterr().out
+
+
+def test_menue_entfernen_geht_ausdruecklich(tmp_path, monkeypatch, capsys):
+    """Wer sie loswerden will, sagt es - und zwar ausdrücklich."""
+    from fensterwechsel import stand as stand_modul
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    stand_modul.lege_menueeintraege_an("/irgendwo/icon.png")
+    assert list((tmp_path / "applications").iterdir())
+
+    main(["menue", "--entfernen"])
+    assert not list((tmp_path / "applications").iterdir())

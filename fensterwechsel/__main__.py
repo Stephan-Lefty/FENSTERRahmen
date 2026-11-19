@@ -167,13 +167,9 @@ def _befehl_anwenden(args) -> int:
     # Die Menüeinträge gehören zum Ergebnis, nicht zu einem eigenen
     # Befehl: Wer umgestellt hat, soll den Weg zurück finden, ohne
     # ein Terminal zu öffnen.
-    try:
-        from .gnome import startknopf_symbol
-
-        angelegt = lege_menueeintraege_an(startknopf_symbol())
-        print(f"{len(angelegt)} Einträge unter Systemwerkzeuge angelegt.")
-    except OSError as fehler:
-        print(f"Menüeinträge nicht angelegt: {fehler}", file=sys.stderr)
+    anzahl = _sorge_fuer_menueeintraege()
+    if anzahl:
+        print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
 
     if desktop == "gnome":
         print(
@@ -181,6 +177,22 @@ def _befehl_anwenden(args) -> int:
             "greifen: abmelden und wieder anmelden."
         )
     return 1 if fehlgeschlagen else 0
+
+
+def _sorge_fuer_menueeintraege() -> None:
+    """Legt die Einträge unter Systemwerkzeuge an (oder frischt sie auf).
+
+    Wird nach JEDEM Lauf aufgerufen - auch nach "zurueck". Der Weg
+    zwischen den Stilen muss immer erreichbar bleiben.
+    """
+    try:
+        from .gnome import startknopf_symbol
+
+        angelegt = lege_menueeintraege_an(startknopf_symbol())
+        return len(angelegt)
+    except OSError as fehler:
+        print(f"Menüeinträge nicht angelegt: {fehler}", file=sys.stderr)
+        return 0
 
 
 def _befehl_zurueck(args) -> int:
@@ -205,12 +217,27 @@ def _befehl_zurueck(args) -> int:
         # weil ihr Schluessel vorher gar nicht gesetzt war und
         # deshalb nicht im Abzug steht.
         schreibe_stand(ORIGINAL)
-        entfernt = entferne_menueeintraege()
-        if entfernt:
-            print(f"{entfernt} Menüeinträge entfernt.")
+
+        # Die Menüeinträge bleiben AUSDRÜCKLICH stehen.
+        #
+        # Sie sind das Bedienelement, nicht ein Nebenprodukt des
+        # Zustands: Wer auf die ursprüngliche Oberfläche zurückgeht,
+        # braucht genau dort den Weg zurück zum vertrauten Stil.
+        # Sie zu löschen hieße, die Tür hinter sich zuzuziehen -
+        # danach bliebe nur das Terminal, und wer dieses Programm
+        # benutzt, sucht gerade keins (gemeldet von Stephan am
+        # 19.11.2026).
+        #
+        # Entfernen lassen sie sich mit "fensterwechsel menue --entfernen".
+        _sorge_fuer_menueeintraege()
+
         print(
             "Zurückgeholt. Damit die Shell es übernimmt: abmelden und "
             "wieder anmelden."
+        )
+        print(
+            "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
+            "jederzeit wieder zurück."
         )
         return 0
 
@@ -227,7 +254,22 @@ def _befehl_zurueck(args) -> int:
             "Entfernt wurden Dateien, die es vor dem Lauf nicht gab. "
             "Plasma legt sie erst an, wenn etwas vom Standard abweicht."
         )
+    _sorge_fuer_menueeintraege()
     print("Damit Plasma es übernimmt: abmelden und wieder anmelden.")
+    print(
+        "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
+        "jederzeit wieder zurück."
+    )
+    return 0
+
+
+def _befehl_menue(args) -> int:
+    if args.entfernen:
+        entfernt = entferne_menueeintraege()
+        print(f"{entfernt} Einträge entfernt.")
+        return 0
+    anzahl = _sorge_fuer_menueeintraege()
+    print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
     return 0
 
 
@@ -296,6 +338,17 @@ def main(argv: list[str] | None = None) -> int:
         "zurueck", parents=[gemeinsam], help="Die letzte Sicherung einspielen"
     )
 
+    menue = unter.add_parser(
+        "menue",
+        parents=[gemeinsam],
+        help="Die Einträge unter Systemwerkzeuge anlegen oder entfernen",
+    )
+    menue.add_argument(
+        "--entfernen",
+        action="store_true",
+        help="Einträge löschen statt anlegen",
+    )
+
     args = zerleger.parse_args(argv)
 
     # Beide Stellen zusammenfuehren. Der Unterbefehl gewinnt, wenn dort
@@ -307,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         "erklaeren": _befehl_erklaeren,
         "anwenden": _befehl_anwenden,
         "zurueck": _befehl_zurueck,
+        "menue": _befehl_menue,
     }[args.befehl](args)
 
 
