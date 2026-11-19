@@ -43,6 +43,12 @@
     <value nick="vorschau" value="1"/>
   </enum>
 
+  <enum id="de.stephanlefty.fensterwechsel.symbolstil">
+    <value nick="bunt" value="0"/>
+    <value nick="grau" value="1"/>
+    <value nick="farbe" value="2"/>
+  </enum>
+
   <enum id="de.stephanlefty.fensterwechsel.nebentaste">
     <value nick="menue" value="0"/>
     <value nick="einstellungen" value="1"/>
@@ -128,6 +134,32 @@
         Aus als Vorgabe: Wer von Windows kommt, kennt keine
         Arbeitsflaechen und sieht zuerst nur eine Reihe Zahlen, die
         er nicht einordnen kann. Wer sie kennt, findet den Schalter.
+      </description>
+    </key>
+
+    <key name="symbolstil" enum="de.stephanlefty.fensterwechsel.symbolstil">
+      <default>'bunt'</default>
+      <summary>Wie die Programmsymbole gezeichnet werden</summary>
+      <description>
+        bunt: so, wie die Programme sie mitbringen. grau: alle in
+        Graustufen. farbe: alle in einem Ton, naemlich dem unter
+        symbolfarbe.
+
+        Gilt NUR in Leiste und Startmenue. Der Dateimanager, die
+        Schreibtischsymbole und jedes andere Fenster zeichnen ihre
+        Symbole selbst - dort reicht kein Effekt hin. Wer sie
+        systemweit einfarbig will, braucht einen monochromen
+        Symbolsatz.
+      </description>
+    </key>
+
+    <key name="symbolfarbe" type="s">
+      <default>'#8a9aae'</default>
+      <summary>Der Ton fuer symbolstil=farbe</summary>
+      <description>
+        Als #RRGGBB. Eingefaerbt wird nach Helligkeit: Aus einem
+        bunten Symbol wird ein einfarbiges in diesem Ton, hell wo es
+        hell war.
       </description>
     </key>
 

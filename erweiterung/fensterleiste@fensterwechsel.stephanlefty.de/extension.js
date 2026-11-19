@@ -50,6 +50,7 @@ import {Leistenmenue} from './leistenmenue.js';
 import {Programmmenue} from './programmmenue.js';
 import {Flaechenwaehler} from './arbeitsflaechen.js';
 import {zeigbar} from './fenster.js';
+import {faerbe} from './faerbung.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -114,7 +115,8 @@ function dunkelGenug(r, g, b) {
  * Fenster - siehe das Leitbild oben. */
 const Programmknopf = GObject.registerClass(
 class Programmknopf extends St.Button {
-    _init(programm, mitTitel = true, menueseite = St.Side.BOTTOM) {
+    _init(programm, mitTitel = true, menueseite = St.Side.BOTTOM,
+          symbolstil = 'bunt', symbolfarbe = '') {
         super._init({
             style_class: 'fensterleiste-knopf',
             can_focus: true,
@@ -129,7 +131,9 @@ class Programmknopf extends St.Button {
             y_align: Clutter.ActorAlign.CENTER,
             x_align: Clutter.ActorAlign.CENTER,
         });
-        kasten.add_child(programm.create_icon_texture(22));
+        const symbol = programm.create_icon_texture(22);
+        faerbe(symbol, symbolstil, symbolfarbe);
+        kasten.add_child(symbol);
 
         /* Angeheftete Programme, die nicht laufen, zeigen nur ihr
          * Symbol - wie auf dem gewohnten System. Mit Beschriftung
@@ -389,7 +393,7 @@ class Programmknopf extends St.Button {
  */
 const Fensterleiste = GObject.registerClass(
 class Fensterleiste extends St.Widget {
-    _init(platz, stil) {
+    _init(platz, stil, symbolstil, symbolfarbe) {
         super._init({
             style_class: 'fensterleiste',
             layout_manager: new Clutter.BinLayout(),
@@ -398,6 +402,8 @@ class Fensterleiste extends St.Widget {
 
         this._platz = platz;
         this._stil = stil;
+        this._symbolstil = symbolstil;
+        this._symbolfarbe = symbolfarbe;
         this.senkrecht = platz === LINKS || platz === RECHTS;
 
         this.add_style_class_name(
@@ -576,7 +582,8 @@ class Fensterleiste extends St.Widget {
 
     _knopfAnlegen(programm) {
         const knopf = new Programmknopf(
-            programm, !this.senkrecht, this.menueseite);
+            programm, !this.senkrecht, this.menueseite,
+            this._symbolstil, this._symbolfarbe);
         this._kasten.add_child(knopf);
         this._knoepfe.set(programm, knopf);
     }
@@ -622,6 +629,7 @@ export default class FensterleisteExtension extends Extension {
         this._umbauSignale = [
             'stil', 'leistenplatz', 'menuesymbol',
             'arbeitsflaechen', 'flaechenanzeige',
+            'symbolstil', 'symbolfarbe',
         ].map(schluessel => this._eigene.connect(
             `changed::${schluessel}`, () => this._neuBauen()));
 
@@ -672,7 +680,9 @@ export default class FensterleisteExtension extends Extension {
     _leisteAufbauen() {
         this._leiste = new Fensterleiste(
             this._eigene.get_string('leistenplatz'),
-            this._eigene.get_string('stil'));
+            this._eigene.get_string('stil'),
+            this._eigene.get_string('symbolstil'),
+            this._eigene.get_string('symbolfarbe'));
 
         /* In die Ebene der Leisten haengen, nicht in den Fensterbereich:
          * Sonst liegt sie unter den Fenstern. */

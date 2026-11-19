@@ -47,6 +47,12 @@ const PLAETZE = [
     ['rechts', 'Rechts'],
 ];
 
+const SYMBOLSTILE = [
+    ['bunt', 'Bunt'],
+    ['grau', 'Graustufen'],
+    ['farbe', 'Einfarbig'],
+];
+
 const ANZEIGEN = [
     ['zahlen', 'Zahlen'],
     ['vorschau', 'Vorschau'],
@@ -70,7 +76,47 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         fenster.add(seite);
 
         seite.add(this._aussehen(e));
+        seite.add(this._symbole(e));
         seite.add(this._menueknopf(e, fenster));
+    }
+
+    /* ------------------------------------------------- Symbole */
+
+    /*
+     * Die Programmsymbole einfaerben.
+     *
+     * Eine eigene Gruppe, weil hier eine Grenze erklaert werden
+     * muss: Das wirkt in Leiste und Startmenue, sonst nirgends. Wer
+     * das in einer Zeile unter "Aussehen" faende, erwartete zu Recht
+     * mehr.
+     */
+    _symbole(e) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Programmsymbole',
+            description: 'Gilt in Leiste und Startmenü. Dateimanager, '
+                + 'Schreibtischsymbole und andere Fenster zeichnen ihre '
+                + 'Symbole selbst – dorthin reicht es nicht.',
+        });
+
+        gruppe.add(this._auswahl(
+            e, 'symbolstil', 'Darstellung', SYMBOLSTILE,
+            'Einfarbig wird nach Helligkeit eingefärbt.'));
+
+        const ton = this._farbzeile(
+            e, 'symbolfarbe', 'Farbe der Symbole',
+            'Nur bei „Einfarbig“');
+
+        /* Grau, solange nicht eingefaerbt wird. Eine Farbe zu waehlen
+         * fuer etwas, das bunt oder grau bleibt, waere wieder eine
+         * Einstellung ohne Wirkung. */
+        const nachfuehren = () => {
+            ton.sensitive = e.get_string('symbolstil') === 'farbe';
+        };
+        e.connect('changed::symbolstil', nachfuehren);
+        nachfuehren();
+
+        gruppe.add(ton);
+        return gruppe;
     }
 
     /* ------------------------------------------------ Aussehen */
@@ -136,28 +182,37 @@ export default class FensterleistePrefs extends ExtensionPreferences {
      * eines Binaerformats.
      */
     _farbe(e) {
-        const zeile = new Adw.ActionRow({
-            title: 'Farbe der Leiste',
-            subtitle: 'Wirkt zusammen mit der Sichtbarkeit',
-        });
+        return this._farbzeile(
+            e, 'farbe', 'Farbe der Leiste',
+            'Wirkt zusammen mit der Sichtbarkeit');
+    }
+
+    /* Eine Zeile mit Farbwaehler fuer einen beliebigen Schluessel.
+     *
+     * Eine Funktion fuer beide Farben: Die Umrechnung zwischen Text
+     * und Gdk.RGBA zweimal zu schreiben hiesse, sie zweimal richtig
+     * halten zu muessen. */
+    _farbzeile(e, schluessel, titel, untertitel) {
+        const zeile = new Adw.ActionRow({title: titel, subtitle: untertitel});
 
         const knopf = new Gtk.ColorButton({valign: Gtk.Align.CENTER});
         const rgba = new Gdk.RGBA();
-        rgba.parse(e.get_string('farbe') || '#000000');
+        rgba.parse(e.get_string(schluessel) || '#000000');
         knopf.set_rgba(rgba);
 
         knopf.connect('color-set', () => {
             const f = knopf.get_rgba();
             const hex = n => Math.round(n * 255).toString(16).padStart(2, '0');
-            e.set_string('farbe', `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`);
+            e.set_string(schluessel,
+                `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`);
         });
 
         /* Auch in die Gegenrichtung: Wer die Farbe per dconf oder in
          * einer zweiten geoeffneten Fassung dieses Fensters aendert,
          * soll hier nicht den alten Wert sehen. */
-        e.connect('changed::farbe', () => {
+        e.connect(`changed::${schluessel}`, () => {
             const neu = new Gdk.RGBA();
-            if (neu.parse(e.get_string('farbe')))
+            if (neu.parse(e.get_string(schluessel)))
                 knopf.set_rgba(neu);
         });
 

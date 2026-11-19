@@ -33,6 +33,8 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
+import {faerbe} from './faerbung.js';
+
 /*
  * Die Kategorien des XDG-Standards, uebersetzt in die Gruppen, die
  * Umsteiger erwarten.
@@ -93,7 +95,7 @@ const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERWechsel.';
 /* Ein Eintrag in der Programmliste. */
 const Programmzeile = GObject.registerClass(
 class Programmzeile extends St.Button {
-    _init(programm, beiKlick) {
+    _init(programm, beiKlick, symbolstil = 'bunt', symbolfarbe = '') {
         super._init({
             /* popup-menu-item ist GNOMEs eigene Klasse. Damit kommen
              * Rundung, Hover, Fokus und Abstaende aus dem Thema des
@@ -115,7 +117,9 @@ class Programmzeile extends St.Button {
             x_expand: true,
             x_align: Clutter.ActorAlign.START,
         });
-        reihe.add_child(programm.create_icon_texture(24));
+        const symbol = programm.create_icon_texture(24);
+        faerbe(symbol, symbolstil, symbolfarbe);
+        reihe.add_child(symbol);
         reihe.add_child(new St.Label({
             text: programm.get_name(),
             y_align: Clutter.ActorAlign.CENTER,
@@ -636,8 +640,20 @@ class Startknopf extends PanelMenu.Button {
 
         for (const programm of treffer.slice(0, 20)) {
             this._liste.add_child(
-                new Programmzeile(programm, () => this.menu.close()));
+                this._zeile(programm));
         }
+    }
+
+    /* Eine Programmzeile mit der eingestellten Faerbung.
+     *
+     * An einer Stelle, nicht an zweien: Die Liste wird von der
+     * Kategorie und von der Suche gefuellt, und eine davon haette
+     * die Faerbung sonst irgendwann nicht mehr. */
+    _zeile(programm) {
+        return new Programmzeile(
+            programm, () => this.menu.close(),
+            this._eigene?.get_string('symbolstil') ?? 'bunt',
+            this._eigene?.get_string('symbolfarbe') ?? '');
     }
 
     _gruppeZeigen(schluessel, nachGruppe, zeile) {
@@ -657,7 +673,7 @@ class Startknopf extends PanelMenu.Button {
         this._liste.destroy_all_children();
         for (const programm of nachGruppe.get(schluessel) ?? []) {
             this._liste.add_child(
-                new Programmzeile(programm, () => this.menu.close()));
+                this._zeile(programm));
         }
     }
 });
