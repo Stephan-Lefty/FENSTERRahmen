@@ -571,6 +571,17 @@ def _befehl_zurueck(args) -> int:
         except OSError:
             pass
 
+        # Dasselbe für die eingefärbten Ordner. Der Symbolsatz steht
+        # in /org/gnome/desktop/interface und wird vom dconf-Abzug
+        # zurückgesetzt - der Ordner mit den Dateien aber nicht, und
+        # der bliebe sonst in jeder Symbolsatz-Auswahl stehen.
+        try:
+            from .ordnerfarben import entferne_satz
+
+            entferne_satz()
+        except OSError:
+            pass
+
         print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
         print(
             "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
@@ -611,6 +622,111 @@ def _befehl_menue(args) -> int:
         return 0
     anzahl = _sorge_fuer_menueeintraege()
     print(f"{anzahl} Einträge unter Systemwerkzeuge angelegt.")
+    return 0
+
+
+#: Der Schlüssel, über den GNOME den Symbolsatz führt.
+ICON_SCHEMA = "org.gnome.desktop.interface"
+
+
+def _befehl_ordnerfarbe(args) -> int:
+    """Ordnersymbole einfärben – alle oder einen einzelnen.
+
+    Gewünscht von Stephan am 19.11.2026: "Entweder alle Ordner in
+    eine Farbe oder aber optional einzelne Ordner in einer anderen
+    Farbe."
+
+    Zwei verschiedene Wege, und das ist keine Umständlichkeit: Alle
+    Ordner einzufärben ist eine Einstellung des Systems (ein
+    Symbolsatz), einen einzelnen einzufärben eine Eigenschaft dieses
+    Ordners. Das Zweite wandert mit ihm mit und bleibt, wenn
+    FENSTERWechsel verschwindet.
+    """
+    from .ordnerfarben import (
+        einzelsymbol_befehl,
+        entferne_satz,
+        erzeuge_satz,
+        faerbe_einzelnen_ordner,
+    )
+
+    if args.zuruecksetzen:
+        return _ordnerfarbe_zuruecksetzen(entferne_satz)
+
+    if not args.farbe:
+        print(
+            "Welche Farbe? Zum Beispiel:\n"
+            "    fensterwechsel ordnerfarbe '#2ec27e'\n"
+            "    fensterwechsel ordnerfarbe '#e66100' --ordner ~/Bilder\n"
+            "    fensterwechsel ordnerfarbe --zuruecksetzen",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.ordner:
+        return _ordnerfarbe_einzeln(
+            Path(args.ordner).expanduser(), args.farbe,
+            faerbe_einzelnen_ordner, einzelsymbol_befehl,
+        )
+
+    pfad, anzahl = erzeuge_satz(args.farbe)
+    if not anzahl:
+        print(
+            "Die Vorlagen fehlen – ohne Adwaita lässt sich kein "
+            "Symbolsatz bauen.",
+            file=sys.stderr,
+        )
+        return 1
+
+    ergebnis = subprocess.run(
+        ["gsettings", "set", ICON_SCHEMA, "icon-theme", pfad.name],
+        capture_output=True, text=True,
+    )
+    if ergebnis.returncode != 0:
+        print(f"Symbolsatz nicht gesetzt: {ergebnis.stderr.strip()}", file=sys.stderr)
+        return 1
+
+    print(f"{anzahl} Ordnersymbole in {args.farbe} – sofort sichtbar.")
+    print("Zurück mit:  fensterwechsel ordnerfarbe --zuruecksetzen")
+    return 0
+
+
+def _ordnerfarbe_einzeln(ordner, farbe, faerben, befehl_bauen) -> int:
+    if not ordner.is_dir():
+        print(f"Kein Ordner: {ordner}", file=sys.stderr)
+        return 1
+
+    symbol = faerben(ordner, farbe)
+    if symbol is None:
+        print("Die Vorlage fehlt – ohne Adwaita geht es nicht.", file=sys.stderr)
+        return 1
+
+    ergebnis = subprocess.run(
+        befehl_bauen(ordner, symbol), capture_output=True, text=True
+    )
+    if ergebnis.returncode != 0:
+        print(f"Nicht gesetzt: {ergebnis.stderr.strip()}", file=sys.stderr)
+        return 1
+
+    print(f"{ordner.name} ist jetzt {farbe}.")
+    return 0
+
+
+def _ordnerfarbe_zuruecksetzen(entferne_satz) -> int:
+    """Zurück zum Symbolsatz des Systems.
+
+    ERST zurückstellen, DANN löschen. Andersherum zeigte GNOME für
+    einen Moment auf einen Satz, den es nicht mehr gibt – und ein
+    Symbolsatz, der fehlt, bedeutet: gar keine Symbole.
+    """
+    subprocess.run(
+        ["gsettings", "reset", ICON_SCHEMA, "icon-theme"],
+        capture_output=True, text=True,
+    )
+    geloescht = entferne_satz()
+    print(
+        "Ordnersymbole zurückgestellt."
+        if geloescht else "Es war nichts eingefärbt."
+    )
     return 0
 
 
@@ -703,6 +819,27 @@ def main(argv: list[str] | None = None) -> int:
         help="Einträge löschen statt anlegen",
     )
 
+    ordner = unter.add_parser(
+        "ordnerfarbe",
+        parents=[gemeinsam],
+        help="Die Ordnersymbole einfärben – alle oder einen einzelnen",
+    )
+    ordner.add_argument(
+        "farbe",
+        nargs="?",
+        help="Die Farbe als #rrggbb, zum Beispiel '#2ec27e'",
+    )
+    ordner.add_argument(
+        "--ordner",
+        metavar="PFAD",
+        help="Nur diesen einen Ordner einfärben, nicht alle",
+    )
+    ordner.add_argument(
+        "--zuruecksetzen",
+        action="store_true",
+        help="Zurück zu den Symbolen des Systems",
+    )
+
     args = zerleger.parse_args(argv)
 
     # Beide Stellen zusammenfuehren. Der Unterbefehl gewinnt, wenn dort
@@ -715,6 +852,7 @@ def main(argv: list[str] | None = None) -> int:
         "anwenden": _befehl_anwenden,
         "zurueck": _befehl_zurueck,
         "menue": _befehl_menue,
+        "ordnerfarbe": _befehl_ordnerfarbe,
     }[args.befehl](args)
 
     if getattr(args, "warten", False):
