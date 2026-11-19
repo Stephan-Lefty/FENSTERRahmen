@@ -181,11 +181,13 @@ class Gruppenzeile extends St.Button {
  */
 export const Startknopf = GObject.registerClass(
 class Startknopf extends PanelMenu.Button {
-    _init(symbolpfad) {
+    _init(symbolpfad, einstellungen, oeffneEinstellungen) {
         /* 0.0 = Menue linksbuendig unter dem Knopf, nicht zentriert. */
         super._init(0.0, 'FENSTERWechsel', false);
 
         this._symbolpfad = symbolpfad;
+        this._eigene = einstellungen;
+        this._oeffneEinstellungen = oeffneEinstellungen;
         this.add_style_class_name('fw-startknopf');
 
         this.add_child(new St.Icon({
@@ -238,6 +240,70 @@ class Startknopf extends PanelMenu.Button {
             this._fokusZeitgeber = 0;
         }
         super.destroy();
+    }
+
+    /*
+     * DIE NEBENTASTE AUF DEM MENUEKNOPF
+     *
+     * Stephan am 19.11.2026: "Auf dem Icon was das Menü öffnet ist
+     * die linke und rechte Maustaste identisch. Könnten wir die
+     * rechte Maustaste vielleicht frei wählbar machen? Z.B. für das
+     * Terminal, oder Software."
+     *
+     * "Nebentaste" und nicht "rechte Maustaste": Wer auf eine
+     * Linkshaender-Maus umstellt, drueckt sie links. Das besorgt
+     * libinput auf Treiberebene - bei uns kommt sie so oder so als
+     * BUTTON_SECONDARY an. Wuerden wir left-handed selbst auslesen
+     * und umdrehen, machten wir den Tausch ein zweites Mal und
+     * hoeben ihn damit auf.
+     *
+     * WARUM vfunc_event UND KEIN connect
+     *
+     * Erster Versuch war ein connect auf "button-press-event".
+     * Ergebnis, gemeldet von Stephan: "Die rechte Maustaste über dem
+     * Menü öffnet das Programm + das Menü."
+     *
+     * Der Grund steht in GObject: Handler, die mit connect angemeldet
+     * werden, laufen NACH dem eingebauten. PanelMenu.Button oeffnet
+     * sein Menue in vfunc_event - also war es schon offen, bevor
+     * unser EVENT_STOP ueberhaupt gelesen wurde. Wer dazwischen
+     * will, muss die Methode ueberschreiben und selbst entscheiden,
+     * ob er an super weiterreicht.
+     */
+    vfunc_event(ereignis) {
+        const druck = ereignis.type() === Clutter.EventType.BUTTON_PRESS;
+
+        if (druck && ereignis.get_button() === Clutter.BUTTON_SECONDARY) {
+            const was = this._eigene?.get_string('nebentaste') ?? 'menue';
+
+            if (was !== 'menue') {
+                if (was === 'einstellungen')
+                    this._oeffneEinstellungen?.();
+                else if (was === 'uebersicht')
+                    Main.overview.toggle();
+                else if (was === 'programm')
+                    this._nebenprogrammStarten();
+
+                return Clutter.EVENT_STOP;
+            }
+        }
+
+        return super.vfunc_event(ereignis);
+    }
+
+    _nebenprogrammStarten() {
+        const kennung = this._eigene?.get_string('nebentaste-programm');
+        if (!kennung)
+            return;
+
+        const programm = Shell.AppSystem.get_default().lookup_app(kennung);
+        /* Ein Programm, das es nicht mehr gibt, wird nicht stumm
+         * uebergangen: Die Einstellung zeigt dann auf nichts, und
+         * genau das soll auffallen. */
+        if (programm)
+            programm.activate();
+        else
+            Main.notify('FENSTERWechsel', `Programm nicht gefunden: ${kennung}`);
     }
 
     _bauen() {

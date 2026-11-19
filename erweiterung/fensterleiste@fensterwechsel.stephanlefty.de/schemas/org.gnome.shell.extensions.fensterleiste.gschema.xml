@@ -38,6 +38,13 @@
     <value nick="rechts" value="3"/>
   </enum>
 
+  <enum id="de.stephanlefty.fensterwechsel.nebentaste">
+    <value nick="menue" value="0"/>
+    <value nick="einstellungen" value="1"/>
+    <value nick="uebersicht" value="2"/>
+    <value nick="programm" value="3"/>
+  </enum>
+
   <schema id="org.gnome.shell.extensions.fensterleiste"
           path="/org/gnome/shell/extensions/fensterleiste/">
 
@@ -89,6 +96,30 @@
         eingetragene Pfad des mitgelieferten Bildes - der waere nach
         einem Umzug der Installation ungueltig, und der Knopf bliebe
         leer.
+      </description>
+    </key>
+
+    <key name="nebentaste" enum="de.stephanlefty.fensterwechsel.nebentaste">
+      <default>'menue'</default>
+      <summary>Was die Nebentaste auf dem Menueknopf tut</summary>
+      <description>
+        menue: dasselbe wie die Haupttaste. einstellungen: dieses
+        Fenster. uebersicht: GNOMEs Aktivitaeten. programm: startet
+        das unter nebentaste-programm gewaehlte Programm.
+
+        "Nebentaste" und nicht "rechte Maustaste": Wer auf eine
+        Linkshaender-Maus umstellt, drueckt sie links. Das besorgt
+        libinput, nicht wir.
+      </description>
+    </key>
+
+    <key name="nebentaste-programm" type="s">
+      <default>''</default>
+      <summary>Welches Programm die Nebentaste startet</summary>
+      <description>
+        Die Kennung einer .desktop-Datei, etwa
+        "org.gnome.Terminal.desktop". Wird nur gelesen, wenn
+        nebentaste auf "programm" steht.
       </description>
     </key>
 

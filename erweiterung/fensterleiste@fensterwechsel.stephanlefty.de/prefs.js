@@ -1,0 +1,270 @@
+/*
+ * FENSTERWechsel: Das Einstellungsfenster
+ *
+ * Gemeldet von Stephan am 19.11.2026: "Unter weitere Einstellungen
+ * steht nix." Richtig - der Eintrag war da, das Fenster nicht.
+ *
+ * WARUM ES DIESES FENSTER UEBERHAUPT GIBT
+ *
+ * Das Leistenmenue kann Stil, Rand und Sichtbarkeit. Was es nicht
+ * kann, ist ein Farbwaehler und eine Programmliste: Ein Menue der
+ * Shell ist eine Liste von Zeilen, kein Dialog.
+ *
+ * Hier laeuft dagegen GTK mit libadwaita - dieselbe Bibliothek, aus
+ * der GNOMEs eigene Einstellungen gebaut sind. Dass es "wie GNOME
+ * aussieht", ist deshalb keine Nachahmung, sondern dieselbe Herkunft.
+ */
+
+import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
+import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
+
+import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+const STILE = [
+    ['rand', 'Klassisch – Symbole am Rand'],
+    ['zentriert', 'Modern – Symbole in der Mitte'],
+];
+
+const PLAETZE = [
+    ['unten', 'Unten'],
+    ['oben', 'Oben'],
+    ['links', 'Links'],
+    ['rechts', 'Rechts'],
+];
+
+const NEBENTASTE = [
+    ['menue', 'Dasselbe wie die Haupttaste'],
+    ['einstellungen', 'Diese Einstellungen öffnen'],
+    ['uebersicht', 'GNOMEs Übersicht öffnen'],
+    ['programm', 'Ein Programm starten'],
+];
+
+export default class FensterleistePrefs extends ExtensionPreferences {
+    fillPreferencesWindow(fenster) {
+        const e = this.getSettings();
+
+        const seite = new Adw.PreferencesPage({
+            title: 'Leiste',
+            icon_name: 'preferences-desktop-appearance-symbolic',
+        });
+        fenster.add(seite);
+
+        seite.add(this._aussehen(e));
+        seite.add(this._menueknopf(e, fenster));
+    }
+
+    /* ------------------------------------------------ Aussehen */
+
+    _aussehen(e) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Aussehen',
+            description: 'Stil, Rand und Farbe der Leiste.',
+        });
+
+        gruppe.add(this._auswahl(e, 'stil', 'Stil', STILE));
+        gruppe.add(this._auswahl(e, 'leistenplatz', 'Leiste am Rand', PLAETZE));
+
+        /* Sichtbarkeit in Prozent, wie im Leistenmenue. Zwei
+         * Bedienstellen fuer denselben Wert duerfen nicht in
+         * verschiedenen Einheiten rechnen. */
+        const sicht = new Adw.SpinRow({
+            title: 'Sichtbarkeit',
+            subtitle: '100 % ist voll sichtbar, 0 % ganz durchsichtig',
+            adjustment: new Gtk.Adjustment({
+                lower: 0, upper: 100, step_increment: 5, page_increment: 10,
+            }),
+        });
+        e.bind('deckkraft', sicht, 'value', Gio.SettingsBindFlags.DEFAULT);
+        gruppe.add(sicht);
+
+        gruppe.add(this._farbe(e));
+        return gruppe;
+    }
+
+    /*
+     * Der Farbwaehler.
+     *
+     * Die Einstellung ist ein Text wie "#1a4d8f", Gtk arbeitet mit
+     * Gdk.RGBA. Umgerechnet wird an genau dieser Stelle - ein
+     * Farbwert als Text ist das, was sich in dconf lesen und von
+     * Hand setzen laesst, und das ist mehr wert als die Bequemlichkeit
+     * eines Binaerformats.
+     */
+    _farbe(e) {
+        const zeile = new Adw.ActionRow({
+            title: 'Farbe der Leiste',
+            subtitle: 'Wirkt zusammen mit der Sichtbarkeit',
+        });
+
+        const knopf = new Gtk.ColorButton({valign: Gtk.Align.CENTER});
+        const rgba = new Gdk.RGBA();
+        rgba.parse(e.get_string('farbe') || '#000000');
+        knopf.set_rgba(rgba);
+
+        knopf.connect('color-set', () => {
+            const f = knopf.get_rgba();
+            const hex = n => Math.round(n * 255).toString(16).padStart(2, '0');
+            e.set_string('farbe', `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`);
+        });
+
+        /* Auch in die Gegenrichtung: Wer die Farbe per dconf oder in
+         * einer zweiten geoeffneten Fassung dieses Fensters aendert,
+         * soll hier nicht den alten Wert sehen. */
+        e.connect('changed::farbe', () => {
+            const neu = new Gdk.RGBA();
+            if (neu.parse(e.get_string('farbe')))
+                knopf.set_rgba(neu);
+        });
+
+        zeile.add_suffix(knopf);
+        return zeile;
+    }
+
+    /* --------------------------------------------- Menueknopf */
+
+    _menueknopf(e, fenster) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Menüknopf',
+            description: 'Das Bild und was die Nebentaste darauf tut.',
+        });
+
+        /* Das Bild. Ein Dateidialog und kein Texteingabefeld: Einen
+         * Pfad abzutippen ist eine Gelegenheit, sich zu vertippen,
+         * und das Ergebnis waere ein leerer Knopf ohne Fehlermeldung. */
+        const bild = new Adw.ActionRow({
+            title: 'Bild auf dem Knopf',
+            subtitle: this._bildText(e),
+        });
+
+        const waehlen = new Gtk.Button({
+            label: 'Auswählen …',
+            valign: Gtk.Align.CENTER,
+        });
+        waehlen.connect('clicked', () => this._bildWaehlen(e, fenster, bild));
+        bild.add_suffix(waehlen);
+
+        const zurueck = new Gtk.Button({
+            icon_name: 'edit-undo-symbolic',
+            tooltip_text: 'Mitgeliefertes Symbol',
+            valign: Gtk.Align.CENTER,
+        });
+        zurueck.connect('clicked', () => {
+            e.set_string('menuesymbol', '');
+            bild.subtitle = this._bildText(e);
+        });
+        bild.add_suffix(zurueck);
+
+        gruppe.add(bild);
+
+        const was = this._auswahl(e, 'nebentaste', 'Nebentaste', NEBENTASTE);
+        gruppe.add(was);
+
+        /* Die Programmwahl - eine Liste, kein Eingabefeld. Wer
+         * "org.gnome.Terminal.desktop" eintippen muss, muss es
+         * vorher irgendwo nachgesehen haben. */
+        const programm = this._programmwahl(e);
+        gruppe.add(programm);
+
+        /* Nur sichtbar, wenn sie etwas bewirkt: Eine Programmwahl
+         * neben "Dasselbe wie die Haupttaste" ist eine Einstellung,
+         * die dasteht und nichts tut - davon hat dieses Projekt
+         * genug gesehen. */
+        const nachfuehren = () => {
+            programm.sensitive = e.get_string('nebentaste') === 'programm';
+        };
+        e.connect('changed::nebentaste', nachfuehren);
+        nachfuehren();
+
+        return gruppe;
+    }
+
+    _bildText(e) {
+        const pfad = e.get_string('menuesymbol');
+        return pfad || 'Mitgeliefertes Symbol';
+    }
+
+    _bildWaehlen(e, fenster, zeile) {
+        const filter = new Gtk.FileFilter({name: 'Bilder'});
+        filter.add_mime_type('image/png');
+        filter.add_mime_type('image/svg+xml');
+        filter.add_mime_type('image/jpeg');
+
+        const dialog = new Gtk.FileDialog({
+            title: 'Bild für den Menüknopf',
+            default_filter: filter,
+        });
+
+        dialog.open(fenster, null, (quelle, ergebnis) => {
+            try {
+                const datei = quelle.open_finish(ergebnis);
+                e.set_string('menuesymbol', datei.get_path());
+                zeile.subtitle = this._bildText(e);
+            } catch {
+                /* Abgebrochen - kein Fehler, nur eine Antwort. */
+            }
+        });
+    }
+
+    _programmwahl(e) {
+        const programme = Gio.AppInfo.get_all()
+            .filter(a => a.should_show())
+            .sort((a, b) => a.get_name().localeCompare(b.get_name()));
+
+        const namen = new Gtk.StringList();
+        for (const p of programme)
+            namen.append(p.get_name());
+
+        const zeile = new Adw.ComboRow({
+            title: 'Welches Programm',
+            model: namen,
+        });
+
+        const jetzt = e.get_string('nebentaste-programm');
+        const stelle = programme.findIndex(p => p.get_id() === jetzt);
+        if (stelle >= 0)
+            zeile.selected = stelle;
+
+        zeile.connect('notify::selected', () => {
+            const gewaehlt = programme[zeile.selected];
+            if (gewaehlt)
+                e.set_string('nebentaste-programm', gewaehlt.get_id());
+        });
+
+        return zeile;
+    }
+
+    /* ------------------------------------------------- Hilfen */
+
+    /*
+     * Eine Auswahlzeile fuer einen Aufzaehlungsschluessel.
+     *
+     * Adw.ComboRow kennt nur Zahlen, gsettings nur die Nicks. Die
+     * Zuordnung steht in der uebergebenen Liste und damit an einer
+     * Stelle - nicht einmal hier und einmal im Schema.
+     */
+    _auswahl(e, schluessel, titel, werte) {
+        const namen = new Gtk.StringList();
+        for (const [, text] of werte)
+            namen.append(text);
+
+        const zeile = new Adw.ComboRow({title: titel, model: namen});
+
+        const setzen = () => {
+            const stelle = werte.findIndex(([w]) => w === e.get_string(schluessel));
+            if (stelle >= 0 && zeile.selected !== stelle)
+                zeile.selected = stelle;
+        };
+        setzen();
+
+        zeile.connect('notify::selected', () => {
+            const [wert] = werte[zeile.selected] ?? [];
+            if (wert && wert !== e.get_string(schluessel))
+                e.set_string(schluessel, wert);
+        });
+        e.connect(`changed::${schluessel}`, setzen);
+
+        return zeile;
+    }
+}

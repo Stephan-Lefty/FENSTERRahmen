@@ -47,6 +47,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Startknopf} from './startmenue.js';
 import {Leistenmenue} from './leistenmenue.js';
+import {Programmmenue} from './programmmenue.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -107,11 +108,38 @@ function zeigbar(fenster) {
         !fenster.skip_taskbar;
 }
 
+/*
+ * Vertraegt diese Farbe helle Schrift?
+ *
+ * Gerechnet nach WCAG 2.1: erst die Kanaele linearisieren, dann mit
+ * den Gewichten des menschlichen Auges mitteln, dann den
+ * Kontrastabstand zu Weiss und zu Schwarz vergleichen.
+ *
+ * Das ist mehr Rechnung als "Mittelwert groesser 128", und sie
+ * lohnt: Gruen wiegt fuer das Auge zehnmal so schwer wie Blau. Ein
+ * saftiges Blau (#0000cc) kaeme nach dem Mittelwert als
+ * "mittelhell" heraus, obwohl darauf nur Weiss lesbar ist - und ein
+ * mittleres Gruen umgekehrt.
+ */
+function dunkelGenug(r, g, b) {
+    const kanal = wert => {
+        const s = wert / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    const leuchten = 0.2126 * kanal(r) + 0.7152 * kanal(g) + 0.0722 * kanal(b);
+
+    /* Kontrastverhaeltnis nach WCAG: (heller + 0,05) / (dunkler + 0,05) */
+    const gegenWeiss = 1.05 / (leuchten + 0.05);
+    const gegenSchwarz = (leuchten + 0.05) / 0.05;
+
+    return gegenWeiss >= gegenSchwarz;
+}
+
 /* Ein Knopf in der Leiste. Er steht fuer ein PROGRAMM, nicht fuer ein
  * Fenster - siehe das Leitbild oben. */
 const Programmknopf = GObject.registerClass(
 class Programmknopf extends St.Button {
-    _init(programm, mitTitel = true) {
+    _init(programm, mitTitel = true, menueseite = St.Side.BOTTOM) {
         super._init({
             style_class: 'fensterleiste-knopf',
             can_focus: true,
@@ -119,6 +147,7 @@ class Programmknopf extends St.Button {
         });
 
         this._programm = programm;
+        this._menueseite = menueseite;
 
         const kasten = new St.BoxLayout({
             style_class: 'fensterleiste-knopf-inhalt',
@@ -172,6 +201,45 @@ class Programmknopf extends St.Button {
         this.connect('clicked', () => this._umschalten());
         this.hervorhebung();
         this._hinweisAnmelden();
+
+        /*
+         * DIE RECHTE MAUSTASTE GEHOERT DEM PROGRAMM, NICHT DER LEISTE
+         *
+         * Gemeldet von Stephan am 19.11.2026: "Wenn ich z.B. über dem
+         * Firefox-Icon die rechte Maustaste bediene, dann will ich ja
+         * ein anderes Menü."
+         *
+         * EVENT_STOP ist hier der ganze Punkt: Ohne das wandert der
+         * Klick weiter zur Leiste, und es gingen zwei Menues auf -
+         * erst das des Programms, dann das der Leiste darueber.
+         */
+        this.connect('button-press-event', (_aktor, ereignis) => {
+            if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
+                return Clutter.EVENT_PROPAGATE;
+
+            this._hinweisWeg();
+            this._menueOeffnen();
+            return Clutter.EVENT_STOP;
+        });
+
+        this.connect('destroy', () => {
+            this._menue?.destroy();
+            this._menue = null;
+        });
+    }
+
+    /* Das Menue erst beim ersten Rechtsklick bauen.
+     *
+     * Bei sieben Favoriten plus offenen Fenstern waeren das sonst ein
+     * Dutzend Menues, die beim Aufbau der Leiste entstehen und von
+     * denen die meisten nie jemand sieht. */
+    _menueOeffnen() {
+        if (!this._menue) {
+            this._menue = new Programmmenue(
+                this, this._programm, this._menueseite,
+                () => this._fenster());
+        }
+        this._menue.menu.toggle();
     }
 
     /*
@@ -514,8 +582,23 @@ class Fensterleiste extends St.Widget {
         }
     }
 
+    /* Wohin die Menues aufklappen.
+     *
+     * Die Seite benennt, wo der Pfeil sitzt - also an welcher Kante
+     * das Menue haengt. Bei einer Leiste unten muss es nach oben
+     * gehen, sonst steht es ausserhalb des Bildschirms. */
+    get menueseite() {
+        return {
+            [UNTEN]: St.Side.BOTTOM,
+            [OBEN]: St.Side.TOP,
+            [LINKS]: St.Side.LEFT,
+            [RECHTS]: St.Side.RIGHT,
+        }[this._platz] ?? St.Side.BOTTOM;
+    }
+
     _knopfAnlegen(programm) {
-        const knopf = new Programmknopf(programm, !this.senkrecht);
+        const knopf = new Programmknopf(
+            programm, !this.senkrecht, this.menueseite);
         this._kasten.add_child(knopf);
         this._knoepfe.set(programm, knopf);
     }
@@ -556,8 +639,11 @@ export default class FensterleisteExtension extends Extension {
          * Systemelemente richtig mitnehmen. Neu bauen geht denselben
          * Weg wie Ein- und Ausschalten - der ist erprobt.
          */
-        this._umbauSignale = ['stil', 'leistenplatz'].map(schluessel =>
-            this._eigene.connect(`changed::${schluessel}`, () => this._neuBauen()));
+        /* Auch das Knopfbild loest einen Neuaufbau aus: Das Symbol
+         * steckt im Startknopf, und der entsteht beim Aufbau. */
+        this._umbauSignale = ['stil', 'leistenplatz', 'menuesymbol'].map(
+            schluessel => this._eigene.connect(
+                `changed::${schluessel}`, () => this._neuBauen()));
 
         /* Farbe und Deckkraft aendern nur das Aussehen, nicht den
          * Aufbau - dafuer genuegt ein neuer Anstrich. Die Leiste
@@ -684,6 +770,31 @@ export default class FensterleisteExtension extends Extension {
 
         this._leiste.set_style(
             `background-color: rgba(${r}, ${g}, ${b}, ${deckkraft.toFixed(2)});`);
+
+        /*
+         * DIE SCHRIFT RICHTET SICH NACH DER LEISTE, NICHT NACH DEM
+         * SYSTEMSTIL.
+         *
+         * Weisse Schrift stand hier fest, und solange die Leiste
+         * schwarz ist, faellt das nicht auf. Waehlt jemand eine
+         * helle Farbe, steht weisse Schrift auf hellem Grund - und
+         * niemand kaeme auf die Idee, dass die Farbwahl schuld ist.
+         *
+         * Nach dem Systemstil zu gehen waere falsch: Die Leistenfarbe
+         * hat der Benutzer gewaehlt, der Systemstil sagt nichts ueber
+         * sie aus. Eine weisse Leiste im dunklen Stil braucht trotzdem
+         * dunkle Schrift.
+         *
+         * Gerechnet wird mit der relativen Leuchtdichte nach WCAG 2.1
+         * und nicht mit dem Mittelwert der drei Kanaele: Gruen wiegt
+         * fuer das Auge dreimal so schwer wie Blau, und ein saftiges
+         * Blau waere nach dem Mittelwert "mittelhell", obwohl darauf
+         * nur Weiss lesbar ist.
+         */
+        this._leiste.add_style_class_name(
+            dunkelGenug(r, g, b) ? 'fensterleiste-aufdunkel' : 'fensterleiste-aufhell');
+        this._leiste.remove_style_class_name(
+            dunkelGenug(r, g, b) ? 'fensterleiste-aufhell' : 'fensterleiste-aufdunkel');
     }
 
     /* Die Leiste abraeumen, ohne die Erweiterung abzuschalten.
@@ -735,8 +846,12 @@ export default class FensterleisteExtension extends Extension {
          * Leiste steht es neben Uhr und Systemsymbolen, und die sind
          * einfarbig. Ein buntes Bild daneben liest sich wie ein
          * weiteres Programm, nicht wie der Zugang zum Menue. */
-        const symbol = `${this.path}/bilder/menuesymbol.png`;
-        this._start = new Startknopf(symbol);
+        /* Das eigene Bild geht vor, wenn eines gewaehlt ist. */
+        const eigenes = this._eigene.get_string('menuesymbol');
+        const symbol = eigenes || `${this.path}/bilder/menuesymbol.png`;
+
+        this._start = new Startknopf(
+            symbol, this._eigene, () => this.openPreferences());
 
         /* container ist die Huelle, die PanelMenu.Button sich selbst
          * gibt. Sie muss mit umziehen - der Knopf allein liesse das

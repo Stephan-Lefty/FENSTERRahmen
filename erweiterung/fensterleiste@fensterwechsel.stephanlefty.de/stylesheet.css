@@ -23,18 +23,71 @@
     transition-duration: 100ms;
 }
 
-.fensterleiste-knopf:hover {
+/* ===================================================================
+ * HELLE ODER DUNKLE LEISTE
+ *
+ * Welche der beiden Klassen die Leiste traegt, entscheidet
+ * extension.js aus der GEWAEHLTEN FARBE - nicht aus dem Systemstil.
+ * Die Leistenfarbe hat der Benutzer gesetzt; eine weisse Leiste
+ * braucht dunkle Schrift, auch wenn der dunkle Stil eingestellt ist.
+ *
+ * Alles, was auf der Leiste liegt, muss hier doppelt stehen: Schrift,
+ * Flaechen beim Darueberfahren, der Laufstrich und die Symbole, die
+ * GNOME beisteuert. Ein vergessener Wert faellt erst auf, wenn
+ * jemand eine helle Farbe waehlt - und sieht dann wie ein Fehler
+ * ohne Ursache aus.
+ * =================================================================== */
+
+.fensterleiste-aufdunkel .fensterleiste-knopf:hover {
     background-color: rgba(255, 255, 255, 0.16);
 }
 
-.fensterleiste-knopf:active {
+.fensterleiste-aufdunkel .fensterleiste-knopf:active {
     background-color: rgba(255, 255, 255, 0.26);
 }
 
 /* Das Fenster im Vordergrund wird hervorgehoben - sonst sieht man
  * der Leiste nicht an, wo man gerade ist. */
-.fensterleiste-knopf.aktiv {
+.fensterleiste-aufdunkel .fensterleiste-knopf.aktiv {
     background-color: rgba(255, 255, 255, 0.22);
+}
+
+.fensterleiste-aufhell .fensterleiste-knopf:hover {
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+.fensterleiste-aufhell .fensterleiste-knopf:active {
+    background-color: rgba(0, 0, 0, 0.20);
+}
+
+.fensterleiste-aufhell .fensterleiste-knopf.aktiv {
+    background-color: rgba(0, 0, 0, 0.16);
+}
+
+/* Die Schrift. Nicht reines Schwarz: Es wirkt auf einer farbigen
+ * Flaeche haerter als noetig, und GNOME selbst benutzt es nirgends. */
+.fensterleiste-aufdunkel .fensterleiste-titel {
+    color: #ffffff;
+}
+
+.fensterleiste-aufhell .fensterleiste-titel {
+    color: #1c1c20;
+}
+
+/* Die Symbole von Uhr und Schnelleinstellungen kommen aus GNOMEs
+ * Thema und sind dort weiss. Auf einer hellen Leiste waeren sie
+ * unsichtbar - und zwar ohne jeden Hinweis darauf, warum. */
+.fensterleiste-aufhell .fensterleiste-system,
+.fensterleiste-aufhell .fensterleiste-system StIcon,
+.fensterleiste-aufhell .fensterleiste-system StLabel,
+.fensterleiste-aufhell .fensterleiste-start StIcon {
+    color: #1c1c20;
+}
+
+.fensterleiste-aufdunkel .fensterleiste-system,
+.fensterleiste-aufdunkel .fensterleiste-system StIcon,
+.fensterleiste-aufdunkel .fensterleiste-system StLabel {
+    color: #ffffff;
 }
 
 /* Das Polster oben gleicht den Laufstrich unten aus - erst damit
@@ -45,9 +98,10 @@
     padding-top: 4px;
 }
 
+/* Die Farbe steht weiter unten, je nach Helligkeit der Leiste. Hier
+ * nur die Groesse - sonst gewinnt diese Regel gegen die dortigen. */
 .fensterleiste-titel {
     font-size: 11pt;
-    color: #ffffff;
 }
 
 /* Die Kurzinfo beim Darueberfahren.
@@ -91,15 +145,24 @@
     background-color: transparent;
 }
 
-.fensterleiste-punkt.aktiv-punkt {
+.fensterleiste-aufdunkel .fensterleiste-punkt.aktiv-punkt {
     background-color: rgba(255, 255, 255, 0.55);
+}
+
+.fensterleiste-aufhell .fensterleiste-punkt.aktiv-punkt {
+    background-color: rgba(0, 0, 0, 0.45);
 }
 
 /* Das vordere Fenster bekommt den Strich in voller Deckung - und in
  * der Breite des ganzen Knopfes, wie man es vom gewohnten System
  * kennt. */
-.fensterleiste-knopf.aktiv .fensterleiste-punkt.aktiv-punkt {
+.fensterleiste-aufdunkel .fensterleiste-knopf.aktiv .fensterleiste-punkt.aktiv-punkt {
     background-color: #ffffff;
+    width: 28px;
+}
+
+.fensterleiste-aufhell .fensterleiste-knopf.aktiv .fensterleiste-punkt.aktiv-punkt {
+    background-color: #1c1c20;
     width: 28px;
 }
 
