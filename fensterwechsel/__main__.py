@@ -87,6 +87,29 @@ def _zeige_bericht(bericht: Bericht) -> None:
         print("\nAusführen mit:  fensterwechsel anwenden --wirklich")
 
 
+def _warte_auf_eingabe() -> None:
+    """Haelt das Fenster offen, bis jemand Enter drueckt.
+
+    Noetig, weil die Menueeintraege Terminal=true haben: Das Fenster
+    schliesst sich in dem Moment, in dem das Programm fertig ist.
+    Stephan hat es beim Eintrag "Stand anzeigen" gemeldet - Fenster
+    auf, Fenster zu, nichts gelesen.
+
+    Betrifft ALLE vier Eintraege, nicht nur den Bericht: Gerade die
+    Meldung "abmelden und wieder anmelden" nach dem Umstellen muss
+    jemand lesen koennen, sonst wartet er vergeblich auf eine
+    Aenderung.
+
+    Der Abbruch per Strg+C darf das Fenster nicht mit einem
+    Python-Fehlerbericht vollschreiben, deshalb das try.
+    """
+    print()
+    try:
+        input("Zum Schließen die Eingabetaste drücken ... ")
+    except (EOFError, KeyboardInterrupt):
+        pass
+
+
 def _befehl_bericht(args) -> int:
     desktop = _desktop_bestimmen(args.desktop)
     stil = getattr(args, 'stil', None) or STIL_LINKS
@@ -301,6 +324,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Desktop vorgeben statt erkennen lassen",
     )
     gemeinsam.add_argument(
+        "--warten",
+        action="store_true",
+        help=(
+            "Am Ende auf die Eingabetaste warten. Für Menüeinträge, "
+            "die ein Terminalfenster öffnen"
+        ),
+    )
+    gemeinsam.add_argument(
         "--stil",
         choices=STILE,
         help=(
@@ -355,13 +386,17 @@ def main(argv: list[str] | None = None) -> int:
     # etwas steht - sonst gilt, was vorn angegeben wurde.
     args.desktop = getattr(args, "desktop_unterbefehl", None) or args.desktop_vorn
 
-    return {
+    ergebnis = {
         "bericht": _befehl_bericht,
         "erklaeren": _befehl_erklaeren,
         "anwenden": _befehl_anwenden,
         "zurueck": _befehl_zurueck,
         "menue": _befehl_menue,
     }[args.befehl](args)
+
+    if getattr(args, "warten", False):
+        _warte_auf_eingabe()
+    return ergebnis
 
 
 if __name__ == "__main__":

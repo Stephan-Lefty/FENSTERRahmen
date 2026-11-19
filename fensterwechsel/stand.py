@@ -87,26 +87,26 @@ EINTRAEGE = (
         "FW: Windows (links)",
         "Taskleiste unten, Symbole links, Startmenü mit Kategorien "
         "und vollständiger Programmliste",
-        f"anwenden --wirklich --stil {STIL_LINKS}",
+        f"anwenden --wirklich --warten --stil {STIL_LINKS}",
     ),
     (
         "stil-mittig",
         "FW: Windows 11 (mittig)",
         "Taskleiste unten, Symbole mittig, Startmenü mit angehefteten "
         "Programmen als Kacheln",
-        f"anwenden --wirklich --stil {STIL_MITTIG}",
+        f"anwenden --wirklich --warten --stil {STIL_MITTIG}",
     ),
     (
         "original",
         "FW: Original",
         "Alles zurück auf den Stand vor der Umstellung",
-        "zurueck",
+        "zurueck --warten",
     ),
     (
         "bericht",
         "FW: Stand anzeigen",
         "Zeigt für jedes Merkmal, wie es gerade steht",
-        "bericht",
+        "bericht --warten",
     ),
 )
 

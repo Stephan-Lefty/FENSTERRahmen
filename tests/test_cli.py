@@ -160,3 +160,35 @@ def test_menuenamen_sind_am_anfang_unterscheidbar():
     assert len(set(anfaenge)) == len(anfaenge), (
         f"Nicht unterscheidbar nach 16 Zeichen: {anfaenge}"
     )
+
+
+def test_jeder_menueeintrag_wartet():
+    """Sonst klappt das Terminalfenster zu, bevor man gelesen hat.
+
+    Gemeldet von Stephan am 19.11.2026 beim Eintrag "Stand anzeigen":
+    Fenster auf, Fenster zu, nichts gelesen. Betrifft alle vier -
+    gerade die Meldung "abmelden und wieder anmelden" nach dem
+    Umstellen muss jemand sehen können, sonst wartet er vergeblich
+    auf eine Änderung.
+    """
+    from fensterwechsel.stand import EINTRAEGE
+
+    for kennung, _, _, befehl in EINTRAEGE:
+        assert "--warten" in befehl, f"{kennung} wartet nicht"
+
+
+def test_warten_haengt_an_allen_unterbefehlen(monkeypatch, capsys):
+    """--warten muss überall angenommen werden, nicht nur beim Bericht."""
+    eingaben = []
+    monkeypatch.setattr("builtins.input", lambda *a: eingaben.append(a) or "")
+
+    main(["bericht", "--desktop", "plasma", "--warten"])
+    assert eingaben, "Es wurde nicht gewartet"
+
+
+def test_ohne_warten_wird_nicht_gewartet(monkeypatch):
+    def niemals(*args, **kwargs):
+        raise AssertionError("Es wurde gewartet, obwohl --warten fehlt")
+
+    monkeypatch.setattr("builtins.input", niemals)
+    main(["bericht", "--desktop", "plasma"])
