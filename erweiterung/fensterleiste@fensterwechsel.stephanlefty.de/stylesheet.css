@@ -340,6 +340,40 @@
     padding: 8px 0;
 }
 
+/* --- Die Vorschau statt der Zahlen ---------------------------------
+ *
+ * Gemeldet von Stephan am 19.11.2026: "Die Arbeitsflächenanzeige
+ * ohne Zahlen zeigt aber nicht an, wo was geöffnet ist."
+ *
+ * Der Grund stand nicht im Code, sondern fehlte hier: Die Rechtecke
+ * wurden gezeichnet, hatten aber keine Farbe - unsichtbar auf
+ * unsichtbar. Ein Kaestchen im Querformat braucht ausserdem andere
+ * Masse als ein quadratischer Zahlenknopf.
+ */
+.fensterleiste-flaeche.vorschau {
+    width: 38px;
+    height: 24px;
+    padding: 2px;
+}
+
+.fensterleiste-flaechenbild {
+    width: 34px;
+    height: 20px;
+}
+
+/* Jedes offene Fenster ein Rechteck. Hell genug, um auf der Flaeche
+ * zu stehen, und mit Rand - zwei benachbarte Fenster waeren sonst
+ * ein Block. */
+.fensterleiste-aufdunkel .fensterleiste-flaechenfenster {
+    background-color: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+.fensterleiste-aufhell .fensterleiste-flaechenfenster {
+    background-color: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
 /* ===================================================================
  * STARTKNOPF UND MENUE
  * =================================================================== */

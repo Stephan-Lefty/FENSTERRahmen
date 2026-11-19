@@ -25,6 +25,8 @@ import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import {zeigbar} from './fenster.js';
+
 /*
  * Ein Kaestchen mit den Fenstern darin.
  *
@@ -57,19 +59,38 @@ class Flaechenbild extends St.Widget {
         const yMass = hoehe / schirm.height;
 
         for (const fenster of flaeche.list_windows()) {
-            if (fenster.skip_taskbar || fenster.customJS_ding ||
-                fenster.minimized)
+            /* Dieselbe Pruefung wie in der Leiste - sonst steht
+             * hier ein Rechteck fuer ein Fenster, das dort keinen
+             * Knopf hat. Genau das war beim ersten Lauf zu sehen. */
+            if (!zeigbar(fenster) || fenster.minimized)
                 continue;
 
             const r = fenster.get_frame_rect();
             const kasten = new St.Widget({
                 style_class: 'fensterleiste-flaechenfenster',
-                /* Mindestens 2 Pixel: Ein schmales Fenster waere
-                 * sonst gar nicht zu sehen, und "kein Rechteck"
-                 * heisst in dieser Anzeige "nichts offen". */
-                width: Math.max(2, Math.round(r.width * xMass)),
-                height: Math.max(2, Math.round(r.height * yMass)),
             });
+
+            /*
+             * GROESSE UEBER set_size, NICHT UEBER DIE EIGENSCHAFTEN
+             * IM KONSTRUKTOR.
+             *
+             * In einem FixedLayout fragt Clutter jedes Kind nach
+             * seiner Wunschgroesse. Ein St.Widget ohne Inhalt
+             * wuenscht sich nichts - und bekommt nichts, egal was in
+             * width und height stand. Beim ersten Lauf waren die
+             * Fensterrechtecke deshalb 1 Pixel gross (gemeldet von
+             * Stephan: "zeigt aber nicht an, wo was geöffnet ist").
+             *
+             * set_size setzt die Groesse fest, statt sie zu
+             * wuenschen.
+             *
+             * Mindestens 4 Pixel: Ein schmales Fenster waere sonst
+             * nicht zu sehen, und "kein Rechteck" heisst in dieser
+             * Anzeige "nichts offen".
+             */
+            kasten.set_size(
+                Math.max(4, Math.round(r.width * xMass)),
+                Math.max(4, Math.round(r.height * yMass)));
             kasten.set_position(
                 Math.round((r.x - schirm.x) * xMass),
                 Math.round((r.y - schirm.y) * yMass));
@@ -156,7 +177,7 @@ class Flaechenwaehler extends St.BoxLayout {
                 knopf.add_style_class_name('vorschau');
                 const flaeche = verwaltung.get_workspace_by_index(i);
                 if (flaeche)
-                    knopf.set_child(new Flaechenbild(flaeche, 30, 18));
+                    knopf.set_child(new Flaechenbild(flaeche, 34, 20));
             } else {
                 knopf.label = `${i + 1}`;
             }

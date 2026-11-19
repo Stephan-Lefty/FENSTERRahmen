@@ -49,6 +49,7 @@ import {Startknopf} from './startmenue.js';
 import {Leistenmenue} from './leistenmenue.js';
 import {Programmmenue} from './programmmenue.js';
 import {Flaechenwaehler} from './arbeitsflaechen.js';
+import {zeigbar} from './fenster.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -81,33 +82,6 @@ const ZENTRIERT = 'zentriert';
  */
 const SYSTEMELEMENTE = ['dateMenu', 'quickSettings'];
 
-/*
- * Gehoert dieses Fenster in die Leiste?
- *
- * Drei Bedingungen, und die zweite ist der Grund, warum diese
- * Funktion ueberhaupt existiert:
- *
- * 1. NORMAL - Dialoge und Werkzeugfenster haengen an ihrem
- *    Hauptfenster und brauchen keinen eigenen Knopf.
- *
- * 2. Nicht das Fenster von Desktop Icons NG. Jene Erweiterung malt
- *    die Schreibtischsymbole in ein gewoehnliches Fenster und bittet
- *    mit set_skip_taskbar_hint(), es zu uebergehen. Das ist ein
- *    X11-Hinweis, und unter Wayland tut er nichts - in der ersten
- *    Fassung stand deshalb ein Knopf namens "@!0,0;BDHF" ganz links
- *    in der Leiste (19.11.2026, Debian-VM).
- *    Wo der Hinweis nicht ankommt, bleibt die Markierung, die DING
- *    selbst an sein Fenster haengt. Dash to Panel prueft sie an drei
- *    Stellen - das ist kein geratener Name, sondern der Weg, den das
- *    Projekt seit Jahren geht.
- *
- * 3. skip_taskbar fuer alles uebrige, das sich korrekt meldet.
- */
-function zeigbar(fenster) {
-    return fenster.get_window_type() === Meta.WindowType.NORMAL &&
-        !fenster.customJS_ding &&
-        !fenster.skip_taskbar;
-}
 
 /*
  * Vertraegt diese Farbe helle Schrift?

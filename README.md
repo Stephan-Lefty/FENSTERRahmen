@@ -66,13 +66,36 @@ Nach dem ersten Lauf legt FENSTERWechsel Einträge unter
 „Zurück" wäre ein Klick ins Leere, solange man schon dort ist –
 deshalb erscheint der Eintrag erst, wenn er etwas bewirken kann.
 
-**Wo die Leiste sitzt, stellt dash-to-panel selbst ein:** Rechtsklick
-auf die Leiste, dann *Einstellungen für Dash to Panel*. Dort stehen
-oben vier Knöpfe – Unten, Oben, Links, Rechts – und daneben die
-Leistendicke. Das ist auf Deutsch, zeigt die Wirkung sofort und kann
-mehr, als FENSTERWechsel anbieten würde. Eine Funktion zu verdoppeln,
-die das Original besser beherrscht, macht ein Programm nicht
-hilfreicher, sondern nur größer.
+**Alles Weitere steht am Rechtsklick auf die Leiste.** Dort liegen
+Stil, Leistenplatz, Sichtbarkeit, die Arbeitsflächen und der Weg
+zurück zu GNOME:
+
+```
+Klassisch
+Modern
+────────────────────────────
+Leiste am Rand: Unten      ▸
+────────────────────────────
+Sichtbar 82 %   ▬▬▬▬▬▬▬●──
+────────────────────────────
+Arbeitsflächen anzeigen    ○
+────────────────────────────
+Weitere Einstellungen …
+────────────────────────────
+Zurück zu GNOME
+```
+
+Farbe und das Icon des Menübuttons stehen unter *Weitere
+Einstellungen* – ein Menü der Shell kann keinen Farbwähler und keinen
+Dateidialog zeigen, ein Fenster schon.
+
+Das trennt zwei Dinge: Der **Umstieg** ist eine Entscheidung, die man
+einmal trifft. Das **Einrichten** ist Feinarbeit an etwas, das man vor
+sich sieht – und gehört an die Stelle, auf die man zeigt.
+
+**Rechtsklick auf ein Programmsymbol** zeigt dagegen das Menü des
+Programms: seine offenen Fenster, neues Fenster, anheften, beenden.
+Das ist GNOMEs eigenes App-Menü, dasselbe wie in der Übersicht.
 
 Auf der Kommandozeile geht es trotzdem, siehe `--leiste` weiter
 unten – für alle, die lieber tippen.
