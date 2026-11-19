@@ -505,33 +505,52 @@ def test_nur_stile_und_rueckweg_werden_angeheftet():
     assert "leiste-" not in neu, "Leisten-Einträge gehören nicht angeheftet"
 
 
-def test_arcmenu_symbol_wird_repariert():
-    """ArcMenus eigener Eintrag zeigt auf ein Symbol, das es nicht gibt.
+def test_arcmenu_eintrag_wird_vollstaendig_repariert():
+    """Zwei Dinge sind kaputt, und beide müssen behoben werden.
 
-    ArcMenu_ArcMenuIcon existiert nirgends im System - Debians Paket
-    liefert keine Symbole der Erweiterung mit. Die Oberfläche stellt
-    den Eintrag deshalb ohne Bild dar (Stephan, 19.11.2026: "das Icon
-    von Arc fehlt").
+    Der erste Versuch fasste nur das Symbol an und reichte nicht
+    (Stephan, 19.11.2026: "Das geht auch nicht"). Ohne 'name'
+    versucht ArcMenu, einen leeren Text zu übersetzen - und gettext
+    liefert bei leerem msgid den Kopf der Übersetzungsdatei zurück.
     """
-    from fensterwechsel.stand import repariere_arcmenu_symbol
-
-    roh = (
-        "[{'id': 'firefox.desktop'}, "
-        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
-        "'name': 'ArcMenu Settings', 'icon': 'ArcMenu_ArcMenuIcon'}]"
+    from fensterwechsel.stand import (
+        ARCMENU_ERSATZNAME,
+        ARCMENU_ERSATZSYMBOL,
+        repariere_arcmenu_eintrag,
     )
-    neu = repariere_arcmenu_symbol(roh)
 
-    assert neu is not None
-    assert "ArcMenu_ArcMenuIcon" not in neu
-    assert "preferences-system" in neu
-    # Alles andere bleibt, wie es war.
-    assert "'name': 'ArcMenu Settings'" in neu
-    assert "firefox.desktop" in neu
+    faelle = [
+        # Kaputtes Symbol, Name vorhanden.
+        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
+        "'name': 'ArcMenu Settings', 'icon': 'ArcMenu_ArcMenuIcon'}",
+        # Symbol repariert, Name fehlt.
+        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
+        "'icon': 'preferences-system'}",
+        # Beides fehlt.
+        "{'id': 'gnome-extensions prefs arcmenu@arcmenu.com'}",
+    ]
+    for block in faelle:
+        neu = repariere_arcmenu_eintrag(f"[{{'id': 'firefox.desktop'}}, {block}]")
+        assert neu is not None, block
+        assert "ArcMenu_ArcMenuIcon" not in neu, block
+        assert ARCMENU_ERSATZSYMBOL in neu, block
+        assert "'name':" in neu, block
+        assert "firefox.desktop" in neu, "Fremde Einträge bleiben unberührt"
+
+    # Ein vorhandener Name wird NICHT überschrieben.
+    mit_name = repariere_arcmenu_eintrag(f"[{faelle[0]}]")
+    assert "'name': 'ArcMenu Settings'" in mit_name
+    assert ARCMENU_ERSATZNAME not in mit_name
 
 
-def test_ohne_kaputtes_symbol_keine_reparatur():
-    """Nicht blind überschreiben - nur den bekannten Fehlerwert."""
-    from fensterwechsel.stand import repariere_arcmenu_symbol
+def test_heiler_eintrag_wird_nicht_angefasst():
+    """Nicht blind überschreiben - nur was fehlt oder kaputt ist."""
+    from fensterwechsel.stand import repariere_arcmenu_eintrag
 
-    assert repariere_arcmenu_symbol("[{'id': 'firefox.desktop'}]") is None
+    assert repariere_arcmenu_eintrag("[{'id': 'firefox.desktop'}]") is None
+
+    heil = (
+        "[{'id': 'gnome-extensions prefs arcmenu@arcmenu.com', "
+        "'name': 'Meine Einstellungen', 'icon': 'preferences-system'}]"
+    )
+    assert repariere_arcmenu_eintrag(heil) is None

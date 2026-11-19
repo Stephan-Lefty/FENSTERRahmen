@@ -494,25 +494,65 @@ ARCMENU_KAPUTTES_SYMBOL = "ArcMenu_ArcMenuIcon"
 ARCMENU_ERSATZSYMBOL = "preferences-system"
 
 
-def repariere_arcmenu_symbol(roh: str) -> str | None:
-    """Ersetzt ArcMenus unauffindbares Symbol durch ein vorhandenes.
+#: Die Kennung von ArcMenus eigenem Eintrag.
+ARCMENU_EINTRAG = "gnome-extensions prefs arcmenu@arcmenu.com"
 
-    EIN EINGRIFF IN FREMDE KONFIGURATION, und deshalb so eng wie
-    moeglich gefasst: Angefasst wird genau eine Zeichenkette, und nur
-    wenn sie den bekannten kaputten Wert enthaelt. Alles andere am
-    Eintrag - Kennung, Name, Position in der Liste - bleibt
-    unberuehrt.
+#: Der Name, der eingesetzt wird, wenn keiner da ist.
+ARCMENU_ERSATZNAME = "ArcMenu-Einstellungen"
 
-    Der Fehler liegt bei Debians Paketierung, nicht beim Benutzer;
-    ihn stehen zu lassen hiesse, eine namenlose Kachel im Startmenue
-    als normal auszugeben. Auf ausdruecklichen Wunsch von Stephan
-    (19.11.2026).
+
+def repariere_arcmenu_eintrag(roh: str) -> str | None:
+    """Macht ArcMenus eigenen Eintrag wieder darstellbar.
+
+    ZWEI DINGE sind daran kaputt, und beide muessen behoben werden -
+    der erste Versuch fasste nur das Symbol an und reichte nicht
+    (Stephan, 19.11.2026: "Das geht auch nicht"):
+
+    1. 'icon' zeigt auf ArcMenu_ArcMenuIcon, eine Datei, die es
+       nirgends gibt. Debians Paket liefert keine Symbole der
+       Erweiterung mit. Folge: Kachel ohne Bild.
+    2. 'name' fehlt manchmal ganz. Dann versucht ArcMenu, einen
+       leeren Text zu uebersetzen, und gettext liefert bei leerem
+       msgid den KOPF der Uebersetzungsdatei zurueck. Im Menue steht
+       dann "Project-Id-Version: Arc Menu / Report-Msgid-Bugs-To:
+       / ...".
+
+    EIN EINGRIFF IN FREMDE KONFIGURATION, deshalb eng gefasst:
+    Angefasst wird nur dieser eine Eintrag, nur die beiden Felder,
+    und nur wenn sie fehlen oder den bekannten kaputten Wert haben.
+    Kennung und Position in der Liste bleiben unberuehrt.
 
     None heisst: nichts zu reparieren.
     """
-    if ARCMENU_KAPUTTES_SYMBOL not in roh:
+    import re
+
+    if ARCMENU_EINTRAG not in roh:
         return None
-    return roh.replace(ARCMENU_KAPUTTES_SYMBOL, ARCMENU_ERSATZSYMBOL)
+
+    # Den Block {...} mit ArcMenus Kennung herausgreifen.
+    muster = re.compile(r"\{[^{}]*" + re.escape(ARCMENU_EINTRAG) + r"[^{}]*\}")
+    treffer = muster.search(roh)
+    if not treffer:
+        return None
+
+    block = treffer.group(0)
+    neu = block
+
+    if ARCMENU_KAPUTTES_SYMBOL in neu:
+        neu = neu.replace(ARCMENU_KAPUTTES_SYMBOL, ARCMENU_ERSATZSYMBOL)
+    elif "'icon'" not in neu:
+        neu = neu[:-1].rstrip().rstrip(",") + f", 'icon': '{ARCMENU_ERSATZSYMBOL}'}}"
+
+    if "'name'" not in neu:
+        neu = neu[:-1].rstrip().rstrip(",") + f", 'name': '{ARCMENU_ERSATZNAME}'}}"
+
+    if neu == block:
+        return None
+    return roh.replace(block, neu)
+
+
+#: Alter Name, damit vorhandene Aufrufe nicht brechen.
+repariere_arcmenu_symbol = repariere_arcmenu_eintrag
 
 
 def anheften(roh: str) -> str | None:

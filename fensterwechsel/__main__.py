@@ -396,7 +396,7 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
         ANHEFTEN,
         EINTRAEGE,
         eintrag_pfad,
-        repariere_arcmenu_symbol,
+        repariere_arcmenu_eintrag,
         tote_anheftungen,
     )
 
@@ -408,9 +408,9 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     bereinigt = tote_anheftungen(gelesen.stdout, vorhanden)
     ausgangslage = bereinigt if bereinigt is not None else gelesen.stdout
 
-    # ArcMenus eigener Eintrag zeigt auf ein Symbol, das es nicht
-    # gibt - siehe repariere_arcmenu_symbol().
-    repariert = repariere_arcmenu_symbol(ausgangslage)
+    # ArcMenus eigener Eintrag ist an zwei Stellen kaputt -
+    # siehe repariere_arcmenu_eintrag().
+    repariert = repariere_arcmenu_eintrag(ausgangslage)
     if repariert is not None:
         ausgangslage = repariert
         bereinigt = repariert
