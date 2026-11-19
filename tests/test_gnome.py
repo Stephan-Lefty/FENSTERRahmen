@@ -176,7 +176,12 @@ def test_arcmenu_befehle_tragen_den_schemadir():
 
     # Nur die gsettings-Aufrufe; der erste Schritt ist das Einschalten
     # der Erweiterung und braucht kein --schemadir.
-    gsettings_schritte = [s for s in antwort.schritte if s.befehl[0] == "gsettings"]
+    # Nur die ArcMenu-Aufrufe; der Hauptschalter geht an
+    # org.gnome.shell und braucht kein --schemadir.
+    gsettings_schritte = [
+        s for s in antwort.schritte
+        if s.befehl[0] == "gsettings" and ARCMENU in s.befehl
+    ]
     assert gsettings_schritte, "Es wird gar nichts gesetzt"
 
     for schritt in gsettings_schritte:
@@ -234,11 +239,10 @@ def test_jede_erweiterung_wird_auch_eingeschaltet():
     for schluessel, uuid in auf_erweiterung.items():
         antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
         assert antwort.stand is Stand.UMSETZBAR, schluessel
-        erster = antwort.schritte[0]
-        assert erster.befehl == ("gnome-extensions", "enable", uuid), (
-            f"{schluessel}: erster Schritt schaltet {uuid} nicht ein, "
-            f"sondern: {erster.befehl}"
-        )
+        # Schritt 0 ist der Hauptschalter, Schritt 1 das Einschalten.
+        einschalten = [s for s in antwort.schritte if s.befehl[0] == "gnome-extensions"]
+        assert einschalten, f"{schluessel}: {uuid} wird nicht eingeschaltet"
+        assert einschalten[0].befehl == ("gnome-extensions", "enable", uuid), schluessel
 
 
 def test_merkmale_ohne_erweiterung_schalten_nichts_ein():
@@ -371,3 +375,52 @@ def test_fehlende_menuesymbole_werden_gemeldet():
     )
     antwort = gnome.startmenue_mit_programmliste(ohne)
     assert "adwaita-icon-theme-legacy" in antwort.hinweis
+
+
+def test_startknopf_wandert_mit_der_leiste():
+    """Er gehört dorthin, wo auch die Symbole sind.
+
+    Sonst steht er allein in der Ecke, während alles andere in der
+    Mitte sitzt - gemeldet von Stephan am 19.11.2026.
+
+    Der Weg führt NICHT über ArcMenus 'Center': Das legt den Knopf in
+    dash-to-panels centerBox, und die ist rechts gestapelt - der Knopf
+    landete dann vor der Uhr. Stattdessen bleibt er in der leftBox,
+    und die wandert gemeinsam mit der Fensterliste.
+    """
+    for stil, erwartet in (("links", "stackedTL"), ("mittig", "centerMonitor")):
+        umgebung = gnome_vollstaendig()
+        umgebung.stil = stil
+
+        menue = gnome.startmenue_mit_programmliste(umgebung)
+        werte = {s.befehl[-2]: s.befehl[-1] for s in menue.schritte if s.befehl[0] == "gsettings"}
+        assert werte["position-in-panel"] == "'Left'", stil
+
+        leiste = gnome.taskleiste_unten(umgebung)
+        aufteilung = [s for s in leiste.schritte if s.befehl[-2] == "panel-element-positions"][0].befehl[-1]
+        assert f'"element":"leftBox","visible":true,"position":"{erwartet}"' in aufteilung, stil
+        assert f'"element":"taskbar","visible":true,"position":"{erwartet}"' in aufteilung, stil
+
+
+def test_hauptschalter_kommt_vor_dem_einschalten():
+    """disable-user-extensions legt ALLE Erweiterungen still.
+
+    Steht er auf true, bleibt jede Erweiterung bei
+    "Status: INITIALIZED" - eingetragen, geladen, aber nicht aktiv.
+    Gefunden am 19.11.2026: "37 von 37 erledigt" und auf dem
+    Bildschirm unverändertes GNOME.
+
+    Er muss VOR dem Einschalten der einzelnen Erweiterungen kommen.
+    """
+    for schluessel in ("taskleiste_unten", "startmenue_mit_programmliste",
+                       "fenster_an_den_rand", "schreibtisch_symbole"):
+        antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
+        befehle = [s.befehl for s in antwort.schritte]
+        hauptschalter = [i for i, b in enumerate(befehle)
+                         if "disable-user-extensions" in b]
+        einschalten = [i for i, b in enumerate(befehle)
+                       if b[0] == "gnome-extensions"]
+        assert hauptschalter, f"{schluessel}: Hauptschalter fehlt"
+        assert einschalten, f"{schluessel}: Einschalten fehlt"
+        assert hauptschalter[0] < einschalten[0], schluessel
+        assert befehle[hauptschalter[0]][-1] == "false"

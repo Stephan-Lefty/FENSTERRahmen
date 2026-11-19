@@ -74,6 +74,25 @@ ARCMENU_SCHEMA = "org.gnome.shell.extensions.arcmenu"
 # auch die anderen da sind.
 MENUESYMBOL_PROBE = "/usr/share/icons/AdwaitaLegacy/index.theme"
 
+# Woran sich erkennen laesst, ob ArcMenus Oberflaeche uebersetzt ist.
+#
+# Debians Paket legt die Uebersetzungen nach po/<sprache>.mo. GNOME
+# sucht sie aber unter locale/<sprache>/LC_MESSAGES/<domain>.mo - die
+# Dateien sind also DA und werden trotzdem nicht gefunden. Das Menue
+# bleibt englisch ("Search...", "Pinned", "All Apps"), obwohl das
+# System auf Deutsch steht (gemeldet von Stephan am 19.11.2026).
+#
+# Dieselbe Sorte Paketfehler wie beim Schema-Tippfehler, nur eine
+# Ebene weiter. Beheben laesst es sich nur mit Schreibrechten in
+# /usr/share - deshalb wird es gemeldet und nicht getan.
+UEBERSETZUNG_PROBE = (
+    "/usr/share/gnome-shell/extensions/arcmenu@arcmenu.com"
+    "/locale/de/LC_MESSAGES/arcmenu.mo"
+)
+UEBERSETZUNG_QUELLE = (
+    "/usr/share/gnome-shell/extensions/arcmenu@arcmenu.com/po"
+)
+
 # Was in der Leiste liegt und wo. dash-to-panel legt das pro Bildschirm
 # ab und benutzt seit Fassung 56 die Seriennummer des Monitors als
 # Schluessel, faellt aber ausdruecklich auf den Index zurueck
@@ -101,14 +120,24 @@ def elemente(stil: str) -> str:
     "centerMonitor" statt "centerBox": Letzteres zentriert zwischen
     den Nachbarelementen, nicht auf dem Bildschirm - bei einer Uhr
     rechts saesse die Leiste dann sichtbar schief.
+
+    leftBox UND taskbar wandern GEMEINSAM. In der leftBox sitzt
+    ArcMenus Startknopf; stuende nur die Fensterliste in der Mitte,
+    bliebe er allein am linken Rand zurueck.
+
+    ArcMenus eigenes position-in-panel='Center' hilft dabei NICHT -
+    im Gegenteil: Es legt den Knopf in dash-to-panels centerBox, und
+    die ist hier rechts gestapelt. Der Knopf landet dann VOR DER UHR.
+    Beides am 19.11.2026 nacheinander passiert und von Stephan
+    gemeldet ("jetzt ist das Icon rechts").
     """
-    taskleiste = "centerMonitor" if stil == STIL_MITTIG else "stackedTL"
+    mitte = "centerMonitor" if stil == STIL_MITTIG else "stackedTL"
     return (
         '{"0":['
         '{"element":"showAppsButton","visible":false,"position":"stackedTL"},'
         '{"element":"activitiesButton","visible":false,"position":"stackedTL"},'
-        '{"element":"leftBox","visible":true,"position":"stackedTL"},'
-        f'{{"element":"taskbar","visible":true,"position":"{taskleiste}"}},'
+        f'{{"element":"leftBox","visible":true,"position":"{mitte}"}},'
+        f'{{"element":"taskbar","visible":true,"position":"{mitte}"}},'
         '{"element":"centerBox","visible":true,"position":"stackedBR"},'
         '{"element":"rightBox","visible":true,"position":"stackedBR"},'
         '{"element":"dateMenu","visible":true,"position":"stackedBR"},'
@@ -192,6 +221,37 @@ def _aktiviere(uuid: str) -> Schritt:
     )
 
 
+def _erweiterungen_zulassen() -> Schritt:
+    """Den Hauptschalter umlegen, der alle Erweiterungen stilllegt.
+
+    org.gnome.shell disable-user-extensions ist EIN Schalter fuer
+    ALLE. Steht er auf true, bleibt jede Erweiterung bei
+    "Status: INITIALIZED" stehen - eingetragen in enabled-extensions,
+    geladen, aber nicht aktiv. Auf dem Bildschirm: unveraendertes
+    GNOME.
+
+    GNOME legt ihn selbst um, etwa nachdem die Shell einmal
+    abgestuerzt ist, und er ueberlebt in einem dconf-Abzug.
+    Gefunden am 19.11.2026, nachdem ein zurueckgespielter Abzug ihn
+    auf true zuruecksetzte und danach nichts mehr wirkte - obwohl
+    "37 von 37 erledigt" dastand.
+
+    Das ist zum dritten Mal dasselbe Muster in diesem Programm:
+    richtig gesetzte Werte, die nichts bewirken, weil eine Ebene
+    darueber zu ist. Deshalb steht dieser Schritt VOR allen anderen.
+    """
+    return Schritt(
+        "Erweiterungen überhaupt zulassen",
+        (
+            "gsettings",
+            "set",
+            "org.gnome.shell",
+            "disable-user-extensions",
+            "false",
+        ),
+    )
+
+
 def _fehlt_hinweis(uuid: str) -> str:
     paket = PAKETE[uuid]
     return f"Erweiterung {uuid} fehlt. Nachinstallieren mit: sudo apt install {paket}"
@@ -234,6 +294,7 @@ def taskleiste_unten(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
+            _erweiterungen_zulassen(),
             _aktiviere(uuid),
             _setze(schema, "panel-positions", '{"0":"BOTTOM"}', "Leiste an den unteren Rand", umgebung),
             _setze(schema, "panel-sizes", '{"0":44}', "Leistenhöhe auf 44 Pixel", umgebung),
@@ -271,14 +332,25 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
     # dass ein Theme umgestellt werden muss: Adwaitas index.theme hat
     # "Inherits=AdwaitaLegacy,hicolor" - installieren genuegt. Deshalb
     # wird es gemeldet und nicht gesetzt.
+    hinweise = []
     if not umgebung.datei_da(MENUESYMBOL_PROBE):
-        menue_hinweis = (
-            " Die Kategorie-Symbole im Menü fehlen (GNOME 48 hat sie aus "
+        hinweise.append(
+            "Die Kategorie-Symbole im Menü fehlen (GNOME 48 hat sie aus "
             "Adwaita entfernt). Nachinstallieren mit: "
             "sudo apt install adwaita-icon-theme-legacy"
         )
-    else:
-        menue_hinweis = ""
+    if not umgebung.datei_da(UEBERSETZUNG_PROBE) and umgebung.datei_da(
+        UEBERSETZUNG_QUELLE
+    ):
+        hinweise.append(
+            "Das Startmenü bleibt englisch: Debian legt ArcMenus "
+            "Übersetzungen nach po/, GNOME sucht sie unter locale/. "
+            "Beheben mit:  sudo sh -c 'E=/usr/share/gnome-shell/"
+            "extensions/arcmenu@arcmenu.com; mkdir -p "
+            "$E/locale/de/LC_MESSAGES && cp $E/po/de.mo "
+            "$E/locale/de/LC_MESSAGES/arcmenu.mo'"
+        )
+    menue_hinweis = " ".join(hinweise)
 
     wunsch = LAYOUT_WUNSCH.get(umgebung.stil, LAYOUT_WUNSCH[STIL_LINKS])
     layout = next((w for w in wunsch if w in werte), None)
@@ -298,6 +370,7 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
+            _erweiterungen_zulassen(),
             _aktiviere(uuid),
             _setze(
                 ARCMENU_SCHEMA,
@@ -306,11 +379,20 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
                 f"Startmenü auf Layout {layout} (Kategorien und Programmliste)",
                 umgebung,
             ),
+            # Der Startknopf gehoert dorthin, wo auch die Symbole
+            # sind. Bei Windows 11 ist er Teil der zentrierten
+            # Gruppe, nicht ein einzelnes Symbol am linken Rand -
+            # sonst steht er allein in der Ecke, waehrend alles
+            # andere in der Mitte sitzt (gemeldet von Stephan am
+            # 19.11.2026).
+            #
+            # Geprueft: position-in-panel ist ein Enum mit genau
+            # Left, Center und Right.
             _setze(
                 ARCMENU_SCHEMA,
                 "position-in-panel",
                 "'Left'",
-                "Startknopf nach links",
+                "Startknopf in die linke Box (wandert mit der Leiste)",
                 umgebung,
             ),
             # Eigenes Startsymbol statt des GNOME-Fusses.
@@ -421,6 +503,7 @@ def fenster_an_den_rand(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
+            _erweiterungen_zulassen(),
             _aktiviere(uuid),
             _setze(schema, "enable-tiling-popup", "false", "Kein Nachfragefenster beim Einrasten", umgebung),
             _setze(schema, "maximize-with-gap", "false", "Maximieren ohne Rand", umgebung),
@@ -480,6 +563,7 @@ def schreibtisch_symbole(umgebung: Umgebung) -> Antwort:
     return Antwort(
         Stand.UMSETZBAR,
         (
+            _erweiterungen_zulassen(),
             _aktiviere(uuid),
             _setze(schema, "show-trash", "true", "Papierkorb auf dem Schreibtisch", umgebung),
             _setze(schema, "show-home", "true", "Persönlicher Ordner auf dem Schreibtisch", umgebung),
