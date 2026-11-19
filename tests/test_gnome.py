@@ -266,14 +266,32 @@ def test_startknopf_bekommt_ein_eigenes_symbol():
     werte = {s.befehl[-2]: s.befehl[-1] for s in antwort.schritte if s.befehl[0] == "gsettings"}
     assert werte.get("menu-button-icon") == "'Custom_Icon'"
     assert "custom-menu-button-icon" in werte
-    assert werte["custom-menu-button-icon"].endswith("startknopf.png'")
+    assert werte["custom-menu-button-icon"].endswith("menuesymbol.png'")
 
 
-def test_startknopf_symbol_liegt_wirklich_im_paket():
+def test_startknopf_traegt_das_graue_symbol_nicht_das_bunte():
+    """In der Leiste grau, in der Programmliste bunt.
+
+    Stephan am 19.11.2026: Das graue Symbol passt besser zu Uhr und
+    Systemsymbolen am anderen Ende der Leiste. Die Menüeinträge
+    behalten das bunte - sie stehen zwischen anderen Programmen, und
+    dort ist Farbe das Übliche.
+
+    Der Test hält beide auseinander: Würde irgendwann wieder dieselbe
+    Datei für beides genommen, fiele es hier auf und nicht erst auf
+    dem Bildschirm.
+    """
+    assert gnome.menuesymbol() != gnome.startknopf_symbol()
+    assert gnome.menuesymbol().endswith("menuesymbol.png")
+    assert gnome.startknopf_symbol().endswith("startknopf.png")
+
+
+def test_beide_symbole_liegen_wirklich_im_paket():
     """Ein Pfad auf eine fehlende Datei ergäbe einen leeren Knopf."""
     from pathlib import Path
 
     assert Path(gnome.startknopf_symbol()).is_file()
+    assert Path(gnome.menuesymbol()).is_file()
 
 
 def test_punkteraster_und_aktivitaeten_sind_aus():
@@ -299,18 +317,22 @@ def test_leiste_ist_durchsichtig():
     assert 0.0 <= float(werte["trans-panel-opacity"]) <= 0.3
 
 
-def test_startknopf_symbol_hat_durchsichtige_ecken():
+@pytest.mark.parametrize("hole", [gnome.startknopf_symbol, gnome.menuesymbol])
+def test_symbole_haben_durchsichtige_ecken(hole):
     """Sonst sitzt ein weißes Quadrat in der Leiste.
 
     Gemeldet von Stephan am 19.11.2026: "Das Icon hat weiße Ecken."
     Die Vorlage war ein PNG ohne Alphakanal - die abgerundeten Ecken
     waren weiß ausgemalt, was auf einer fast durchsichtigen Leiste
     sofort auffällt.
+
+    Geprüft werden beide Symbole: Das graue kam später dazu, und eine
+    zweite Datei ist eine zweite Gelegenheit für denselben Fehler.
     """
     import subprocess
     from pathlib import Path
 
-    pfad = Path(gnome.startknopf_symbol())
+    pfad = Path(hole())
     assert pfad.is_file()
 
     ergebnis = subprocess.run(

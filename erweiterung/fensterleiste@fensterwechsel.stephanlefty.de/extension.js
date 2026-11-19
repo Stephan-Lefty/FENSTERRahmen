@@ -413,7 +413,11 @@ export default class FensterleisteExtension extends Extension {
      * irgendwohin haengen kann.
      */
     _startknopfAnlegen() {
-        const symbol = `${this.path}/bilder/startknopf.png`;
+        /* Das graue Symbol, nicht das bunte Programmsymbol: In der
+         * Leiste steht es neben Uhr und Systemsymbolen, und die sind
+         * einfarbig. Ein buntes Bild daneben liest sich wie ein
+         * weiteres Programm, nicht wie der Zugang zum Menue. */
+        const symbol = `${this.path}/bilder/menuesymbol.png`;
         this._start = new Startknopf(symbol);
 
         /* container ist die Huelle, die PanelMenu.Button sich selbst

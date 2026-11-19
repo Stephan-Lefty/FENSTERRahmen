@@ -63,13 +63,29 @@ ORIGINAL_STIL = "original"
 
 
 def startknopf_symbol() -> str:
-    """Pfad zum Symbol fuer den Startknopf.
+    """Pfad zum Symbol der Menueeintraege.
 
-    Liegt im Paket, nicht im Repo: ArcMenu bekommt einen DATEIPFAD und
-    liest die Datei bei jedem Start. Ein Pfad ins Quellverzeichnis
-    waere nach einer Installation ungueltig, und der Knopf bliebe leer.
+    Das bunte Programmsymbol: Klassisch, Modern und zurueck stehen in
+    der Programmliste neben anderen Programmen, und dort ist Farbe das
+    Uebliche.
+
+    Liegt im Paket, nicht im Repo: Es wird ein DATEIPFAD gesetzt, und
+    die Datei wird bei jedem Start gelesen. Ein Pfad ins
+    Quellverzeichnis waere nach einer Installation ungueltig, und der
+    Eintrag bliebe leer.
     """
     return bild("startknopf.png")
+
+
+def menuesymbol() -> str:
+    """Pfad zum Symbol fuer den Startknopf in der Leiste.
+
+    Das graue: In der Leiste steht der Knopf neben Uhr und
+    Systemsymbolen, und die sind einfarbig. Ein buntes Bild daneben
+    liest sich wie ein weiteres Programm, nicht wie der Zugang zum
+    Menue (Stephan, 19.11.2026).
+    """
+    return bild("menuesymbol.png")
 
 # Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
 # Debians Paketquellen - deshalb werden sie installiert und nicht
@@ -589,7 +605,7 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
             _setze(
                 ARCMENU_SCHEMA,
                 "custom-menu-button-icon",
-                f"'{startknopf_symbol()}'",
+                f"'{menuesymbol()}'",
                 "Symbol für den Startknopf",
                 umgebung,
             ),
