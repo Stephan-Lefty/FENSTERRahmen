@@ -3,6 +3,7 @@
 #
 #     ./vm-anlegen.sh debian    Debian 13 mit GNOME
 #     ./vm-anlegen.sh arch      Arch Linux mit KDE Plasma
+#     ./vm-anlegen.sh arch-gnome  Arch Linux mit GNOME (aktuelle Fassung)
 #
 # Beide installieren unbeaufsichtigt. Wegwerf-VMs: Passwort "fenster",
 # Benutzer "test", automatische Anmeldung. Nichts davon gehoert auf
@@ -130,8 +131,62 @@ arch() {
         --noautoconsole
 }
 
+# Arch mit GNOME - die Gegenprobe zu Debians GNOME 48.
+#
+# Gewuenscht von Stephan am 20.11.2026: "Bevor wir auf KDE
+# weitermachen, wuerde ich jetzt doch eher Arch + GNOME in der
+# aktuellen Version testen."
+#
+# Der Sinn dahinter: Debian 13 liefert GNOME 48 und wird es bis zum
+# naechsten Stable liefern. Arch hat die aktuelle Fassung. Was dort
+# bricht, bricht in zwei Jahren auch auf Debian - nur findet man es
+# heute noch, solange man den Code im Kopf hat.
+#
+# Dieselbe Mechanik wie bei arch(), nur ein anderes Setup-Skript
+# und ein anderer VM-Name. Beide Arch-VMs koennen nebeneinander
+# stehen.
+arch_gnome() {
+    local seed="${BEREIT}/arch-gnome-seed.iso"
+    local werkstatt
+    werkstatt="$(mktemp -d)"
+
+    printf 'instance-id: fensterrahmen-gnome\nlocal-hostname: arch-gnome\n' \
+        > "${werkstatt}/meta-data"
+
+    {
+        printf '#cloud-config\n'
+        printf 'write_files:\n'
+        printf '  - path: /root/arch-gnome-setup.sh\n'
+        printf '    permissions: "0755"\n'
+        printf '    content: |\n'
+        sed 's/^/      /' "${HIER}/arch-gnome-setup.sh"
+        printf 'runcmd:\n'
+        printf '  - /root/arch-gnome-setup.sh\n'
+    } > "${werkstatt}/user-data"
+
+    xorriso -as mkisofs -output "$seed" -volid CIDATA -joliet -rock \
+        "${werkstatt}/meta-data" "${werkstatt}/user-data" >/dev/null 2>&1
+    rm -rf "$werkstatt"
+
+    virt-install \
+        --connect qemu:///system \
+        --name FW-Arch-GNOME \
+        --memory 4096 --vcpus 2 \
+        --cpu host-passthrough \
+        --boot uefi \
+        --disk "path=${VM_ORDNER}/FW-Arch-GNOME.qcow2,size=25,format=qcow2,bus=virtio" \
+        --disk "path=${ISO_ORDNER}/archlinux-2026.11.01-x86_64.iso,device=cdrom,readonly=on" \
+        --disk "path=${seed},device=cdrom,readonly=on" \
+        --os-variant archlinux \
+        --graphics spice \
+        --video virtio \
+        --network network=default,model=virtio \
+        --noautoconsole
+}
+
 case "${1:-}" in
     debian) debian ;;
     arch)   arch ;;
-    *)      echo "Aufruf: $0 {debian|arch}" >&2; exit 2 ;;
+    arch-gnome) arch_gnome ;;
+    *)      echo "Aufruf: $0 {debian|arch|arch-gnome}" >&2; exit 2 ;;
 esac
