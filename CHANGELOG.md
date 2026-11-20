@@ -148,6 +148,25 @@ Einträge ins Kontextmenü eines Ordners:
   dash-to-panel und ArcMenu *ausgeschaltet* – nicht übergangen. Wer
   sie vorher benutzt hatte, bekam sonst zwei Leisten übereinander.
 
+### Installieren
+
+Es gibt jetzt ein `installieren.sh` im Hauptverzeichnis. Vorher
+gab es eines nur für die Erweiterung – und drei Teile, die an drei
+Orte gehören, von denen keiner zu erraten ist: das Programm, die
+Erweiterung samt übersetztem Schema und die Hintergrundbilder.
+
+**Die Bilder liegen jetzt dort, wo Debian seine hat**, also unter
+`/usr/share/backgrounds/fensterrahmen` neben
+`/usr/share/backgrounds/gnome` – oder, ohne Rechte, unter
+`~/.local/share/backgrounds/fensterrahmen`. Gesucht wird nach
+*einer Datei*, nicht nach dem Ordner: Ein leerer Ordner an erster
+Stelle, etwa der Rest einer entfernten Installation, hätte sonst
+gewonnen, und die Auswahl zeigte sechs leere Kacheln.
+
+Fehlt `pip`, nennt das Skript den Befehl für *diese* Distribution,
+statt mit „Kommando nicht gefunden" abzubrechen – dieselbe Regel
+wie überall sonst im Programm.
+
 ### Was beim Umbenennen nicht umgezogen ist
 
 Das Einstellungsschema heißt weiterhin
@@ -224,7 +243,7 @@ ins Menü.**
 
 ### Zahlen
 
-200 Tests, CI gegen Python 3.11 und 3.13. Die eigene Erweiterung ist
+204 Tests, CI gegen Python 3.11 und 3.13. Die eigene Erweiterung ist
 in der Debian-13-VM erprobt – Leiste an allen vier Rändern, beide
 Stile, Startmenü, Suche, beide Kontextmenüs, Farben und der Weg
 zurück zu GNOME. Der Satzwechsel ist dort mit nachinstalliertem

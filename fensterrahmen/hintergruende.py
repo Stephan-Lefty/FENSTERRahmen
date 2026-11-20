@@ -72,15 +72,49 @@ DUNKEL = "-dark-mode.png"
 DATEINAME = "de.stephanlefty.FENSTERRahmen.xml"
 
 
+#: Wo Hintergrundbilder hingehoeren, in der Reihenfolge der Suche.
+#:
+#: Gewuenscht von Stephan am 20.11.2026: "Unsere Wallpaper jetzt
+#: auch sauber in den Ordner unterbringen, wo auch die Debian
+#: Wallpaper sind."
+#:
+#: Debian legt seine nach ``/usr/share/backgrounds/gnome``. Der
+#: gleichrangige Platz daneben ist ein eigener Unterordner - nicht
+#: lose zwischen Debians Dateien, denn beim Entfernen muesste man
+#: sie sonst einzeln wieder heraussuchen.
+#:
+#: ``~/.local/share/backgrounds`` ist derselbe Ort fuer einen
+#: einzelnen Benutzer; dorthin legt auch der Dateimanager ab, was
+#: man per "Als Hintergrund festlegen" auswaehlt.
+#:
+#: Das Paketverzeichnis steht zuletzt und ist der Notnagel: Wer
+#: FENSTERRahmen aus dem Quellverzeichnis startet, soll die Bilder
+#: trotzdem in der Auswahl finden.
+ORTE = (
+    "/usr/share/backgrounds/fensterrahmen",
+    "~/.local/share/backgrounds/fensterrahmen",
+)
+
+
 def wallpaperordner() -> Path:
     """Wo die mitgelieferten Hintergrundbilder liegen.
 
-    Im Paket, nicht im Repo - aus demselben Grund wie die Symbole:
+    Gesucht wird nach EINER DATEI, nicht nach dem Ordner. Ein
+    leerer Ordner an erster Stelle - etwa ein Rest einer
+    entfernten Installation - haette sonst gewonnen, und die
+    Auswahl zeigte sechs leere Kacheln.
+
     Die Beschreibung nennt GNOME einen DATEIPFAD, und der wird bei
-    jedem Oeffnen der Auswahl gelesen. Ein Pfad ins
-    Quellverzeichnis waere nach einer Installation ungueltig, und
-    die Auswahl zeigte sechs leere Kacheln.
+    jedem Oeffnen der Auswahl gelesen. Deshalb muss hier stehen, wo
+    die Bilder WIRKLICH liegen, nicht wo sie liegen sollten.
     """
+    probe = BILDER[0][0] + HELL
+
+    for ort in ORTE:
+        ordner = Path(os.path.expanduser(ort))
+        if (ordner / probe).is_file():
+            return ordner
+
     return Path(__file__).parent / "wallpaper"
 
 

@@ -145,6 +145,25 @@ folder's context menu:
   dash-to-panel and ArcMenu are *switched off* – not bypassed.
   Anyone who had used them before ended up with two panels stacked.
 
+### Installing
+
+There is now an `installieren.sh` at the top level. Before, there
+was one for the extension only – and three parts belong in three
+places, none of them guessable: the program, the extension with its
+compiled schema, and the wallpapers.
+
+**The images now live where Debian's do**, under
+`/usr/share/backgrounds/fensterrahmen` beside
+`/usr/share/backgrounds/gnome` – or, without privileges, under
+`~/.local/share/backgrounds/fensterrahmen`. The search looks for *a
+file*, not for the directory: an empty directory first in line – the
+remains of an uninstall, say – would otherwise win, and the chooser
+would show six empty tiles.
+
+If `pip` is missing, the script names the command for *this*
+distribution instead of failing with "command not found" – the same
+rule as everywhere else in the program.
+
 ### What did not move during the rename
 
 The settings schema is still called
@@ -220,7 +239,7 @@ merely points at it belongs in the menu.**
 
 ### Numbers
 
-202 tests, CI against Python 3.11 and 3.13. The extension has been
+204 tests, CI against Python 3.11 and 3.13. The extension has been
 exercised on the Debian 13 VM – panel on all four edges, both styles,
 start menu, search, both context menus, colours, and the way back to
 GNOME. The theme switch was played through there with Papirus

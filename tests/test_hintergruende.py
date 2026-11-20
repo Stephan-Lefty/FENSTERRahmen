@@ -125,3 +125,31 @@ def test_eintragen_und_entfernen(tmp_path, monkeypatch):
     assert pfad.is_file()
     assert entferne() is True
     assert entferne() is False
+
+
+def test_bilder_werden_dort_gesucht_wo_sie_liegen(tmp_path, monkeypatch):
+    """Nach einer Datei, nicht nach dem Ordner.
+
+    Ein leerer Ordner an erster Stelle – etwa der Rest einer
+    entfernten Installation – hätte sonst gewonnen, und die Auswahl
+    zeigte sechs leere Kacheln.
+    """
+    from fensterrahmen import hintergruende
+
+    leer = tmp_path / "leer"
+    voll = tmp_path / "voll"
+    leer.mkdir()
+    voll.mkdir()
+    probe = hintergruende.BILDER[0][0] + hintergruende.HELL
+    (voll / probe).write_bytes(b"png")
+
+    monkeypatch.setattr(hintergruende, "ORTE", (str(leer), str(voll)))
+    assert hintergruende.wallpaperordner() == voll
+
+
+def test_ohne_installation_bleibt_das_paket(tmp_path, monkeypatch):
+    """Wer aus dem Quellverzeichnis startet, soll sie trotzdem sehen."""
+    from fensterrahmen import hintergruende
+
+    monkeypatch.setattr(hintergruende, "ORTE", (str(tmp_path / "gibtsnicht"),))
+    assert hintergruende.wallpaperordner().name == "wallpaper"

@@ -53,6 +53,52 @@ Vertrautheit kommt ohnehin nicht von der Farbe eines Knopfes, sondern
 davon, dass er dort liegt, wo man ihn sucht. Genau das stellt
 FENSTERRahmen ein.
 
+## Installieren
+
+```
+git clone https://github.com/Stephan-Lefty/FENSTERRahmen.git
+cd FENSTERRahmen
+./installieren.sh
+```
+
+Das Skript bringt die drei Teile an ihre drei Orte – und keiner
+davon ist zu erraten:
+
+| Teil | wohin |
+|---|---|
+| das Programm | als `fensterrahmen` in den `PATH` |
+| die Erweiterung | zu GNOMEs Erweiterungen, **mit übersetztem Schema** |
+| die Hintergrundbilder | neben Debians eigene |
+
+Jeder Teil funktioniert ohne die anderen – nur eben nicht sichtbar.
+Wer die Erweiterung vergisst, bekommt die Einstellungen ohne Leiste;
+wer die Bilder vergisst, eine Auswahl mit sechs leeren Kacheln.
+
+Für alle Benutzer statt nur für den eigenen:
+
+```
+sudo ./installieren.sh --system
+```
+
+Dann liegen die Bilder unter `/usr/share/backgrounds/fensterrahmen`,
+also direkt neben `/usr/share/backgrounds/gnome`.
+
+Danach:
+
+```
+fensterrahmen bericht
+fensterrahmen anwenden --wirklich
+```
+
+**Und einmal ab- und wieder anmelden.** GNOME lädt eine neue
+Erweiterung nicht im laufenden Betrieb nach – auch
+`gnome-extensions disable/enable` genügt nicht, die Shell behält den
+Code im Speicher.
+
+Fehlt `pip`, sagt das Skript, wie es auf *diesem* System
+nachzuinstallieren ist. Fehlende Fremdpakete nennt
+`fensterrahmen bericht` – nachgeladen wird nichts.
+
 ## Bedienung ohne Terminal
 
 Nach dem ersten Lauf legt FENSTERRahmen Einträge unter
@@ -339,7 +385,7 @@ Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
 ## Stand
 
 Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
-Plasma 6.7.5 unter Arch. 202 Tests, die ohne Desktop auskommen.
+Plasma 6.7.5 unter Arch. 204 Tests, die ohne Desktop auskommen.
 
 Die eigene Erweiterung ist in der Debian-VM erprobt – Leiste,
 Startmenü, Suche, beide Menüs der rechten Maustaste, Symbolgrößen,

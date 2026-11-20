@@ -51,6 +51,51 @@ Familiarity does not come from the colour of a button anyway, but from
 finding it where you look for it. That is precisely what
 FENSTERRahmen configures.
 
+## Installing
+
+```
+git clone https://github.com/Stephan-Lefty/FENSTERRahmen.git
+cd FENSTERRahmen
+./installieren.sh
+```
+
+The script puts the three parts in their three places – and none of
+them is guessable:
+
+| Part | where |
+|---|---|
+| the program | as `fensterrahmen` on the `PATH` |
+| the extension | with GNOME's extensions, **with a compiled schema** |
+| the wallpapers | next to Debian's own |
+
+Each part works without the others – it just does not show. Forget
+the extension and you get the settings without a panel; forget the
+images and you get a chooser with six empty tiles.
+
+For all users rather than just your own:
+
+```
+sudo ./installieren.sh --system
+```
+
+The images then live in `/usr/share/backgrounds/fensterrahmen`,
+right beside `/usr/share/backgrounds/gnome`.
+
+Then:
+
+```
+fensterrahmen bericht
+fensterrahmen anwenden --wirklich
+```
+
+**And log out and back in once.** GNOME does not pick up a new
+extension while running – not even `gnome-extensions disable/enable`
+is enough, the shell keeps the code in memory.
+
+If `pip` is missing, the script says how to install it on *this*
+system. Missing third-party packages are named by
+`fensterrahmen bericht` – nothing is downloaded.
+
 ## Using it without a terminal
 
 After the first run, FENSTERRahmen adds entries under **System
@@ -329,7 +374,7 @@ files in – both through the qemu guest agent, without SSH.
 ## Status
 
 Both backends run on real systems: GNOME 48 on Debian 13, Plasma 6.7.5
-on Arch. 202 tests that need no desktop.
+on Arch. 204 tests that need no desktop.
 
 The extension has been exercised on the Debian VM – panel, start
 menu, search, both context menus, icon sizes, switching icon theme

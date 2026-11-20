@@ -69,9 +69,16 @@ command -v glib-compile-schemas >/dev/null || {
 # Erst ausschalten, dann loeschen: Eine eingeschaltete Erweiterung,
 # deren Dateien fehlen, meldet GNOME bei jedem Start als Fehler.
 # ---------------------------------------------------------------
+#
+# DER ALTE ORT LIEGT IMMER IM HEIMATVERZEICHNIS, auch bei einer
+# systemweiten Installation - dorthin hatte die alte Fassung sie
+# gelegt. Gibt es kein HOME, ist auch nichts aufzuraeumen: Das ist
+# der Fall bei einem Lauf ueber den Gastagenten, und frueher brach
+# das Skript dort mit "HOME ist nicht gesetzt" ab, obwohl es gar
+# nichts zu tun gab.
 ALTE_UUID="fensterleiste@fensterwechsel.stephanlefty.de"
-ALT_ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$ALTE_UUID"
-if [ -d "$ALT_ZIEL" ]; then
+ALT_ZIEL="${XDG_DATA_HOME:-${HOME:-}/.local/share}/gnome-shell/extensions/$ALTE_UUID"
+if [ -n "${XDG_DATA_HOME:-}${HOME:-}" ] && [ -d "$ALT_ZIEL" ]; then
     gnome-extensions disable "$ALTE_UUID" 2>/dev/null || true
     rm -rf "$ALT_ZIEL"
     echo "Alte Erweiterung ($ALTE_UUID) entfernt."
