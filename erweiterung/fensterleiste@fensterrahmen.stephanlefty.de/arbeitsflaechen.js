@@ -22,6 +22,7 @@
  */
 
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
@@ -158,17 +159,45 @@ class Flaechenwaehler extends St.BoxLayout {
 
         /* In der Vorschau muss sich das Bild mitbewegen, wenn
          * Fenster entstehen, verschwinden oder umziehen. Bei den
-         * Zahlen waere das Arbeit ohne sichtbares Ergebnis. */
+         * Zahlen waere das Arbeit ohne sichtbares Ergebnis.
+         *
+         * SIEBEN SIGNALE, NICHT VIER.
+         *
+         * Gemeldet von Stephan am 20.11.2026: "Aber immer nur,
+         * wenn man die Arbeitsflaeche wechselt - bzw. wenn man ein
+         * anderes Programm oeffnet."
+         *
+         * Genau das stand vorher hier: window-created, grab-op-end,
+         * destroy, minimize. Ein Fenster zu maximieren, wieder
+         * herzustellen oder aus dem Symbol zu holen loeste nichts
+         * aus - die Vorschau zeigte weiter den Stand von vorhin und
+         * sah aus, als sei sie fest.
+         *
+         * Was dazukam und warum:
+         *
+         *   map          Ein Fenster wird sichtbar. window-created
+         *                kommt frueher - da hat es noch keine
+         *                endgueltige Groesse, und das Rechteck
+         *                stand falsch, bis etwas anderes kam.
+         *   unminimize   Der Gegenpart zu minimize. Er fehlte
+         *                schlicht.
+         *   size-change  Maximieren, Wiederherstellen, Einrasten.
+         *                Das ist der Fall, den Stephan gesehen hat.
+         *   size-changed Das Ende einer Groessenaenderung, auch
+         *                einer ohne Maus - etwa per Tastatur.
+         *
+         * grab-op-end bleibt: Es deckt das Ziehen mit der Maus ab,
+         * das keines der anderen Signale meldet. */
         if (anzeige === 'vorschau') {
-            this._signale.push(
-                [global.display, global.display.connect('window-created',
-                    () => this.auffrischen())],
-                [global.display, global.display.connect('grab-op-end',
-                    () => this.auffrischen())],
-                [global.window_manager, global.window_manager.connect(
-                    'destroy', () => this.auffrischen())],
-                [global.window_manager, global.window_manager.connect(
-                    'minimize', () => this.auffrischen())]);
+            for (const name of ['window-created', 'grab-op-end']) {
+                this._signale.push([global.display,
+                    global.display.connect(name, () => this._bald())]);
+            }
+            for (const name of ['destroy', 'minimize', 'unminimize',
+                                'map', 'size-change', 'size-changed']) {
+                this._signale.push([global.window_manager,
+                    global.window_manager.connect(name, () => this._bald())]);
+            }
         }
 
         /* Jede Verbindung haengt an einer anderen Quelle - deshalb
@@ -177,9 +206,43 @@ class Flaechenwaehler extends St.BoxLayout {
             for (const [quelle, kennung] of this._signale)
                 quelle.disconnect(kennung);
             this._signale = [];
+
+            /* Ein wartender Aufschub wuerde sonst auf ein
+             * abgeraeumtes Objekt treffen - genau der Fehler, der
+             * oben beschrieben steht. */
+            if (this._aufschub) {
+                GLib.source_remove(this._aufschub);
+                this._aufschub = 0;
+            }
         });
 
         this.auffrischen();
+    }
+
+    /*
+     * Gleich, aber nicht sofort.
+     *
+     * Sieben Signale koennen bei einem einzigen Handgriff
+     * nacheinander kommen: Wer ein Fenster maximiert, loest
+     * size-change und size-changed aus, und beim Oeffnen kommen
+     * window-created und map hintereinander. Jedes Mal neu zu
+     * zeichnen hiesse, dieselbe Vorschau vier Mal zu bauen.
+     *
+     * 120 Millisekunden sind kurz genug, dass es sofort aussieht,
+     * und lang genug, dass die Welle vorbei ist. Ein laufender
+     * Aufschub wird nicht erneuert, sondern stehen gelassen -
+     * sonst schoebe eine Folge von Signalen die Auffrischung
+     * immer weiter vor sich her und sie kaeme nie.
+     */
+    _bald() {
+        if (this._aufschub)
+            return;
+
+        this._aufschub = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
+            this._aufschub = 0;
+            this.auffrischen();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     auffrischen() {
