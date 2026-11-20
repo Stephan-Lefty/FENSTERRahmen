@@ -251,10 +251,11 @@ class Startknopf extends PanelMenu.Button {
         this._oeffneEinstellungen = oeffneEinstellungen;
         this.add_style_class_name('fw-startknopf');
 
-        this.add_child(new St.Icon({
+        this._symbol = new St.Icon({
             gicon: Gio.icon_new_for_string(symbolpfad),
             style_class: 'fw-startknopf-symbol',
-        }));
+        });
+        this.add_child(this._symbol);
 
         this._bauen();
 
@@ -374,6 +375,18 @@ class Startknopf extends PanelMenu.Button {
             programm.activate();
         else
             Main.notify('FENSTERRahmen', `Programm nicht gefunden: ${kennung}`);
+    }
+
+    /* Das Bild austauschen, ohne den Knopf neu zu bauen.
+     *
+     * Noetig, wenn die Leistenfarbe wechselt: Das Symbol ist weiss
+     * und braucht auf heller Leiste seine dunkle Fassung. Den
+     * ganzen Knopf dafuer neu aufzubauen hiesse, beim Ziehen am
+     * Farbwaehler das Menue staendig abzureissen.
+     */
+    symbolWechseln(pfad) {
+        this._symbolpfad = pfad;
+        this._symbol?.set_gicon(Gio.icon_new_for_string(pfad));
     }
 
     _bauen() {

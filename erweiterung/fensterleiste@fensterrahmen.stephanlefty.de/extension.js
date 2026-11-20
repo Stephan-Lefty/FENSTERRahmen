@@ -863,7 +863,22 @@ export default class FensterleisteExtension extends Extension {
          * weiteres Programm, nicht wie der Zugang zum Menue. */
         /* Das eigene Bild geht vor, wenn eines gewaehlt ist. */
         const eigenes = this._eigene.get_string('menuesymbol');
-        const symbol = eigenes || `${this.path}/bilder/menuesymbol.png`;
+        /*
+         * HELL ODER DUNKEL, JE NACH LEISTE.
+         *
+         * Das Symbol ist reines Weiss. Auf der dunklen Leiste steht
+         * es klar da und auf einer hellen gar nicht - dieselbe
+         * Falle wie bei der Schrift, nur dass ein Bild sich nicht
+         * per CSS umfaerben laesst. Deshalb zwei Dateien und
+         * dieselbe Helligkeitsrechnung, die auch ueber die
+         * Schriftfarbe entscheidet.
+         */
+        const farbe = this._eigene.get_string('farbe') || '#000000';
+        const zahl = stelle => parseInt(farbe.slice(stelle, stelle + 2), 16) || 0;
+        const aufDunkel = dunkelGenug(zahl(1), zahl(3), zahl(5));
+
+        const symbol = eigenes || `${this.path}/bilder/menuesymbol${
+            aufDunkel ? '' : '-dunkel'}.png`;
 
         this._start = new Startknopf(
             symbol, this._eigene, () => this.openPreferences());
