@@ -15,6 +15,7 @@ Hoeflichkeit, sondern die Voraussetzung zum Zustimmen.
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 import time
@@ -938,6 +939,45 @@ def _raeume_alten_namen_weg() -> None:
             print(f"  {eintrag}")
 
 
+def _befehl_einstellungen(args) -> int:
+    """Das Einstellungsfenster öffnen.
+
+    Es gehört der Erweiterung, nicht diesem Programm – deshalb
+    ``gnome-extensions prefs`` und kein eigenes Fenster. Zwei
+    Fenster mit denselben Schaltern wären zwei Wahrheiten.
+
+    GEBRAUCHT WIRD DER BEFEHL VOR ALLEM VON AUSSEN: Der Eintrag in
+    der Software-Verwaltung muss auf etwas zeigen, das sich
+    starten lässt. »fensterrahmen bericht« in einem Terminal wäre
+    das falsche Bild für jemanden, der gerade in einer grafischen
+    Liste auf »Öffnen« geklickt hat.
+    """
+    from .gnome import EIGENE_LEISTE
+
+    if not shutil.which("gnome-extensions"):
+        print(
+            "Das Einstellungsfenster gehört zur GNOME-Erweiterung.\n"
+            "Unter Plasma gibt es sie nicht – dort bringt der Desktop\n"
+            "seine eigenen Einstellungen mit.",
+            file=sys.stderr,
+        )
+        return 1
+
+    ergebnis = subprocess.run(
+        ["gnome-extensions", "prefs", EIGENE_LEISTE],
+        capture_output=True, text=True,
+    )
+    if ergebnis.returncode != 0:
+        print(
+            "Das Einstellungsfenster ließ sich nicht öffnen – ist die "
+            "Erweiterung installiert und eingeschaltet?\n"
+            f"    {ergebnis.stderr.strip()}",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
 def _befehl_symbolsatz(args) -> int:
     """Den Symbolsatz anzeigen oder wechseln.
 
@@ -1231,6 +1271,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Zurück zu den Symbolen des Systems",
     )
 
+    unter.add_parser(
+        "einstellungen",
+        parents=[gemeinsam],
+        help="Das Einstellungsfenster öffnen",
+    )
+
     symbolsatz = unter.add_parser(
         "symbolsatz",
         parents=[gemeinsam],
@@ -1279,6 +1325,7 @@ def main(argv: list[str] | None = None) -> int:
         "ordnerfarbe": _befehl_ordnerfarbe,
         "verknuepfen": _befehl_verknuepfen,
         "symbolsatz": _befehl_symbolsatz,
+        "einstellungen": _befehl_einstellungen,
     }[args.befehl](args)
 
     if getattr(args, "warten", False):

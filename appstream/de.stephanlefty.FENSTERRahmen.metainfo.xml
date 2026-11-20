@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Ohne diese Datei taucht FENSTERRahmen in der Software-Verwaltung
+  nicht auf - auch dann nicht, wenn es installiert ist.
+
+  Gemeldet von Stephan am 20.11.2026: Er suchte in GNOME Software
+  nach "fenster" und fand Terminator, Bildschirmfoto und Kontact -
+  nur nicht das Programm, das er gerade installiert hatte.
+
+  Die Software-Verwaltung liest keine .desktop-Dateien, sondern
+  einen eigenen Katalog aus /usr/share/metainfo. Was dort nicht
+  steht, gibt es fuer sie nicht. Eine .desktop-Datei allein genuegt
+  also nicht, und das sieht man ihr nicht an.
+-->
+<component type="desktop-application">
+  <id>de.stephanlefty.FENSTERRahmen</id>
+
+  <name>FENSTERRahmen</name>
+  <summary>Eine vertraute Oberfläche für Umsteiger</summary>
+  <summary xml:lang="en">A familiar desktop for people switching over</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <developer id="de.stephanlefty">
+    <name>Stephan Lefty</name>
+  </developer>
+
+  <description>
+    <p>
+      FENSTERRahmen richtet den Linux-Schreibtisch so ein, dass sich
+      Umsteiger zurechtfinden: Taskleiste unten, Startmenü mit
+      Programmliste, Fensterknöpfe rechts, Alt+Tab für einzelne
+      Fenster, Doppelklick im Dateimanager.
+    </p>
+    <p>
+      Es ahmt kein anderes System nach. Statt eines Themes stellt es
+      nur Einstellungen – die überleben eine Aktualisierung des
+      Desktops, ein ersetztes Stylesheet nicht.
+    </p>
+    <p>Mitgebracht werden:</p>
+    <ul>
+      <li>eine eigene Leiste an allen vier Rändern, klassisch oder zentriert</li>
+      <li>ein Startmenü mit Kategorien, Suche und Programmliste</li>
+      <li>Arbeitsflächen in der Leiste, als Zahlen oder als Grundriss</li>
+      <li>Farbe, Größe und Sichtbarkeit frei einstellbar</li>
+      <li>eingefärbte Ordnersymbole, auch einzelne</li>
+      <li>sechs Hintergrundbilder für hell und dunkel</li>
+    </ul>
+    <p>
+      Ein Trockenlauf zeigt vorher jeden Befehl, und ein einziger
+      Befehl nimmt alles wieder zurück.
+    </p>
+    <p xml:lang="en">
+      FENSTERRahmen configures the Linux desktop so that people
+      switching over can find their way around: taskbar at the
+      bottom, start menu with an application list, window buttons on
+      the right, Alt+Tab switching single windows, double-click in
+      the file manager.
+    </p>
+    <p xml:lang="en">
+      It imitates no other system. Instead of a theme it only changes
+      settings – those survive a desktop upgrade, a replaced
+      stylesheet does not.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">de.stephanlefty.FENSTERRahmen.desktop</launchable>
+  <provides>
+    <binary>fensterrahmen</binary>
+  </provides>
+
+  <categories>
+    <category>System</category>
+    <category>Settings</category>
+  </categories>
+
+  <keywords>
+    <keyword>Umstieg</keyword>
+    <keyword>Oberfläche</keyword>
+    <keyword>Taskleiste</keyword>
+    <keyword>Startmenü</keyword>
+    <keyword>Fenster</keyword>
+    <keyword xml:lang="en">switch</keyword>
+    <keyword xml:lang="en">desktop</keyword>
+    <keyword xml:lang="en">taskbar</keyword>
+  </keywords>
+
+  <url type="homepage">https://github.com/Stephan-Lefty/FENSTERRahmen</url>
+  <url type="bugtracker">https://github.com/Stephan-Lefty/FENSTERRahmen/issues</url>
+
+  <!--
+    Pflicht fuer GNOME Software: Ohne content_rating gilt die
+    Einstufung als unbekannt, und dann wird der Eintrag je nach
+    Einstellung ausgeblendet. Ein Programm, das Einstellungen setzt,
+    hat nichts zu beanstanden - genau das sagt der leere Block.
+  -->
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.2.0" date="2026-11-20">
+      <description>
+        <p>
+          Leiste und Startmenü kommen jetzt aus dem Programm selbst;
+          zwei fremde Erweiterungen sind damit überflüssig. Dazu
+          Symbolsätze, Größen an einer Stelle und eingefärbte Ordner.
+        </p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-11-19">
+      <description>
+        <p>Erste Fassung, damals unter dem Namen FENSTERWechsel.</p>
+      </description>
+    </release>
+  </releases>
+</component>

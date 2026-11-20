@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=FENSTERRahmen
+Name[en]=FENSTERRahmen
+Comment=Eine vertraute Oberfläche für Umsteiger
+Comment[en]=A familiar desktop for people switching over
+Exec=fensterrahmen einstellungen
+Icon=de.stephanlefty.FENSTERRahmen
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=Umstieg;Oberfläche;Taskleiste;Startmenü;Windows;
+Keywords[en]=switch;desktop;taskbar;start menu;windows;
+StartupNotify=true

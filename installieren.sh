@@ -85,7 +85,7 @@ echo
 # markiert ist (PEP 668). Der Name klingt dramatischer als es ist:
 # Wir installieren ein Paket, das es in keiner Distribution gibt,
 # und ueberschreiben damit nichts.
-echo "1/3  Das Programm"
+echo "1/4  Das Programm"
 if [ "$SYSTEM" = 1 ]; then
     python3 -m pip install --break-system-packages --root-user-action=ignore . >/dev/null
     ZIEL_BILDER="/usr/share/backgrounds/fensterrahmen"
@@ -103,7 +103,7 @@ echo "     fensterrahmen: $(command -v fensterrahmen || echo 'nicht im PATH – 
 # Die Beschreibungsdatei schreibt FENSTERRahmen selbst beim ersten
 # "anwenden" - sie muss auf den Ort zeigen, an dem die Bilder
 # WIRKLICH liegen, und das weiss erst dieses Skript.
-echo "2/3  Die Hintergrundbilder"
+echo "2/4  Die Hintergrundbilder"
 mkdir -p "$ZIEL_BILDER"
 cp fensterrahmen/wallpaper/*.png "$ZIEL_BILDER/"
 echo "     $(ls "$ZIEL_BILDER"/*.png | wc -l) Bilder nach $ZIEL_BILDER"
@@ -113,7 +113,7 @@ echo "     $(ls "$ZIEL_BILDER"/*.png | wc -l) Bilder nach $ZIEL_BILDER"
 # Nur unter GNOME. Unter Plasma gibt es nichts zu installieren -
 # dort bringt der Desktop Leiste und Startmenue selbst mit, und
 # eine GNOME-Erweiterung laege nur herum.
-echo "3/3  Die Erweiterung"
+echo "3/4  Die Erweiterung"
 if [ "${XDG_CURRENT_DESKTOP:-}" = "" ] || \
    echo "${XDG_CURRENT_DESKTOP:-}" | grep -qi gnome; then
     if [ "$SYSTEM" = 1 ]; then
@@ -124,6 +124,44 @@ if [ "${XDG_CURRENT_DESKTOP:-}" = "" ] || \
 else
     echo "     Kein GNOME ($XDG_CURRENT_DESKTOP) – übersprungen."
 fi
+
+# ------------------------------------- 4. In der Software-Verwaltung
+#
+# Gemeldet von Stephan am 20.11.2026: Er suchte in GNOME Software
+# nach "fenster" und fand das Programm nicht, obwohl es
+# installiert war.
+#
+# DIE SOFTWARE-VERWALTUNG LIEST KEINE .desktop-DATEIEN, sondern
+# einen eigenen Katalog aus metainfo. Was dort nicht steht, gibt
+# es fuer sie nicht - und das sieht man einer .desktop-Datei nicht
+# an. Deshalb gehoeren hier drei Dinge zusammen: die
+# Beschreibung, ein Eintrag, auf den sie zeigt, und ein Symbol
+# unter dem Namen, den beide nennen.
+echo "4/4  In der Software-Verwaltung"
+if [ "$SYSTEM" = 1 ]; then
+    METAINFO="/usr/share/metainfo"
+    ANWENDUNGEN="/usr/share/applications"
+    SYMBOLE="/usr/share/icons/hicolor/256x256/apps"
+else
+    BASIS="${XDG_DATA_HOME:-$HOME/.local/share}"
+    METAINFO="$BASIS/metainfo"
+    ANWENDUNGEN="$BASIS/applications"
+    SYMBOLE="$BASIS/icons/hicolor/256x256/apps"
+fi
+
+mkdir -p "$METAINFO" "$ANWENDUNGEN" "$SYMBOLE"
+cp appstream/de.stephanlefty.FENSTERRahmen.metainfo.xml "$METAINFO/"
+cp appstream/de.stephanlefty.FENSTERRahmen.desktop "$ANWENDUNGEN/"
+cp assets/icon-256.png "$SYMBOLE/de.stephanlefty.FENSTERRahmen.png"
+echo "     Beschreibung, Eintrag und Symbol abgelegt"
+
+# Ohne das liest die Oberflaeche weiter den alten Stand - siehe
+# stand.py, dieselbe Falle hat die Uebersicht schon einmal
+# durcheinandergebracht.
+command -v update-desktop-database >/dev/null && \
+    update-desktop-database "$ANWENDUNGEN" 2>/dev/null || true
+command -v gtk-update-icon-cache >/dev/null && \
+    gtk-update-icon-cache -qf "$(dirname "$(dirname "$SYMBOLE")")" 2>/dev/null || true
 
 echo
 echo "Fertig. Als Nächstes:"

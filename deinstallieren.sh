@@ -68,6 +68,9 @@ if [ "$SYSTEM" = 1 ]; then
         "/usr/share/nautilus-python/extensions/fensterrahmen-ordnerfarbe.py"
         "/usr/share/backgrounds/fensterrahmen"
         "/usr/share/gnome-background-properties/de.stephanlefty.FENSTERRahmen.xml"
+        "/usr/share/metainfo/de.stephanlefty.FENSTERRahmen.metainfo.xml"
+        "/usr/share/applications/de.stephanlefty.FENSTERRahmen.desktop"
+        "/usr/share/icons/hicolor/256x256/apps/de.stephanlefty.FENSTERRahmen.png"
     )
 else
     BASIS="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -77,6 +80,9 @@ else
         "$BASIS/backgrounds/fensterrahmen"
         "$BASIS/gnome-background-properties/de.stephanlefty.FENSTERRahmen.xml"
         "$BASIS/icons/FENSTERRahmen-Ordner"
+        "$BASIS/metainfo/de.stephanlefty.FENSTERRahmen.metainfo.xml"
+        "$BASIS/applications/de.stephanlefty.FENSTERRahmen.desktop"
+        "$BASIS/icons/hicolor/256x256/apps/de.stephanlefty.FENSTERRahmen.png"
     )
 fi
 
