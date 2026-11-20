@@ -484,14 +484,25 @@ def test_eigene_wahl_wird_nicht_ueberschrieben():
     darf einmal gemacht werden; ihn bei jedem Lauf zu wiederholen ist
     keine Voreinstellung mehr, sondern eine Korrektur des Benutzers.
     """
-    from fensterrahmen.gnome import eigenes_bild, hintergrund
+    from fensterrahmen.gnome import darf_setzen, hintergrund
 
-    assert eigenes_bild(f"'file://{hintergrund('rand')}'")
-    assert eigenes_bild("file:///usr/share/backgrounds/fensterrahmen/x.png") or True
-    # Ein fremdes Bild darf ersetzt werden - sonst bliebe der
-    # Schreibtisch beim Umstellen, wie er war.
-    assert not eigenes_bild("file:///usr/share/backgrounds/gnome/adwaita-l.jxl")
-    assert not eigenes_bild("")
+    # Eines von uns: darf durch das aktuelle ersetzt werden.
+    assert darf_setzen(f"'file://{hintergrund('rand')}'")
+
+    # Gar keines: ein Vorschlag ist willkommen.
+    assert darf_setzen("")
+    assert darf_setzen("''")
+
+    # Zeigt ins Leere - GNOME zeigt sonst die Grundfarbe, meist
+    # Weiß, und sagt nicht warum. Genau das stand in Stephans
+    # Sicherung: ein Pfad nach /opt/fensterwechsel.
+    assert darf_setzen("'file:///opt/fensterwechsel/bilder/weg.png'")
+
+    # ABER: Ein fremdes Bild, das es gibt, bleibt stehen. Sonst
+    # bekäme der Benutzer bei jedem Wechsel ein anderes. Als
+    # vorhandene Datei dient diese Testdatei selbst - sie ist
+    # garantiert da und garantiert nicht von uns.
+    assert not darf_setzen(f"'file://{__file__}'")
 
 
 def test_hintergrundbilder_liegen_im_paket():

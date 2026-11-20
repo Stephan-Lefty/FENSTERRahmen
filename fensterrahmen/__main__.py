@@ -599,6 +599,8 @@ def _befehl_zurueck(args) -> int:
         except OSError:
             pass
 
+        _rette_den_hintergrund()
+
         print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
         print(
             "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
@@ -630,6 +632,46 @@ def _befehl_zurueck(args) -> int:
         "jederzeit wieder zurück."
     )
     return 0
+
+
+def _rette_den_hintergrund() -> None:
+    """Zeigt das zurückgespielte Hintergrundbild noch irgendwohin?
+
+    Gemeldet von Stephan am 20.11.2026: "Wenn ich wieder zu GNOME
+    wechsle, ist der Hintergrund weiß."
+
+    In seiner Sicherung stand ein Pfad nach ``/opt/fensterwechsel``
+    – aus der Zeit vor der Umbenennung. Den Ordner gibt es nicht
+    mehr. GNOME findet das Bild nicht und zeigt die Grundfarbe,
+    hier Weiß, ohne zu sagen warum.
+
+    Eine Sicherung ist nur so gut wie die Welt, in die sie
+    zurückgespielt wird. Zeigt sie ins Leere, ist der Schlüssel
+    zurückzusetzen besser als ihn zu setzen: Dann nimmt GNOME sein
+    eigenes Bild, und der Schreibtisch sieht aus wie ein
+    Schreibtisch.
+    """
+    for schluessel in ("picture-uri", "picture-uri-dark"):
+        ergebnis = subprocess.run(
+            ["gsettings", "get", "org.gnome.desktop.background", schluessel],
+            capture_output=True, text=True,
+        )
+        wert = ergebnis.stdout.strip().strip("'")
+        if not wert.startswith("file://"):
+            continue
+        if Path(wert[7:]).is_file():
+            continue
+
+        subprocess.run(
+            ["gsettings", "reset", "org.gnome.desktop.background", schluessel],
+            capture_output=True, text=True,
+        )
+        print(
+            f"Hinweis: Das gesicherte Hintergrundbild gibt es nicht mehr "
+            f"({wert[7:]}).\n"
+            "GNOMEs eigenes ist wieder eingestellt – sonst wäre der "
+            "Schreibtisch einfarbig."
+        )
 
 
 def _befehl_menue(args) -> int:

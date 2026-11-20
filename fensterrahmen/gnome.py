@@ -74,7 +74,45 @@ def hintergrund(stil: str, dunkel: bool = False) -> str:
     return bild("hintergrund-vertraut.png")
 
 
-def eigenes_bild(wert: str) -> bool:
+def darf_setzen(wert: str) -> bool:
+    """Darf FENSTERRahmen das Hintergrundbild setzen?
+
+    NUR DREI FAELLE SAGEN JA:
+
+      leer            Es gibt keines - dann ist ein Vorschlag
+                      willkommen.
+      zeigt ins Leere Das Bild existiert nicht mehr. GNOME zeigt
+                      dann die Grundfarbe, meist Weiss, und sagt
+                      nicht warum. Genau das ist Stephan am
+                      20.11.2026 passiert: In seiner Sicherung
+                      stand noch ein Pfad nach /opt/fensterwechsel,
+                      aus der Zeit vor der Umbenennung.
+      eines von uns   Dann aendert ein neuer Vorschlag nichts, aber
+                      ein aelteres eigenes Bild darf durch das
+                      aktuelle ersetzt werden.
+
+    IN ALLEN ANDEREN FAELLEN NEIN. Wer sich ein Bild ausgesucht
+    hat, soll es behalten - auch beim Hin- und Herwechseln.
+    Stephan dazu: "Ich habe ein Wallpaper von GNOME genommen und
+    bei GNOME und Windows hinterlegt" - und bekam beim Wechseln
+    jedes Mal ein anderes.
+
+    Ein Vorschlag darf einmal gemacht werden. Ihn bei jedem Lauf zu
+    wiederholen ist keine Voreinstellung mehr, sondern eine
+    Korrektur des Benutzers.
+    """
+    if not wert or wert.strip("'\"") in ("", "file://"):
+        return True
+
+    pfad = wert.strip("'\"")
+    if pfad.startswith("file://"):
+        if not Path(pfad[7:]).is_file():
+            return True
+
+    return _von_uns(pfad)
+
+
+def _von_uns(wert: str) -> bool:
     """Steht dort schon eines unserer Bilder?
 
     Gemeldet von Stephan am 20.11.2026: "Wenn man wieder
@@ -96,7 +134,15 @@ def eigenes_bild(wert: str) -> bool:
     from .hintergruende import wallpaperordner
 
     ort = str(wallpaperordner())
-    return ort in wert or "fensterrahmen/bilder/hintergrund" in wert
+    # Der alte Name gehoert dazu: Ein Bild aus der Zeit als
+    # FENSTERWechsel ist genauso unseres, und es darf ersetzt
+    # werden - sonst bliebe ein toter Pfad fuer immer stehen.
+    return (
+        ort in wert
+        or "fensterrahmen/bilder/hintergrund" in wert
+        or "fensterwechsel/bilder/hintergrund" in wert
+        or "/backgrounds/fensterrahmen/" in wert
+    )
 
 
 #: Kennung fuer "kein vertrauter Stil" - hier nur, um den Hintergrund
@@ -574,9 +620,9 @@ def _hintergrundschritte(umgebung: Umgebung) -> tuple[Schritt, ...]:
     und wer nur das erste setzt, sieht im Dunkelmodus weiter das alte
     - wieder eine Einstellung, die gesetzt aussieht und nicht wirkt.
     """
-    # DIE EIGENE WAHL BLEIBT STEHEN - siehe eigenes_bild().
+    # DIE EIGENE WAHL BLEIBT STEHEN - siehe darf_setzen().
     jetzt = umgebung.schema_wert("org.gnome.desktop.background", "picture-uri") or ""
-    if eigenes_bild(jetzt):
+    if not darf_setzen(jetzt):
         return ()
 
     return (
