@@ -3,8 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "fensterwechsel"
-# Die Fassung steht ausschliesslich in fensterwechsel/__init__.py. Sie
+name = "fensterrahmen"
+# Die Fassung steht ausschliesslich in fensterrahmen/__init__.py. Sie
 # hier zu wiederholen ging bei MailBurg schief: pyproject.toml blieb bei
 # 0.1.0 stehen, waehrend das Programm laengst etwas anderes meldete.
 dynamic = ["version"]
@@ -29,7 +29,7 @@ classifiers = [
     "Topic :: Desktop Environment",
 ]
 
-# Keine Laufzeitabhängigkeiten aus PyPI. Was FENSTERWechsel braucht,
+# Keine Laufzeitabhängigkeiten aus PyPI. Was FENSTERRahmen braucht,
 # bringt Python selbst mit - und die Werkzeuge, die es aufruft
 # (gsettings, kwriteconfig6), gehören zum jeweiligen Desktop und nicht
 # in eine Paketliste.
@@ -39,20 +39,20 @@ dependencies = []
 entwicklung = ["pytest>=8"]
 
 [project.scripts]
-fensterwechsel = "fensterwechsel.__main__:main"
+fensterrahmen = "fensterrahmen.__main__:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "fensterwechsel.__version__" }
+version = { attr = "fensterrahmen.__version__" }
 
 [tool.setuptools.packages.find]
-include = ["fensterwechsel*"]
+include = ["fensterrahmen*"]
 
 [tool.setuptools.package-data]
 # Das Startknopf-Symbol muss im Paket liegen, nicht nur im
 # Repo: ArcMenu bekommt einen DATEIPFAD und liest die Datei zur
 # Laufzeit. Ein Pfad ins Quellverzeichnis waere nach einer
 # Installation ungueltig.
-fensterwechsel = ["bilder/*.png"]
+fensterrahmen = ["bilder/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

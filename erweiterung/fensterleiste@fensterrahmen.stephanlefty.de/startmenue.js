@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Startmenue
+ * FENSTERRahmen: Startmenue
  *
  * Der Knopf ganz links in der Leiste und das Menue, das er oeffnet.
  *
@@ -66,7 +66,7 @@ const GRUPPEN = [
  * Sie standen bis zum 19.11.2026 als erste Gruppe in diesem Menue.
  * Jetzt stehen sie gar nicht mehr darin, auf Stephans Entscheidung:
  *
- *   "FENSTERWechsel können wir jetzt bei dem Menü rausnehmen, wenn
+ *   "FENSTERRahmen können wir jetzt bei dem Menü rausnehmen, wenn
  *    du auf den Rechtsklick der Taskleiste auch noch GNOME
  *    einpflegst."
  *
@@ -87,11 +87,11 @@ const GRUPPEN = [
  *
  * Erkannt werden sie am Praefix ihrer .desktop-Dateien. Der ist
  * nicht geraten, sondern selbst vergeben: stand.py legt sie als
- * "de.stephanlefty.FENSTERWechsel.<kennung>.desktop" an. Ueber die
+ * "de.stephanlefty.FENSTERRahmen.<kennung>.desktop" an. Ueber die
  * Kategorie ginge es nicht - die teilen sie sich mit allen anderen
  * Systemwerkzeugen.
  */
-const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERWechsel.';
+const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERRahmen.';
 
 /*
  * Welche der eigenen Eintraege aus dem Menue bleiben.
@@ -244,7 +244,7 @@ export const Startknopf = GObject.registerClass(
 class Startknopf extends PanelMenu.Button {
     _init(symbolpfad, einstellungen, oeffneEinstellungen) {
         /* 0.0 = Menue linksbuendig unter dem Knopf, nicht zentriert. */
-        super._init(0.0, 'FENSTERWechsel', false);
+        super._init(0.0, 'FENSTERRahmen', false);
 
         this._symbolpfad = symbolpfad;
         this._eigene = einstellungen;
@@ -373,7 +373,7 @@ class Startknopf extends PanelMenu.Button {
         if (programm)
             programm.activate();
         else
-            Main.notify('FENSTERWechsel', `Programm nicht gefunden: ${kennung}`);
+            Main.notify('FENSTERRahmen', `Programm nicht gefunden: ${kennung}`);
     }
 
     _bauen() {

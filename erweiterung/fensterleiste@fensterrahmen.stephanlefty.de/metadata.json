@@ -1,0 +1,11 @@
+{
+  "uuid": "fensterleiste@fensterrahmen.stephanlefty.de",
+  "name": "FENSTERRahmen: Fensterleiste",
+  "description": "Eine Fensterleiste am Bildschirmrand – der eigene Unterbau für FENSTERRahmen, ohne Abhängigkeit von fremden Erweiterungen.",
+  "shell-version": [
+    "48"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.fensterleiste",
+  "gettext-domain": "fensterleiste",
+  "url": "https://github.com/Stephan-Lefty/FENSTERRahmen"
+}

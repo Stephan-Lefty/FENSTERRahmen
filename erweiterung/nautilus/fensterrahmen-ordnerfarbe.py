@@ -15,7 +15,7 @@ sie beim Start aus ~/.local/share/nautilus-python/extensions/ und
 fragt sie bei jedem Rechtsklick, welche Einträge sie beisteuern
 möchte.
 
-Dafür braucht es das Paket python3-nautilus. FENSTERWechsel
+Dafür braucht es das Paket python3-nautilus. FENSTERRahmen
 installiert es nicht - wie bei allen anderen Erweiterungen auch:
 Es meldet, was fehlt, und nennt den Befehl.
 
@@ -71,7 +71,7 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
             return []
 
         oben = Nautilus.MenuItem(
-            name="FENSTERWechsel::Ordnerfarbe",
+            name="FENSTERRahmen::Ordnerfarbe",
             label="Ordnerfarbe",
             tip="Diesen Ordner einfärben",
         )
@@ -81,7 +81,7 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
 
         for name, wert in FARBEN:
             eintrag = Nautilus.MenuItem(
-                name=f"FENSTERWechsel::Farbe{wert}",
+                name=f"FENSTERRahmen::Farbe{wert}",
                 label=name,
                 tip=f"Diesen Ordner {name.lower()} färben",
             )
@@ -89,7 +89,7 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
             untermenue.append_item(eintrag)
 
         zurueck = Nautilus.MenuItem(
-            name="FENSTERWechsel::FarbeZurueck",
+            name="FENSTERRahmen::FarbeZurueck",
             label="Standardfarbe",
             tip="Die eigene Farbe wieder entfernen",
         )
@@ -143,7 +143,7 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
         vorhanden = os.path.islink(ziel) and os.path.realpath(ziel) == pfad
 
         eintrag = Nautilus.MenuItem(
-            name="FENSTERWechsel::Schreibtisch",
+            name="FENSTERRahmen::Schreibtisch",
             label=(
                 "Vom Schreibtisch entfernen" if vorhanden
                 else "Auf dem Schreibtisch anzeigen"
@@ -177,7 +177,7 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
         abgedeckt.
         """
         Ordnerfarbe._rufe(
-            ["fensterwechsel", "verknuepfen", pfad]
+            ["fensterrahmen", "verknuepfen", pfad]
             + (["--entfernen"] if vorhanden else [])
         )
 
@@ -185,14 +185,14 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
         """Über den Befehl, nicht über einen eigenen Nachbau.
 
         Die Rechnung - vierzehn SVGs, Farbton drehen, wegschreiben -
-        steht in fensterwechsel/ordnerfarben.py. Sie hier ein zweites
+        steht in fensterrahmen/ordnerfarben.py. Sie hier ein zweites
         Mal zu schreiben hieße, sie zweimal richtig halten zu müssen.
         """
         for datei in ordner:
             pfad = datei.get_location().get_path()
             if not pfad:
                 continue
-            self._rufe(["fensterwechsel", "ordnerfarbe", farbe, "--ordner", pfad])
+            self._rufe(["fensterrahmen", "ordnerfarbe", farbe, "--ordner", pfad])
             datei.invalidate_extension_info()
 
     def _zuruecksetzen(self, _eintrag, ordner):
@@ -225,7 +225,7 @@ class Ordnerfarbe(GObject.GObject, Nautilus.MenuProvider):
                 stderr=subprocess.DEVNULL,
             )
         except OSError:
-            # FENSTERWechsel ist nicht installiert. Im Kontextmenue
+            # FENSTERRahmen ist nicht installiert. Im Kontextmenue
             # laesst sich das nicht melden - aber ein Eintrag, der
             # nichts tut, ist immer noch besser als ein Absturz des
             # Dateimanagers.

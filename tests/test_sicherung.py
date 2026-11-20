@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from fensterwechsel.sicherung import (
+from fensterrahmen.sicherung import (
     EIGENER_PFAD,
     GNOME_PFADE,
     hole_gnome_zurueck,
@@ -27,7 +27,7 @@ from fensterwechsel.sicherung import (
 
 def test_sicherungsordner_folgt_xdg(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    assert sicherungsordner() == tmp_path / "fensterwechsel" / "sicherung"
+    assert sicherungsordner() == tmp_path / "fensterrahmen" / "sicherung"
 
 
 # ------------------------------------------------------------- GNOME
@@ -73,7 +73,7 @@ def test_plasma_merkt_sich_fehlende_dateien(tmp_path):
 
     Plasma legt seine Dateien erst an, wenn etwas vom Standard
     abweicht. Ohne Merkzettel bliebe nach dem Zurückholen eine Datei
-    stehen, die FENSTERWechsel selbst erzeugt hat.
+    stehen, die FENSTERRahmen selbst erzeugt hat.
     """
     quelle = tmp_path / "config"
     quelle.mkdir()

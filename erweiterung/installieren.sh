@@ -21,7 +21,7 @@
 
 set -euo pipefail
 
-UUID="fensterleiste@fensterwechsel.stephanlefty.de"
+UUID="fensterleiste@fensterrahmen.stephanlefty.de"
 SCHEMA="org.gnome.shell.extensions.fensterleiste"
 QUELLE="$(cd "$(dirname "$0")/$UUID" && pwd)"
 
@@ -36,6 +36,25 @@ command -v glib-compile-schemas >/dev/null || {
     echo "  sudo apt install libglib2.0-dev-bin" >&2
     exit 2
 }
+
+# ---------------------------------------------------------------
+# DIE ERWEITERUNG AUS DER ZEIT VOR DER UMBENENNUNG
+#
+# Bis zum 20.11.2026 hiess das Programm FENSTERWechsel, und die
+# Erweiterung entsprechend anders. Bliebe sie liegen, liefe sie
+# neben der neuen - zwei Leisten uebereinander, genau das Problem
+# vom 19.11.
+#
+# Erst ausschalten, dann loeschen: Eine eingeschaltete Erweiterung,
+# deren Dateien fehlen, meldet GNOME bei jedem Start als Fehler.
+# ---------------------------------------------------------------
+ALTE_UUID="fensterleiste@fensterwechsel.stephanlefty.de"
+ALT_ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$ALTE_UUID"
+if [ -d "$ALT_ZIEL" ]; then
+    gnome-extensions disable "$ALTE_UUID" 2>/dev/null || true
+    rm -rf "$ALT_ZIEL"
+    echo "Alte Erweiterung ($ALTE_UUID) entfernt."
+fi
 
 echo "Von:  $QUELLE"
 echo "Nach: $ZIEL"

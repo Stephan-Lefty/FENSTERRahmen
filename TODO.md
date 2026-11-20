@@ -31,22 +31,22 @@ Das GNOME-Backend ist blind geschrieben – geprüft wurden die
 gsettings-Schlüssel gegen die Schemata, aber kein einziger Lauf auf
 einem echten GNOME. Sobald die Debian-13-VM steht:
 
-- [ ] `fensterwechsel bericht` auf GNOME 48
-- [ ] `fensterwechsel anwenden --wirklich`, danach ab- und anmelden
+- [ ] `fensterrahmen bericht` auf GNOME 48
+- [ ] `fensterrahmen anwenden --wirklich`, danach ab- und anmelden
 - [ ] Prüfen, ob ArcMenu wirklich auf `Mint` steht (nicht still auf
       `Default` zurückgefallen)
 - [ ] Prüfen, ob Alt+Tab tatsächlich einzelne Fenster schaltet
-- [ ] `fensterwechsel zurueck` – kommt der Ausgangszustand zurück?
+- [ ] `fensterrahmen zurueck` – kommt der Ausgangszustand zurück?
 
 Das Plasma-Backend ist auf Plasma 6.7.5 (Manjaro) im Trockenlauf
 geprüft, aber noch nicht scharf gelaufen.
 
-- [ ] `fensterwechsel anwenden --wirklich` auf der Arch-VM
+- [ ] `fensterrahmen anwenden --wirklich` auf der Arch-VM
 - [ ] Zurückholen aus der Dateikopie prüfen (siehe unten)
 
 ## Eigener Unterbau statt fremder Erweiterungen
 
-Entschieden am 19.11.2026: FENSTERWechsel soll ohne Erweiterungen
+Entschieden am 19.11.2026: FENSTERRahmen soll ohne Erweiterungen
 Dritter auskommen und sauber auf Debian/GNOME und Arch/KDE laufen.
 
 **Für Plasma ist das Ziel bereits erreicht** – dort kommen sechs der
@@ -66,7 +66,7 @@ wenig darüber, was wir davon brauchen:
 Schätzung für einen eigenen Ersatz: 3.500 bis 4.000 Zeilen GJS.
 Nicht 28.000 – der Löwenanteil der Originale sind Einstellungsdialoge
 (allein 3.784 Zeilen bei dash-to-panel) und Funktionen, die
-FENSTERWechsel nie angeboten hat.
+FENSTERRahmen nie angeboten hat.
 
 ### Stand
 
@@ -93,7 +93,7 @@ FENSTERWechsel nie angeboten hat.
 - [x] **Startmenü** (19.11.2026, in der VM erprobt): Knopf mit
       eigenem Symbol ganz links, Menü in der Ecke statt
       bildschirmfüllender Übersicht. Links Kategorien aus den
-      .desktop-Dateien, rechts die Programme. FENSTERWechsel steht
+      .desktop-Dateien, rechts die Programme. FENSTERRahmen steht
       als erste Gruppe darin.
 
 - [x] **Suchfeld im Menü** (19.11.2026) – mit
@@ -164,7 +164,7 @@ kommen nicht in Frage. Sie stehen auch in keiner Debian-Quelle.
 
 - Eine Auswahl im Einstellungsfenster mit den *installierten* Sätzen,
   dazu ein Hinweis auf die verfügbaren samt `apt`-Befehl – genau wie
-  FENSTERWechsel es bei den Erweiterungen hält. Installiert wird
+  FENSTERRahmen es bei den Erweiterungen hält. Installiert wird
   nichts.
 - **Der Konflikt mit der Ordnerfarbe muss dabei gelöst werden.**
   Unser Ordnerfarben-Satz erbt von Adwaita und nimmt dessen

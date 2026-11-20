@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Programmsymbole einfärben
+ * FENSTERRahmen: Programmsymbole einfärben
  *
  * Gefragt von Stephan am 19.11.2026: "Grundsätzlich sind ja die
  * Icons immer in unterschiedlichen Farben. Gibt es technisch die

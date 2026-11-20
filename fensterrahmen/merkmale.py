@@ -12,7 +12,7 @@ test_merkmale.py::test_jedes_merkmal_in_beiden_backends macht eine Luecke
 sofort sichtbar, statt sie stillschweigend zu lassen.
 
 Was hier NICHT hingehoert: Optik. Kein Theme, keine Icons, keine Schrift.
-FENSTERWechsel baut die Anordnung und das Verhalten um, nicht das
+FENSTERRahmen baut die Anordnung und das Verhalten um, nicht das
 Aussehen - siehe README, Abschnitt "Warum kein Theme".
 """
 
@@ -26,7 +26,7 @@ class Merkmal:
     """Eine einzelne Eigenschaft, die Umsteigern den Weg erleichtert.
 
     begruendung ist keine Zierde. Sie steht in der Ausgabe von
-    "fensterwechsel erklaeren" und beantwortet die Frage, die bei einem
+    "fensterrahmen erklaeren" und beantwortet die Frage, die bei einem
     Programm, das den Desktop umbaut, zuerst kommt: warum eigentlich?
     """
 

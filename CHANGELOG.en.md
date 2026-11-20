@@ -2,7 +2,7 @@
 
 # Changelog
 
-The version number lives solely in `fensterwechsel/__init__.py`.
+The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## 0.1.0 – 19 November 2026
 

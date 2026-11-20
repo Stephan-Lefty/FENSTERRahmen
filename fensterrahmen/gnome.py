@@ -95,7 +95,7 @@ def menuesymbol() -> str:
 #
 # Gemeldet von Stephan am 19.11.2026: "Beim erneuten Anmelden haben
 # wir wieder 2 Leisten uebereinander." Die Ursache war kein Fehler,
-# sondern ein Widerspruch - FENSTERWechsel schaltete dash-to-panel
+# sondern ein Widerspruch - FENSTERRahmen schaltete dash-to-panel
 # ein, weil die Taskleiste eines der neun Merkmale ist, und die
 # eigene Erweiterung war daneben auch an. Jedes Umstellen brachte
 # beide zurueck.
@@ -103,11 +103,11 @@ def menuesymbol() -> str:
 # Deshalb gilt ab hier: Ist die eigene Leiste installiert, gewinnt
 # sie, und die fremde wird ABGESCHALTET statt uebergangen. Sie nur
 # nicht einzuschalten genuegt nicht - sie war ja schon an.
-EIGENE_LEISTE = "fensterleiste@fensterwechsel.stephanlefty.de"
+EIGENE_LEISTE = "fensterleiste@fensterrahmen.stephanlefty.de"
 
 # Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
 # Debians Paketquellen - deshalb werden sie installiert und nicht
-# mitgeliefert. Das haelt FENSTERWechsel frei von fremdem Code und damit
+# mitgeliefert. Das haelt FENSTERRahmen frei von fremdem Code und damit
 # frei von fremden Lizenzen.
 PAKETE = {
     "dash-to-panel@jderose9.github.com": "gnome-shell-extension-dash-to-panel",
@@ -189,7 +189,7 @@ UEBERSETZUNG_QUELLE = (
 #
 #   showAppsButton visible=false   Das Punkteraster ganz links. Es
 #       oeffnet GNOMEs Programmuebersicht - also genau die Ansicht,
-#       von der FENSTERWechsel wegfuehren soll. Zwei Startknoepfe
+#       von der FENSTERRahmen wegfuehren soll. Zwei Startknoepfe
 #       nebeneinander, die Verschiedenes tun, sind schlimmer als
 #       keiner.
 #   activitiesButton visible=false Dasselbe fuer "Aktivitaeten".
@@ -228,7 +228,7 @@ def startsymbol_groesse(leiste: str) -> float:
     """Wie gross das Startsymbol sein muss, damit es zu den anderen passt.
 
     Fest 26 Pixel waren zu klein (Stephan, 19.11.2026: "bis auf das
-    FENSTERWechsel Icon sind alle anderen groesser"). Die
+    FENSTERRahmen Icon sind alle anderen groesser"). Die
     Programmsymbole richten sich nach der Leiste, das Startsymbol
     nicht - und bei einer senkrechten Leiste mit 64 Pixeln faellt der
     Unterschied noch deutlicher aus.
@@ -312,7 +312,7 @@ KUERZEL = (
 )
 
 _KUERZEL_PFAD = (
-    "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fensterwechsel-{name}/"
+    "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fensterrahmen-{name}/"
 )
 
 
@@ -429,7 +429,7 @@ def _schema_bekannt(umgebung: Umgebung, schema: str) -> bool:
 def _abschalten(uuid: str, grund: str) -> Schritt:
     """Eine fremde Erweiterung ausschalten.
 
-    Nicht "nicht einschalten" - ausschalten. Wer FENSTERWechsel schon
+    Nicht "nicht einschalten" - ausschalten. Wer FENSTERRahmen schon
     einmal mit dash-to-panel benutzt hat, hat es in
     enabled-extensions stehen; es zu uebergehen liesse beide Leisten
     nebeneinander laufen.

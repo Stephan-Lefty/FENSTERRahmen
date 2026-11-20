@@ -26,7 +26,7 @@ PLASMA_DATEIEN = ("kdeglobals", "dolphinrc", "kglobalshortcutsrc", "kwinrc")
 # Sie werden beim Zurueckholen ZUERST GELOESCHT und danach aus dem
 # Abzug wiederhergestellt. Das ist noetig, weil "dconf load" nur
 # setzt, was in der Datei steht - ein Schluessel, der vorher gar nicht
-# gesetzt war und erst durch FENSTERWechsel entstanden ist, steht dort
+# gesetzt war und erst durch FENSTERRahmen entstanden ist, steht dort
 # nicht und bliebe stehen.
 #
 # Gefunden am 19.11.2026, gemeldet von Stephan ("zurueck funktioniert
@@ -49,9 +49,9 @@ GNOME_PFADE = (
 
 
 def sicherungsordner() -> Path:
-    """~/.local/share/fensterwechsel/sicherung - nach XDG, nicht ~/."""
+    """~/.local/share/fensterrahmen/sicherung - nach XDG, nicht ~/."""
     basis = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return Path(basis) / "fensterwechsel" / "sicherung"
+    return Path(basis) / "fensterrahmen" / "sicherung"
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def sichere_gnome(ziel: Path, ausfuehren=subprocess.run) -> Sicherung:
 
     'dconf dump /' statt einzelner Schluessel: Der Rueckweg soll auch
     dann noch funktionieren, wenn eine spaetere Fassung von
-    FENSTERWechsel mehr Schluessel anfasst als diese hier.
+    FENSTERRahmen mehr Schluessel anfasst als diese hier.
     """
     ziel.mkdir(parents=True, exist_ok=True)
     datei = ziel / "dconf-vorher.ini"
@@ -215,7 +215,7 @@ def hole_plasma_zurueck(ordner: Path, ziel: Path | None = None) -> tuple[int, in
     Konfigurationsdateien erst an, wenn eine Einstellung vom Standard
     abweicht. Eine Datei, die es vor dem Lauf NICHT gab, muss beim
     Zurueckholen geloescht werden - nicht wiederhergestellt. Sonst
-    bleibt eine Datei zurueck, die FENSTERWechsel selbst erzeugt hat,
+    bleibt eine Datei zurueck, die FENSTERRahmen selbst erzeugt hat,
     und der Zustand ist nicht der von vorher.
 
     Diese Merkzettel legt sichere_plasma() als "<name>.gab-es-nicht" ab.

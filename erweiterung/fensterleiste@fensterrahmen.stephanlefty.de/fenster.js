@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Welche Fenster zählen
+ * FENSTERRahmen: Welche Fenster zählen
  *
  * Eine Funktion, zwei Benutzer - die Leiste und die
  * Arbeitsflächenvorschau. Sie steht in einer eigenen Datei, weil

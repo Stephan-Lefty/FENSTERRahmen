@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  FENSTERWechsel: Einstellungen der Fensterleiste
+  FENSTERRahmen: Einstellungen der Fensterleiste
 
   ZWEI DINGE VORWEG, DIE MAN HIER NICHT SIEHT
 
@@ -11,7 +11,7 @@
      glib-compile-schemas. Das uebernimmt installieren.sh.
 
   2. Der Pfad liegt unter /org/gnome/shell/ - und genau den setzt
-     "fensterwechsel zurueck" zurueck. Ohne Gegenmassnahme waere eine
+     "fensterrahmen zurueck" zurueck. Ohne Gegenmassnahme waere eine
      eingestellte Farbe nach einem Ausflug zu GNOME wieder weg. Der
      Wechsel der Oberflaeche ist aber kein Zuruecksetzen der
      Vorlieben, deshalb sichert sicherung.py diesen Unterpfad
@@ -26,30 +26,30 @@
 -->
 <schemalist>
 
-  <enum id="de.stephanlefty.fensterwechsel.stil">
+  <enum id="de.stephanlefty.fensterrahmen.stil">
     <value nick="rand" value="0"/>
     <value nick="zentriert" value="1"/>
   </enum>
 
-  <enum id="de.stephanlefty.fensterwechsel.leistenplatz">
+  <enum id="de.stephanlefty.fensterrahmen.leistenplatz">
     <value nick="unten" value="0"/>
     <value nick="oben" value="1"/>
     <value nick="links" value="2"/>
     <value nick="rechts" value="3"/>
   </enum>
 
-  <enum id="de.stephanlefty.fensterwechsel.flaechenanzeige">
+  <enum id="de.stephanlefty.fensterrahmen.flaechenanzeige">
     <value nick="zahlen" value="0"/>
     <value nick="vorschau" value="1"/>
   </enum>
 
-  <enum id="de.stephanlefty.fensterwechsel.symbolstil">
+  <enum id="de.stephanlefty.fensterrahmen.symbolstil">
     <value nick="bunt" value="0"/>
     <value nick="grau" value="1"/>
     <value nick="farbe" value="2"/>
   </enum>
 
-  <enum id="de.stephanlefty.fensterwechsel.nebentaste">
+  <enum id="de.stephanlefty.fensterrahmen.nebentaste">
     <value nick="menue" value="0"/>
     <value nick="einstellungen" value="1"/>
     <value nick="uebersicht" value="2"/>
@@ -59,7 +59,7 @@
   <schema id="org.gnome.shell.extensions.fensterleiste"
           path="/org/gnome/shell/extensions/fensterleiste/">
 
-    <key name="stil" enum="de.stephanlefty.fensterwechsel.stil">
+    <key name="stil" enum="de.stephanlefty.fensterrahmen.stil">
       <default>'rand'</default>
       <summary>Wo die Symbole stehen</summary>
       <description>
@@ -68,7 +68,7 @@
       </description>
     </key>
 
-    <key name="leistenplatz" enum="de.stephanlefty.fensterwechsel.leistenplatz">
+    <key name="leistenplatz" enum="de.stephanlefty.fensterrahmen.leistenplatz">
       <default>'unten'</default>
       <summary>An welchem Rand die Leiste sitzt</summary>
       <description>
@@ -110,7 +110,7 @@
       </description>
     </key>
 
-    <key name="nebentaste" enum="de.stephanlefty.fensterwechsel.nebentaste">
+    <key name="nebentaste" enum="de.stephanlefty.fensterrahmen.nebentaste">
       <default>'menue'</default>
       <summary>Was die Nebentaste auf dem Menueknopf tut</summary>
       <description>
@@ -137,7 +137,7 @@
       </description>
     </key>
 
-    <key name="symbolstil" enum="de.stephanlefty.fensterwechsel.symbolstil">
+    <key name="symbolstil" enum="de.stephanlefty.fensterrahmen.symbolstil">
       <default>'bunt'</default>
       <summary>Wie die Programmsymbole gezeichnet werden</summary>
       <description>
@@ -163,7 +163,7 @@
       </description>
     </key>
 
-    <key name="flaechenanzeige" enum="de.stephanlefty.fensterwechsel.flaechenanzeige">
+    <key name="flaechenanzeige" enum="de.stephanlefty.fensterrahmen.flaechenanzeige">
       <default>'zahlen'</default>
       <summary>Wie die Arbeitsflaechen gezeigt werden</summary>
       <description>

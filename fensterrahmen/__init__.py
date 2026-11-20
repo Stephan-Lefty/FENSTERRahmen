@@ -1,4 +1,4 @@
-"""FENSTERWechsel - eine vertraute Oberflaeche fuer Umsteiger.
+"""FENSTERRahmen - eine vertraute Oberflaeche fuer Umsteiger.
 
 Die Fassungsnummer steht ausschliesslich hier. Sie in pyproject.toml zu
 wiederholen ging bei MailBurg schief: dort blieb pyproject.toml bei 0.1.0

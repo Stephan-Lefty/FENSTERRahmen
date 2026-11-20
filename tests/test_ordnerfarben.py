@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from fensterwechsel.ordnerfarben import (
+from fensterrahmen.ordnerfarben import (
     LEITFARBE,
     SAETTIGUNGSGRENZE,
     einzelsymbol_befehl,
@@ -144,7 +144,7 @@ def test_entfernen_raeumt_vollstaendig_auf(tmp_path, monkeypatch):
 def test_einzelner_ordner_bekommt_eine_eigenschaft(tmp_path):
     """Keine Einstellung, sondern eine Eigenschaft des Ordners.
 
-    Sie wandert mit ihm mit und bleibt, wenn FENSTERWechsel
+    Sie wandert mit ihm mit und bleibt, wenn FENSTERRahmen
     verschwindet - deshalb gio und nicht gsettings.
     """
     befehl = einzelsymbol_befehl(tmp_path, tmp_path / "x.svg")

@@ -2,7 +2,7 @@
 
 # Änderungsprotokoll
 
-Die Fassungsnummer steht ausschließlich in `fensterwechsel/__init__.py`.
+Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## 0.1.0 – 19.11.2026
 

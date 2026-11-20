@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Das Menü der rechten Maustaste über einem Programm
+ * FENSTERRahmen: Das Menü der rechten Maustaste über einem Programm
  *
  * Gemeldet von Stephan am 19.11.2026: "Wenn ich z.B. über dem
  * Firefox-Icon die rechte Maustaste bediene, dann will ich ja ein

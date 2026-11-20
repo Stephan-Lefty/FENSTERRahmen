@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Das Einstellungsfenster
+ * FENSTERRahmen: Das Einstellungsfenster
  *
  * Gemeldet von Stephan am 19.11.2026: "Unter weitere Einstellungen
  * steht nix." Richtig - der Eintrag war da, das Fenster nicht.
@@ -137,12 +137,12 @@ export default class FensterleistePrefs extends ExtensionPreferences {
     /*
      * Die Ordnerfarbe.
      *
-     * HIER STEHT NUR DER KNOPF, DIE ARBEIT MACHT FENSTERWechsel.
+     * HIER STEHT NUR DER KNOPF, DIE ARBEIT MACHT FENSTERRahmen.
      *
      * Ordnersymbole einzufaerben heisst, einen Symbolsatz zu
      * erzeugen: vierzehn SVG-Dateien einlesen, den Farbton drehen,
      * wegschreiben, eine index.theme danebenlegen. Das steht in
-     * fensterwechsel/ordnerfarben.py und soll dort stehen bleiben -
+     * fensterrahmen/ordnerfarben.py und soll dort stehen bleiben -
      * dieselbe Rechnung ein zweites Mal in JavaScript waere zwei
      * Rechnungen, die irgendwann verschiedene Farben ergeben.
      *
@@ -184,7 +184,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             const hex = n => Math.round(n * 255).toString(16).padStart(2, '0');
             this._rufe(
                 fenster, zeile,
-                ['fensterwechsel', 'ordnerfarbe',
+                ['fensterrahmen', 'ordnerfarbe',
                  `#${hex(f.red)}${hex(f.green)}${hex(f.blue)}`]);
         });
 
@@ -196,7 +196,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         zurueck.connect('clicked', () => {
             this._rufe(
                 fenster, zeile,
-                ['fensterwechsel', 'ordnerfarbe', '--zuruecksetzen']);
+                ['fensterrahmen', 'ordnerfarbe', '--zuruecksetzen']);
         });
 
         zeile.add_suffix(knopf);

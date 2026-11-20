@@ -5,7 +5,7 @@ name: Tests
 # Minute. Bei MailBurg summierte sich eine zu breit angelegte Matrix an
 # einem einzigen Arbeitstag auf 1.800 von 2.000 Minuten.
 #
-# FENSTERWechsel ist ein Linux-Programm - Windows und macOS stellen sich
+# FENSTERRahmen ist ein Linux-Programm - Windows und macOS stellen sich
 # hier gar nicht erst. Geprüft wird gegen die Python-Fassungen der
 # Zielsysteme:
 #
@@ -58,17 +58,17 @@ jobs:
         run: python -m pytest tests/ -v
 
       # Eine Probe, dass das Programm überhaupt startet. Ein Testlauf,
-      # der grün ist, während "fensterwechsel bericht" mit einem
+      # der grün ist, während "fensterrahmen bericht" mit einem
       # Importfehler abbricht, hat schon mehr als einmal jemanden in
       # Sicherheit gewiegt.
       - name: Startprobe
         run: |
-          python -m fensterwechsel --version
-          python -m fensterwechsel bericht --desktop gnome
-          python -m fensterwechsel bericht --desktop plasma
-          python -m fensterwechsel erklaeren
+          python -m fensterrahmen --version
+          python -m fensterrahmen bericht --desktop gnome
+          python -m fensterrahmen bericht --desktop plasma
+          python -m fensterrahmen erklaeren
 
       # Der Trockenlauf darf auf einem Läufer ohne Desktop nichts
       # kaputtmachen - und nichts ausführen.
       - name: Trockenlauf
-        run: python -m fensterwechsel anwenden --desktop plasma
+        run: python -m fensterrahmen anwenden --desktop plasma

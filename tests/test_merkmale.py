@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from fensterwechsel import gnome, merkmale, plasma
-from fensterwechsel.backend import Antwort, Schritt, Stand
+from fensterrahmen import gnome, merkmale, plasma
+from fensterrahmen.backend import Antwort, Schritt, Stand
 
 from .attrappe import (
     gnome_nackt,

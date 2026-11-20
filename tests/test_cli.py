@@ -12,7 +12,7 @@ import subprocess
 
 import pytest
 
-from fensterwechsel.__main__ import main
+from fensterrahmen.__main__ import main
 
 
 def test_version(capsys):
@@ -59,7 +59,7 @@ def test_anwenden_ohne_wirklich_aendert_nichts(capsys, monkeypatch):
     def niemals(*args, **kwargs):
         raise AssertionError("Der Trockenlauf hat einen Befehl ausgeführt")
 
-    monkeypatch.setattr("fensterwechsel.__main__.subprocess.run", niemals)
+    monkeypatch.setattr("fensterrahmen.__main__.subprocess.run", niemals)
 
     assert main(["anwenden", "--desktop", "plasma"]) == 0
     ausgabe = capsys.readouterr().out
@@ -75,7 +75,7 @@ def test_trockenlauf_zeigt_die_vollstaendigen_befehle(capsys):
 
 
 def test_erklaeren_nennt_jedes_merkmal(capsys):
-    from fensterwechsel.merkmale import KATALOG
+    from fensterrahmen.merkmale import KATALOG
 
     assert main(["erklaeren"]) == 0
     ausgabe = capsys.readouterr().out
@@ -100,12 +100,12 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
     Die Einträge sind das Bedienelement, nicht ein Nebenprodukt des
     Zustands.
     """
-    from fensterwechsel import stand as stand_modul
+    from fensterrahmen import stand as stand_modul
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
 
     # Sicherung mit dconf-Abzug vortäuschen.
-    sicherung = tmp_path / "fensterwechsel" / "sicherung"
+    sicherung = tmp_path / "fensterrahmen" / "sicherung"
     sicherung.mkdir(parents=True)
     (sicherung / "dconf-vorher.ini").write_text("[org/gnome/shell]\n")
 
@@ -116,7 +116,7 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
     def harmlos(befehl, **kwargs):
         return subprocess.CompletedProcess(befehl, 0, stdout="", stderr="")
 
-    monkeypatch.setattr("fensterwechsel.sicherung.subprocess.run", harmlos)
+    monkeypatch.setattr("fensterrahmen.sicherung.subprocess.run", harmlos)
 
     main(["zurueck", "--desktop", "gnome"])
 
@@ -131,7 +131,7 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
 
 def test_menue_entfernen_geht_ausdruecklich(tmp_path, monkeypatch, capsys):
     """Wer sie loswerden will, sagt es - und zwar ausdrücklich."""
-    from fensterwechsel import stand as stand_modul
+    from fensterrahmen import stand as stand_modul
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     stand_modul.lege_menueeintraege_an("/irgendwo/icon.png", "GNOME", "rand")
@@ -144,13 +144,13 @@ def test_menue_entfernen_geht_ausdruecklich(tmp_path, monkeypatch, capsys):
 def test_menuenamen_bleiben_kurz():
     """Lange Namen werden im Startmenü abgeschnitten.
 
-    Mit "FENSTERWechsel:" davor blieb von zwei Einträgen genau
-    "FENSTERWechsel: Windows..." übrig - zweimal dasselbe, nicht
+    Mit "FENSTERRahmen:" davor blieb von zwei Einträgen genau
+    "FENSTERRahmen: Windows..." übrig - zweimal dasselbe, nicht
     unterscheidbar (Stephan, 19.11.2026, mit Bildschirmfoto).
 
     24 Zeichen ist die Grenze, ab der es in der Praxis eng wurde.
     """
-    from fensterwechsel.stand import EINTRAEGE
+    from fensterrahmen.stand import EINTRAEGE
 
     for _, name, *_ in EINTRAEGE:
         assert len(name) <= 24, f"{name!r} ist {len(name)} Zeichen lang"
@@ -158,7 +158,7 @@ def test_menuenamen_bleiben_kurz():
 
 def test_menuenamen_sind_am_anfang_unterscheidbar():
     """Was abgeschnitten wird, darf nicht das Wesentliche sein."""
-    from fensterwechsel.stand import EINTRAEGE
+    from fensterrahmen.stand import EINTRAEGE
 
     anfaenge = [name[:16] for _, name, *_ in EINTRAEGE]
     assert len(set(anfaenge)) == len(anfaenge), (
@@ -179,7 +179,7 @@ def test_jeder_menueeintrag_wartet():
     Shell über D-Bus, hat gar kein Terminalfenster und könnte darin
     auch nichts zeigen.
     """
-    from fensterwechsel.stand import EINTRAEGE, EXTERNE_BEFEHLE
+    from fensterrahmen.stand import EINTRAEGE, EXTERNE_BEFEHLE
 
     for kennung, _, _, befehl, _ in EINTRAEGE:
         if kennung in EXTERNE_BEFEHLE:
@@ -212,7 +212,7 @@ def test_zurueck_eintrag_nennt_den_desktop(tmp_path, monkeypatch):
     [...] und mir fehlt der Befehl FW: Gnome". Der Eintrag WAR der
     GNOME-Befehl - man sah es ihm nur nicht an.
     """
-    from fensterwechsel.stand import lege_menueeintraege_an
+    from fensterrahmen.stand import lege_menueeintraege_an
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
 
@@ -220,7 +220,7 @@ def test_zurueck_eintrag_nennt_den_desktop(tmp_path, monkeypatch):
                               ("KDE Plasma", "FW: KDE Plasma zurück")):
         lege_menueeintraege_an("/irgendwo.png", desktop, "rand")
         inhalt = (tmp_path / "applications"
-                  / "de.stephanlefty.FENSTERWechsel.original.desktop").read_text()
+                  / "de.stephanlefty.FENSTERRahmen.original.desktop").read_text()
         assert f"Name={erwartet}" in inhalt, desktop
 
 
@@ -230,7 +230,7 @@ def test_kein_eintrag_heisst_wie_standard():
     Ein Eintrag, der nur anzeigt, darf nicht klingen wie einer, der
     etwas umstellt.
     """
-    from fensterwechsel.stand import EINTRAEGE
+    from fensterrahmen.stand import EINTRAEGE
 
     for _, name, *_ in EINTRAEGE:
         assert "Standard" not in name
@@ -245,7 +245,7 @@ def test_abgeschaffte_eintraege_verschwinden(tmp_path, monkeypatch):
     klickt jemand darauf und bekommt einen Befehl, den es nicht mehr
     gibt.
     """
-    from fensterwechsel.stand import (
+    from fensterrahmen.stand import (
         ABGESCHAFFT,
         eintrag_pfad,
         lege_menueeintraege_an,
@@ -272,7 +272,7 @@ def test_nur_drei_umstell_eintraege():
     Positionswähler selbst mitbringt - auf Deutsch, mit vier Knöpfen,
     erreichbar per Rechtsklick auf die Leiste.
 
-    "Also brauchen wir bei FENSTERWechsel nur klassisch, modern und
+    "Also brauchen wir bei FENSTERRahmen nur klassisch, modern und
     Gnome." Ein Menüeintrag, der zu einer Tür führt, vor der man
     ohnehin steht, ist keiner.
 
@@ -280,7 +280,7 @@ def test_nur_drei_umstell_eintraege():
     sondern schließt eine Lücke im System - seit GNOME 42 gibt es
     dafür kein Programm mehr, nur eine Taste.
     """
-    from fensterwechsel.stand import EINTRAEGE, EXTERNE_BEFEHLE
+    from fensterrahmen.stand import EINTRAEGE, EXTERNE_BEFEHLE
 
     umstellen = {e[0] for e in EINTRAEGE} - set(EXTERNE_BEFEHLE)
     assert umstellen == {"stil-links", "stil-mittig", "original"}
@@ -298,7 +298,7 @@ def test_bildschirmfoto_ruft_die_shell_und_kein_programm():
     das Zweite knipst sofort. Wer auf ein Programmsymbol klickt,
     erwartet das Erste.
     """
-    from fensterwechsel.stand import EXTERNE_BEFEHLE
+    from fensterrahmen.stand import EXTERNE_BEFEHLE
 
     aufruf = EXTERNE_BEFEHLE["bildschirmfoto"]
 
@@ -328,7 +328,7 @@ def test_bildschirmfoto_oeffnet_kein_terminalfenster():
     sie getan haben. Hier wäre ein schwarzes Fenster nur im Weg - und
     es stünde mit auf dem Bildschirmfoto.
     """
-    from fensterwechsel.stand import EXTERNE_BEFEHLE, eintrag_text
+    from fensterrahmen.stand import EXTERNE_BEFEHLE, eintrag_text
 
     text = eintrag_text(
         "Bildschirmfoto", "Test", EXTERNE_BEFEHLE["bildschirmfoto"],
@@ -339,7 +339,7 @@ def test_bildschirmfoto_oeffnet_kein_terminalfenster():
 
 def test_stil_eintraege_geben_keine_leiste_vor():
     """Wer den Stil wechselt, behält seinen Leistenplatz."""
-    from fensterwechsel.stand import EINTRAEGE
+    from fensterrahmen.stand import EINTRAEGE
 
     for kennung, _, _, befehl, _ in EINTRAEGE:
         if kennung.startswith("stil-"):
@@ -349,21 +349,21 @@ def test_stil_eintraege_geben_keine_leiste_vor():
 def test_im_urzustand_nur_die_beiden_stile():
     """Ohne Leiste gibt es nichts zu verschieben, und "zurück" wäre
     ein Klick ins Leere - man ist schon dort."""
-    from fensterwechsel.stand import ORIGINAL, passende_eintraege
+    from fensterrahmen.stand import ORIGINAL, passende_eintraege
 
     kennungen = {e[0] for e in passende_eintraege(ORIGINAL)}
     assert kennungen == {"stil-links", "stil-mittig"}
 
 
 def test_nach_dem_umstellen_kommt_zurueck_dazu():
-    from fensterwechsel.stand import passende_eintraege
+    from fensterrahmen.stand import passende_eintraege
 
     kennungen = {e[0] for e in passende_eintraege("rand")}
     assert "original" in kennungen
 
 
 def test_stand_merkt_sich_beides(tmp_path, monkeypatch):
-    from fensterwechsel.stand import lies_stand, schreibe_stand
+    from fensterrahmen.stand import lies_stand, schreibe_stand
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     schreibe_stand("zentriert", "links")
@@ -371,14 +371,14 @@ def test_stand_merkt_sich_beides(tmp_path, monkeypatch):
 
 
 def test_stand_ohne_datei_ist_original(tmp_path, monkeypatch):
-    from fensterwechsel.stand import lies_stand
+    from fensterrahmen.stand import lies_stand
 
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "leer"))
     assert lies_stand() == ("original", "unten")
 
 
 def test_gruppe_nimmt_alle_eintraege_auf():
-    from fensterwechsel.stand import EINTRAEGE, gruppe_schritte
+    from fensterrahmen.stand import EINTRAEGE, gruppe_schritte
 
     schritte = gruppe_schritte("gnome")
     apps = [s for s in schritte if s[-2] == "apps"][0][-1]
@@ -388,7 +388,7 @@ def test_gruppe_nimmt_alle_eintraege_auf():
 
 def test_gruppe_nur_unter_gnome():
     """Plasma hat keine app-folders - dort wäre es ein Fehlschlag."""
-    from fensterwechsel.stand import gruppe_schritte
+    from fensterrahmen.stand import gruppe_schritte
 
     assert gruppe_schritte("plasma") == []
 
@@ -399,7 +399,7 @@ def test_gruppe_ueberschreibt_andere_nicht():
     Die Liste zu überschreiben statt zu ergänzen würde all das
     mitreißen.
     """
-    from fensterwechsel.stand import GRUPPE, gruppe_eintragen
+    from fensterrahmen.stand import GRUPPE, gruppe_eintragen
 
     assert gruppe_eintragen(["System", "Utilities"]) == [
         "System", "Utilities", GRUPPE,
@@ -417,7 +417,7 @@ def test_anheften_erhaelt_name_und_icon():
     zeigte stattdessen den Kopf der Übersetzungsdatei an:
     "Project-Id-Version: Ar...".
     """
-    from fensterwechsel.stand import anheften
+    from fensterrahmen.stand import anheften
 
     bestand = (
         "[{'id': 'firefox.desktop'}, "
@@ -433,7 +433,7 @@ def test_anheften_erhaelt_name_und_icon():
 
 
 def test_anheften_doppelt_tut_nichts():
-    from fensterwechsel.stand import EINTRAEGE, anheften, eintrag_pfad
+    from fensterrahmen.stand import EINTRAEGE, anheften, eintrag_pfad
 
     alle = "[" + ", ".join(
         "{'id': '" + eintrag_pfad(k).name + "'}" for k, *_ in EINTRAEGE
@@ -442,7 +442,7 @@ def test_anheften_doppelt_tut_nichts():
 
 
 def test_anheften_bei_leerer_liste():
-    from fensterwechsel.stand import anheften
+    from fensterrahmen.stand import anheften
 
     for leer in ("[]", "@aa{ss} []"):
         neu = anheften(leer)
@@ -455,17 +455,17 @@ def test_doppelte_gruppen_werden_erkannt():
     Wer das von Hand gemacht hat, hat danach zwei Gruppen gleichen
     Namens nebeneinander (Stephan: "aber nicht sauber").
     """
-    from fensterwechsel.stand import GRUPPE, fremde_dopplungen
+    from fensterrahmen.stand import GRUPPE, fremde_dopplungen
 
     abzug = """[folders/19d2eb73-78d1-4206-9166-c43ccdd29541]
-apps=['de.stephanlefty.FENSTERWechsel.original.desktop']
-name='FENSTERWechsel'
+apps=['de.stephanlefty.FENSTERRahmen.original.desktop']
+name='FENSTERRahmen'
 
 [folders/System]
 apps=['org.gnome.Logs.desktop']
 
-[folders/fensterwechsel]
-apps=['de.stephanlefty.FENSTERWechsel.stil-links.desktop']
+[folders/fensterrahmen]
+apps=['de.stephanlefty.FENSTERRahmen.stil-links.desktop']
 """
     gefunden = fremde_dopplungen(abzug)
     assert gefunden == ["19d2eb73-78d1-4206-9166-c43ccdd29541"]
@@ -482,7 +482,7 @@ def test_keine_fremdmarke_in_der_oberflaeche():
     das Heikle. Eine Abkürzung hilft nicht: Wer eine Marke abkürzt,
     benutzt sie trotzdem.
     """
-    from fensterwechsel.stand import EINTRAEGE
+    from fensterrahmen.stand import EINTRAEGE
 
     verboten = ("windows", "win ", "win(", "win-", "microsoft")
     for kennung, name, beschreibung, *_ in EINTRAEGE:
@@ -492,8 +492,8 @@ def test_keine_fremdmarke_in_der_oberflaeche():
 
 
 def test_keine_fremdmarke_in_den_merkmalen():
-    """Dieselbe Regel für "fensterwechsel erklaeren"."""
-    from fensterwechsel.merkmale import KATALOG
+    """Dieselbe Regel für "fensterrahmen erklaeren"."""
+    from fensterrahmen.merkmale import KATALOG
 
     for merkmal in KATALOG:
         text = f"{merkmal.titel} {merkmal.begruendung}".lower()
@@ -511,7 +511,7 @@ def test_index_wird_aufgefrischt():
     kaputtgemacht; tatsächlich hatte es nur vergessen, Bescheid zu
     sagen.
     """
-    from fensterwechsel.stand import index_auffrischen_befehl
+    from fensterrahmen.stand import index_auffrischen_befehl
 
     befehl = index_auffrischen_befehl()
     assert befehl[0] == "update-desktop-database"
@@ -520,15 +520,15 @@ def test_index_wird_aufgefrischt():
 
 def test_tote_anheftungen_fliegen_raus():
     """Eine Anheftung auf eine gelöschte Datei wird zur leeren Kachel."""
-    from fensterwechsel.stand import tote_anheftungen
+    from fensterrahmen.stand import tote_anheftungen
 
     roh = (
         "[{'id': 'firefox.desktop'}, "
-        "{'id': 'de.stephanlefty.FENSTERWechsel.bericht.desktop'}, "
-        "{'id': 'de.stephanlefty.FENSTERWechsel.original.desktop'}]"
+        "{'id': 'de.stephanlefty.FENSTERRahmen.bericht.desktop'}, "
+        "{'id': 'de.stephanlefty.FENSTERRahmen.original.desktop'}]"
     )
     neu = tote_anheftungen(
-        roh, {"de.stephanlefty.FENSTERWechsel.original.desktop"}
+        roh, {"de.stephanlefty.FENSTERRahmen.original.desktop"}
     )
     assert neu is not None
     assert "bericht" not in neu
@@ -538,7 +538,7 @@ def test_tote_anheftungen_fliegen_raus():
 
 def test_tote_anheftungen_fasst_fremdes_nicht_an():
     """Auch wenn ein fremder Eintrag ins Leere zeigt - nicht unsere Sache."""
-    from fensterwechsel.stand import tote_anheftungen
+    from fensterrahmen.stand import tote_anheftungen
 
     roh = "[{'id': 'gibt-es-nicht.desktop'}]"
     assert tote_anheftungen(roh, set()) is None
@@ -551,7 +551,7 @@ def test_nur_stile_und_rueckweg_werden_angeheftet():
     abgeschnitten" - aus "Dateien" wurde "ateien". Angeheftet gehört,
     was man oft braucht; wo die Leiste sitzt, stellt man einmal ein.
     """
-    from fensterwechsel.stand import ANHEFTEN, EINTRAEGE, anheften
+    from fensterrahmen.stand import ANHEFTEN, EINTRAEGE, anheften
 
     assert ANHEFTEN == ("stil-links", "stil-mittig", "original")
 
@@ -572,7 +572,7 @@ def test_arcmenu_eintrag_fliegt_aus_den_anheftungen():
     angehefteten raus!" Was nicht da ist, kann auch nicht kaputt
     dargestellt werden.
     """
-    from fensterwechsel.stand import entferne_arcmenu_eintrag
+    from fensterrahmen.stand import entferne_arcmenu_eintrag
 
     roh = (
         "[{'id': 'org.gnome.Nautilus.desktop'}, "
@@ -591,14 +591,14 @@ def test_arcmenu_eintrag_fliegt_aus_den_anheftungen():
 
 def test_ohne_arcmenu_eintrag_keine_aenderung():
     """Nicht anfassen, was nicht da ist."""
-    from fensterwechsel.stand import entferne_arcmenu_eintrag
+    from fensterrahmen.stand import entferne_arcmenu_eintrag
 
     assert entferne_arcmenu_eintrag("[{'id': 'firefox.desktop'}]") is None
 
 
 def test_letzter_eintrag_laesst_gueltige_liste_zurueck():
     """Ein Komma vor der schließenden Klammer wäre ungültig."""
-    from fensterwechsel.stand import entferne_arcmenu_eintrag
+    from fensterrahmen.stand import entferne_arcmenu_eintrag
 
     neu = entferne_arcmenu_eintrag(
         "[{'id': 'firefox.desktop'}, "
@@ -614,7 +614,7 @@ def test_nur_stile_und_rueckweg_werden_angeheftet():
     abgeschnitten" - aus "Dateien" wurde "ateien". Angeheftet gehört,
     was man oft braucht; wo die Leiste sitzt, stellt man einmal ein.
     """
-    from fensterwechsel.stand import ANHEFTEN, EINTRAEGE, anheften
+    from fensterrahmen.stand import ANHEFTEN, EINTRAEGE, anheften
 
     assert ANHEFTEN == ("stil-links", "stil-mittig", "original")
 
@@ -635,7 +635,7 @@ def test_tipp_zum_verschieben_der_leiste(capsys, monkeypatch, tmp_path):
     (Stephan, 19.11.2026: "Nein wir erklären ihm lieber die Funktion
     auf der rechten Maustaste!").
     """
-    from fensterwechsel.__main__ import _erklaere_leiste_verschieben
+    from fensterrahmen.__main__ import _erklaere_leiste_verschieben
 
     _erklaere_leiste_verschieben()
     ausgabe = capsys.readouterr().out

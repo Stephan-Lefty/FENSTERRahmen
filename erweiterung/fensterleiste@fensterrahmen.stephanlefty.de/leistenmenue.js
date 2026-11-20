@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Das Menü der rechten Maustaste auf der Leiste
+ * FENSTERRahmen: Das Menü der rechten Maustaste auf der Leiste
  *
  * WARUM HIER UND NICHT IM STARTMENUE
  *
@@ -44,7 +44,7 @@ const PLAETZE = [
 
 /* Das Praefix der eigenen Menueeintraege. Selbst vergeben in
  * stand.py - deshalb verlaesslich und kein geratener Name. */
-const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERWechsel.';
+const EIGENES_PRAEFIX = 'de.stephanlefty.FENSTERRahmen.';
 
 /*
  * Ein Schieberegler als Menueeintrag.
@@ -177,7 +177,7 @@ export class Leistenmenue {
         /*
          * ZURUECK ZU GNOME
          *
-         * Festgelegt von Stephan am 19.11.2026: "FENSTERWechsel
+         * Festgelegt von Stephan am 19.11.2026: "FENSTERRahmen
          * können wir jetzt bei dem Menü rausnehmen, wenn du auf den
          * Rechtsklick der Taskleiste auch noch GNOME einpflegst."
          *
@@ -199,9 +199,9 @@ export class Leistenmenue {
             if (eintrag)
                 eintrag.activate();
             else
-                Main.notify('FENSTERWechsel',
+                Main.notify('FENSTERRahmen',
                     'Der Eintrag zum Zurückstellen fehlt. '
-                    + 'Im Terminal:  fensterwechsel zurueck');
+                    + 'Im Terminal:  fensterrahmen zurueck');
         });
         this.menu.addMenuItem(zurueck);
 

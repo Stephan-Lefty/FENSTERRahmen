@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Unbeaufsichtigte Arch-Installation mit KDE Plasma - Testumgebung fuer
-# FENSTERWechsel.
+# FENSTERRahmen.
 #
 # WICHTIG: Wegwerf-VM. Das Passwort steht im Klartext darunter und ist
 # absichtlich kein Geheimnis. Nichts davon gehoert auf einen echten
@@ -116,7 +116,7 @@ melde "Grundsystem und Plasma installieren"
 # pacstrap interaktiv nach der Auswahl fragt - das haengt eine
 # unbeaufsichtigte Installation auf.
 #
-# Die Werkzeuge, die FENSTERWechsel zum Pruefen braucht, sind gleich
+# Die Werkzeuge, die FENSTERRahmen zum Pruefen braucht, sind gleich
 # dabei: kreadconfig6/kwriteconfig6 kommen aus kconfig,
 # qdbus6 aus qt6-tools.
 pacstrap -K /mnt \

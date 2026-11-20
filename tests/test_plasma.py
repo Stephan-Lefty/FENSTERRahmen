@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from fensterwechsel import plasma
-from fensterwechsel.backend import Stand
+from fensterrahmen import plasma
+from fensterrahmen.backend import Stand
 
 from .attrappe import plasma_ohne_werkzeug, plasma_vollstaendig
 

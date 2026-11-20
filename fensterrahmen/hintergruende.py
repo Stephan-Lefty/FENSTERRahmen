@@ -16,7 +16,7 @@ eine Einstellung, die gemacht aussieht und nichts bewirkt.
 OHNE ROOT
 
 Debian legt seine eigenen nach ``/usr/share``. Dorthin zu schreiben
-braucht Rechte, die FENSTERWechsel nicht hat und nicht haben soll.
+braucht Rechte, die FENSTERRahmen nicht hat und nicht haben soll.
 Der gleichwertige Ort im Heimatverzeichnis ist
 ``~/.local/share/gnome-background-properties`` - GNOME sucht in
 allen Verzeichnissen aus XDG_DATA_DIRS, und das eigene steht dort
@@ -42,13 +42,13 @@ from xml.sax.saxutils import escape
 #: "Fold" und "Pills" waere ein fremder Produktname eine
 #: Produktbezeichnung, und genau darauf kommt es rechtlich an.
 BILDER = (
-    ("hintergrund-vertraut.png", "FENSTERWechsel – Vertraut"),
-    ("hintergrund-gnome.png", "FENSTERWechsel – GNOME"),
+    ("hintergrund-vertraut.png", "FENSTERRahmen – Vertraut"),
+    ("hintergrund-gnome.png", "FENSTERRahmen – GNOME"),
 )
 
 #: Name der Beschreibungsdatei. Mit Praefix, damit sie sich von
 #: Debians eigenen unterscheidet und beim Aufraeumen auffindbar ist.
-DATEINAME = "de.stephanlefty.FENSTERWechsel.xml"
+DATEINAME = "de.stephanlefty.FENSTERRahmen.xml"
 
 
 def eigenschaftsordner() -> Path:

@@ -1,8 +1,8 @@
 [Deutsch](README.md) | [English](README.en.md) | [Änderungsprotokoll](CHANGELOG.md) | [TODO](TODO.md)
 
-<p align="center"><img src="assets/icon-256.png" width="160" alt="FENSTERWechsel"></p>
+<p align="center"><img src="assets/icon-256.png" width="160" alt="FENSTERRahmen"></p>
 
-# FENSTERWechsel
+# FENSTERRahmen
 
 Eine vertraute Oberfläche für Umsteiger – auf GNOME **und** KDE Plasma.
 
@@ -11,7 +11,7 @@ gemeint.
 
 ## Was es tut
 
-FENSTERWechsel stellt den Schreibtisch so ein, dass Leute, die von
+FENSTERRahmen stellt den Schreibtisch so ein, dass Leute, die von
 Windows umsteigen, sich zurechtfinden: Taskleiste unten, Startmenü mit
 Kategorien und vollständiger Programmliste, Fensterknöpfe rechts,
 Alt+Tab schaltet einzelne Fenster, Doppelklick im Dateimanager.
@@ -35,7 +35,7 @@ lassen. Sie
 haben drei Probleme, und jedes allein wäre ein Ausschlussgrund:
 
 **Sie halten nicht.** Ein ersetztes Stylesheet überlebt kein
-GNOME-Upgrade. Eine dconf-Einstellung schon. FENSTERWechsel fasst nur
+GNOME-Upgrade. Eine dconf-Einstellung schon. FENSTERRahmen fasst nur
 Einstellungen an – deshalb bleibt alles stehen, was GNOME und Plasma an
 Verbesserungen nachliefern.
 
@@ -51,11 +51,11 @@ geschützte Schriften gehören nicht in ein Repository.
 
 Vertrautheit kommt ohnehin nicht von der Farbe eines Knopfes, sondern
 davon, dass er dort liegt, wo man ihn sucht. Genau das stellt
-FENSTERWechsel ein.
+FENSTERRahmen ein.
 
 ## Bedienung ohne Terminal
 
-Nach dem ersten Lauf legt FENSTERWechsel Einträge unter
+Nach dem ersten Lauf legt FENSTERRahmen Einträge unter
 **Systemwerkzeuge** an. Welche, hängt davon ab, wo man gerade steht:
 
 | Zustand | Einträge |
@@ -112,13 +112,13 @@ Programmübersicht und werden im Startmenü angeheftet.
 Erst ansehen, was wäre:
 
 ```
-fensterwechsel bericht
+fensterrahmen bericht
 ```
 
 Dann, falls es passt:
 
 ```
-fensterwechsel anwenden --wirklich
+fensterrahmen anwenden --wirklich
 ```
 
 Ohne `--wirklich` passiert nichts. Der Trockenlauf ist die Vorgabe und
@@ -127,7 +127,7 @@ zeigt jeden Befehl, der laufen würde.
 Stil und Leistenplatz sind unabhängig voneinander:
 
 ```
-fensterwechsel anwenden --wirklich --stil zentriert --leiste links
+fensterrahmen anwenden --wirklich --stil zentriert --leiste links
 ```
 
 | Angabe | Werte |
@@ -141,7 +141,7 @@ behält seinen Stil – und umgekehrt.
 Zurück geht es mit:
 
 ```
-fensterwechsel zurueck
+fensterrahmen zurueck
 ```
 
 Gesichert wird vor dem **ersten** Lauf, und nur dann. Spätere Läufe
@@ -155,7 +155,7 @@ zurechtkommt, ist mit „Keine Sicherung gefunden" nicht geholfen.
 Warum jedes Merkmal drin ist, erklärt:
 
 ```
-fensterwechsel erklaeren
+fensterrahmen erklaeren
 ```
 
 ## Die neun Merkmale
@@ -228,13 +228,13 @@ entfernt hat:
 sudo apt install adwaita-icon-theme-legacy
 ```
 
-FENSTERWechsel enthält keine Zeile fremden Codes. Es installiert
+FENSTERRahmen enthält keine Zeile fremden Codes. Es installiert
 nichts und stellt nur ein, was vorhanden ist – was fehlt, steht als
 Hinweis im Bericht, mit dem Befehl zum Nachinstallieren.
 
 **Liegt die eigene Erweiterung vor, gewinnt sie.** dash-to-panel und
 ArcMenu werden dann ausgeschaltet, nicht übergangen: Wer
-FENSTERWechsel schon einmal mit ihnen benutzt hat, hätte sonst zwei
+FENSTERRahmen schon einmal mit ihnen benutzt hat, hätte sonst zwei
 Leisten übereinander.
 
 ## Wie es aufgebaut ist

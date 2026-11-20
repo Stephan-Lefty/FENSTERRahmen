@@ -49,7 +49,7 @@ ADWAITA = Path("/usr/share/icons/Adwaita/scalable/places")
 #: Wie der erzeugte Satz heisst. Mit Praefix, damit er sich in der
 #: Liste der Symbolsaetze zuordnen laesst und beim Aufraeumen
 #: auffindbar ist.
-SATZNAME = "FENSTERWechsel-Ordner"
+SATZNAME = "FENSTERRahmen-Ordner"
 
 #: Ab welcher Saettigung ein Farbwert als "bunt" gilt und gedreht
 #: wird. Unterhalb davon ist er grau - Kontur, Schatten, Glanz auf
@@ -81,7 +81,7 @@ def symbolordner() -> Path:
     """Wo eigene Symbolsaetze liegen - im Heimatverzeichnis.
 
     Nicht /usr/share/icons: Dorthin zu schreiben braucht Rechte, die
-    FENSTERWechsel nicht hat und nicht haben soll. GNOME sucht in
+    FENSTERRahmen nicht hat und nicht haben soll. GNOME sucht in
     beiden.
     """
     basis = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
@@ -157,7 +157,7 @@ def index_theme() -> str:
     """
     return (
         "[Icon Theme]\n"
-        "Name=FENSTERWechsel Ordner\n"
+        "Name=FENSTERRahmen Ordner\n"
         "Comment=Adwaita mit eingefärbten Ordnern\n"
         "Inherits=Adwaita,hicolor\n"
         "Directories=scalable/places\n"
@@ -403,7 +403,7 @@ def einzelsymbol_befehl(ordner: Path, symbol: Path) -> list[str]:
 
     gio und nicht gsettings: Das ist keine Einstellung, sondern eine
     Eigenschaft dieses einen Ordners. Sie wandert mit ihm und bleibt,
-    wenn FENSTERWechsel verschwindet.
+    wenn FENSTERRahmen verschwindet.
     """
     return [
         "gio", "set", str(ordner),

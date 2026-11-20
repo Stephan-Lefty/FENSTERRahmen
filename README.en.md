@@ -1,6 +1,6 @@
 [Deutsch](README.md) | [English](README.en.md) | [Changelog](CHANGELOG.en.md) | [TODO](TODO.md)
 
-# FENSTERWechsel
+# FENSTERRahmen
 
 A familiar desktop for people switching over – on GNOME **and**
 KDE Plasma.
@@ -10,7 +10,7 @@ start.
 
 ## What it does
 
-FENSTERWechsel configures the desktop so that people coming from
+FENSTERRahmen configures the desktop so that people coming from
 Windows can find their way around: taskbar at the bottom, start menu
 with categories and a full application list, window buttons on the
 right, Alt+Tab switching individual windows, double-click in the file
@@ -33,7 +33,7 @@ They
 have three problems, and any one of them would be disqualifying:
 
 **They don't last.** A replaced stylesheet does not survive a GNOME
-upgrade. A dconf setting does. FENSTERWechsel only touches settings –
+upgrade. A dconf setting does. FENSTERRahmen only touches settings –
 which is why every improvement GNOME and Plasma ship later stays
 intact.
 
@@ -49,11 +49,11 @@ fonts do not belong in a repository.
 
 Familiarity does not come from the colour of a button anyway, but from
 finding it where you look for it. That is precisely what
-FENSTERWechsel configures.
+FENSTERRahmen configures.
 
 ## Using it without a terminal
 
-After the first run, FENSTERWechsel adds entries under **System
+After the first run, FENSTERRahmen adds entries under **System
 Tools**. Which ones depends on where you currently are:
 
 | State | Entries |
@@ -67,7 +67,7 @@ so that entry only appears once it can do something.
 **Where the panel sits is dash-to-panel's own setting:** right-click
 the panel, then *Dash to Panel Settings*. Four buttons at the top –
 bottom, top, left, right – with the panel thickness next to them. It
-shows the effect immediately and does more than FENSTERWechsel would
+shows the effect immediately and does more than FENSTERRahmen would
 offer. Duplicating a feature the original handles better does not
 make a program more helpful, only bigger.
 
@@ -85,13 +85,13 @@ overview and pinned in the start menu.
 First look at what would happen:
 
 ```
-fensterwechsel bericht
+fensterrahmen bericht
 ```
 
 Then, if it fits:
 
 ```
-fensterwechsel anwenden --wirklich
+fensterrahmen anwenden --wirklich
 ```
 
 Without `--wirklich`, nothing happens. The dry run is the default and
@@ -100,7 +100,7 @@ shows every command that would be executed.
 Style and panel position are independent of each other:
 
 ```
-fensterwechsel anwenden --wirklich --stil zentriert --leiste links
+fensterrahmen anwenden --wirklich --stil zentriert --leiste links
 ```
 
 | Option | Values |
@@ -114,7 +114,7 @@ and vice versa.
 To undo:
 
 ```
-fensterwechsel zurueck
+fensterrahmen zurueck
 ```
 
 A backup is taken before the **first** run, and only then. Later runs
@@ -128,7 +128,7 @@ with is not helped by "no backup found".
 Why each feature is included:
 
 ```
-fensterwechsel erklaeren
+fensterrahmen erklaeren
 ```
 
 ## The nine features
@@ -170,7 +170,7 @@ start menu from Adwaita:
 sudo apt install adwaita-icon-theme-legacy
 ```
 
-FENSTERWechsel contains no third-party code. It installs nothing and
+FENSTERRahmen contains no third-party code. It installs nothing and
 only configures what is present – anything missing appears in the
 report as a note, together with the command to install it.
 

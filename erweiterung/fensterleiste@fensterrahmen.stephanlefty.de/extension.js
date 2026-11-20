@@ -1,20 +1,20 @@
 /*
- * FENSTERWechsel: Fensterleiste
+ * FENSTERRahmen: Fensterleiste
  *
  * Eine Leiste am unteren Bildschirmrand mit den angehefteten
  * Programmen und den offenen Fenstern - der eigene Unterbau fuer
- * FENSTERWechsel.
+ * FENSTERRahmen.
  *
  * WARUM DAS HIER STEHT
  *
- * FENSTERWechsel setzte bisher auf Dash to Panel. Das ist ein gutes
+ * FENSTERRahmen setzte bisher auf Dash to Panel. Das ist ein gutes
  * Projekt - seit 2016 gepflegt, 16.000 Zeilen, zwei Entwickler. Aber
  * es ist fremd, und mit ihm stehen und fallen drei der neun Merkmale.
  * Ziel ist, ohne fremde Erweiterungen auszukommen.
  *
  * Von jenen 16.000 Zeilen brauchen wir einen Bruchteil. Keine
  * Vorschaubilder, keine zwanzig Einstellungen, kein eigener Dialog -
- * die Einstellungen kommen aus gsettings, dort wo FENSTERWechsel sie
+ * die Einstellungen kommen aus gsettings, dort wo FENSTERRahmen sie
  * ohnehin setzt.
  *
  * DAS LEITBILD: EIN SYMBOL JE PROGRAMM

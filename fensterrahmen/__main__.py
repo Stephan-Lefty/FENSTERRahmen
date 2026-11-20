@@ -2,10 +2,10 @@
 
 Vier Befehle, und der Trockenlauf ist die Vorgabe:
 
-    fensterwechsel bericht      Was ist, was waere zu tun (aendert nichts)
-    fensterwechsel erklaeren    Warum jedes Merkmal da ist
-    fensterwechsel anwenden     Jetzt wirklich (braucht --wirklich)
-    fensterwechsel zurueck      Die Sicherung wieder einspielen
+    fensterrahmen bericht      Was ist, was waere zu tun (aendert nichts)
+    fensterrahmen erklaeren    Warum jedes Merkmal da ist
+    fensterrahmen anwenden     Jetzt wirklich (braucht --wirklich)
+    fensterrahmen zurueck      Die Sicherung wieder einspielen
 
 "anwenden" ohne --wirklich zeigt nur die Befehle. Das ist bei einem
 Programm, das die Oberflaeche umbaut, ueber die man es bedient, keine
@@ -62,7 +62,7 @@ def _desktop_bestimmen(gewuenscht: str | None) -> str:
         raise SystemExit(
             "Der Desktop ließ sich nicht erkennen (XDG_CURRENT_DESKTOP ist "
             "leer oder unbekannt).\n"
-            "Bitte angeben, zum Beispiel:  fensterwechsel bericht --desktop gnome"
+            "Bitte angeben, zum Beispiel:  fensterrahmen bericht --desktop gnome"
         )
     return erkannt
 
@@ -86,7 +86,7 @@ def _zeige_bericht(bericht: Bericht) -> None:
         f"{schon} bereits so, {offen} umzustellen, {fehlt} braucht ein Paket."
     )
     if offen:
-        print("\nAusführen mit:  fensterwechsel anwenden --wirklich")
+        print("\nAusführen mit:  fensterrahmen anwenden --wirklich")
 
 
 def _warte_auf_eingabe() -> None:
@@ -125,7 +125,7 @@ def _befehl_bericht(args) -> int:
 
 
 def _befehl_erklaeren(args) -> int:
-    print("Was FENSTERWechsel umstellt - und warum:\n")
+    print("Was FENSTERRahmen umstellt - und warum:\n")
     for merkmal in KATALOG:
         print(f"  {merkmal.titel}")
         for zeile in _umbrechen(merkmal.begruendung, 72):
@@ -173,6 +173,12 @@ def _befehl_anwenden(args) -> int:
             print(f"      {' '.join(schritt.befehl)}")
         print(f"\n{len(schritte)} Befehle. Ausführen mit --wirklich.")
         return 0
+
+    # Reste aus der Zeit vor der Umbenennung wegräumen, BEVOR etwas
+    # Neues angelegt wird. Sonst stünde beides nebeneinander: zwei
+    # Leisten, doppelte Menüeinträge - und ein Symbolsatz, auf den
+    # die Einstellung zeigt, den es nicht mehr gibt.
+    _raeume_alten_namen_weg()
 
     ordner = sicherungsordner()
 
@@ -543,7 +549,7 @@ def _befehl_zurueck(args) -> int:
         # benutzt, sucht gerade keins (gemeldet von Stephan am
         # 19.11.2026).
         #
-        # Entfernen lassen sie sich mit "fensterwechsel menue --entfernen".
+        # Entfernen lassen sie sich mit "fensterrahmen menue --entfernen".
         _sorge_fuer_menueeintraege()
 
         if not geladen:
@@ -641,7 +647,7 @@ def _befehl_ordnerfarbe(args) -> int:
     Ordner einzufärben ist eine Einstellung des Systems (ein
     Symbolsatz), einen einzelnen einzufärben eine Eigenschaft dieses
     Ordners. Das Zweite wandert mit ihm mit und bleibt, wenn
-    FENSTERWechsel verschwindet.
+    FENSTERRahmen verschwindet.
     """
     from .ordnerfarben import (
         einzelsymbol_befehl,
@@ -656,9 +662,9 @@ def _befehl_ordnerfarbe(args) -> int:
     if not args.farbe:
         print(
             "Welche Farbe? Zum Beispiel:\n"
-            "    fensterwechsel ordnerfarbe '#2ec27e'\n"
-            "    fensterwechsel ordnerfarbe '#e66100' --ordner ~/Bilder\n"
-            "    fensterwechsel ordnerfarbe --zuruecksetzen",
+            "    fensterrahmen ordnerfarbe '#2ec27e'\n"
+            "    fensterrahmen ordnerfarbe '#e66100' --ordner ~/Bilder\n"
+            "    fensterrahmen ordnerfarbe --zuruecksetzen",
             file=sys.stderr,
         )
         return 2
@@ -682,7 +688,7 @@ def _befehl_ordnerfarbe(args) -> int:
         return 1
 
     print(f"{anzahl} Ordnersymbole in {args.farbe} – sofort sichtbar.")
-    print("Zurück mit:  fensterwechsel ordnerfarbe --zuruecksetzen")
+    print("Zurück mit:  fensterrahmen ordnerfarbe --zuruecksetzen")
     return 0
 
 
@@ -695,7 +701,7 @@ def _symbolsatz_setzen(name: str) -> bool:
     nicht mehr bei dem Ordner auf dem Desktop." Beim ersten Mal
     wirkte es, danach nicht mehr - und das lag nicht am Desktop.
 
-    Unser Symbolsatz heißt immer "FENSTERWechsel-Ordner". Beim
+    Unser Symbolsatz heißt immer "FENSTERRahmen-Ordner". Beim
     ersten Lauf ändert sich der Wert von "Adwaita" auf diesen Namen,
     und alle Programme laden neu. Beim zweiten Lauf ändern sich nur
     die Dateien darin - der Name bleibt, also meldet gsettings keine
@@ -778,6 +784,28 @@ def _ordnerfarbe_einzeln(ordner, farbe, faerben, befehl_bauen) -> int:
     return 0
 
 
+def _raeume_alten_namen_weg() -> None:
+    """Reste aus der Zeit als FENSTERWechsel entfernen.
+
+    Läuft bei jedem "anwenden" und findet beim zweiten Mal nichts
+    mehr. Das ist billiger als ein Zustandsmerker, der selbst falsch
+    stehen kann - und es greift auch bei dem, der die neue Fassung
+    auf einen alten Stand legt.
+    """
+    try:
+        from .umzug import raeume_auf
+
+        getan = raeume_auf()
+    except OSError as fehler:
+        print(f"Alte Reste nicht entfernt: {fehler}", file=sys.stderr)
+        return
+
+    if getan:
+        print("Aus der Zeit als FENSTERWechsel entfernt:")
+        for eintrag in getan:
+            print(f"  {eintrag}")
+
+
 def _befehl_verknuepfen(args) -> int:
     """Einen Ordner auf dem Schreibtisch verknüpfen oder die
     Verknüpfung entfernen.
@@ -848,7 +876,7 @@ def _ordnerfarbe_zuruecksetzen(entferne_satz) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     zerleger = argparse.ArgumentParser(
-        prog="fensterwechsel",
+        prog="fensterrahmen",
         description="Eine vertraute Oberfläche für Umsteiger - auf GNOME und KDE Plasma.",
     )
     zerleger.add_argument("--version", action="version", version=__version__)

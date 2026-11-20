@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from fensterwechsel import gnome
-from fensterwechsel.backend import Stand
+from fensterrahmen import gnome
+from fensterrahmen.backend import Stand
 
 from .attrappe import (
     ARCMENU_ORDNER,
@@ -455,7 +455,7 @@ def test_hauptschalter_kommt_vor_dem_einschalten():
 
 
 def test_hintergrund_haengt_am_stil():
-    from fensterwechsel.gnome import hintergrund
+    from fensterrahmen.gnome import hintergrund
 
     assert hintergrund("rand").endswith("hintergrund-vertraut.png")
     assert hintergrund("zentriert").endswith("hintergrund-vertraut.png")
@@ -465,7 +465,7 @@ def test_hintergrund_haengt_am_stil():
 def test_hintergrundbilder_liegen_im_paket():
     from pathlib import Path
 
-    from fensterwechsel.gnome import hintergrund
+    from fensterrahmen.gnome import hintergrund
 
     for stil in ("rand", "original"):
         assert Path(hintergrund(stil)).is_file(), stil
@@ -504,7 +504,7 @@ def test_leiste_an_allen_vier_raendern(leiste, erwartet):
 def test_senkrechte_leiste_ist_breiter():
     """Bei 44 Pixeln wäre die Uhr abgeschnitten - sie steht dort
     übereinander statt nebeneinander."""
-    from fensterwechsel.gnome import leistenbreite
+    from fensterrahmen.gnome import leistenbreite
 
     assert leistenbreite("unten") == leistenbreite("oben") == 44
     assert leistenbreite("links") == leistenbreite("rechts") == 64
@@ -544,11 +544,11 @@ def test_ohne_vorherigen_wert_bleibt_null():
 def test_startsymbol_passt_zur_leistenstaerke():
     """Fest 26 Pixel fielen neben den anderen Symbolen ab.
 
-    Gemeldet am 19.11.2026: "bis auf das FENSTERWechsel Icon sind
+    Gemeldet am 19.11.2026: "bis auf das FENSTERRahmen Icon sind
     alle anderen größer". Bei einer senkrechten Leiste mit 64 Pixeln
     wäre der Unterschied noch deutlicher.
     """
-    from fensterwechsel.gnome import leistenbreite, startsymbol_groesse
+    from fensterrahmen.gnome import leistenbreite, startsymbol_groesse
 
     for leiste in ("unten", "oben", "links", "rechts"):
         groesse = startsymbol_groesse(leiste)
@@ -575,7 +575,7 @@ def test_versionsmeldung_wird_abgeschaltet():
 # Gemeldet von Stephan am 19.11.2026: "Beim erneuten Anmelden haben
 # wir wieder 2 Leisten übereinander."
 #
-# Die Ursache war kein Fehler, sondern ein Widerspruch: FENSTERWechsel
+# Die Ursache war kein Fehler, sondern ein Widerspruch: FENSTERRahmen
 # schaltete dash-to-panel ein, weil die Taskleiste eines der neun
 # Merkmale ist – und die eigene Erweiterung lief daneben auch. Jedes
 # Umstellen brachte beide zurück.
@@ -585,7 +585,7 @@ def test_versionsmeldung_wird_abgeschaltet():
 def test_eigene_leiste_schaltet_die_fremde_ab():
     """Abschalten, nicht übergehen.
 
-    Wer FENSTERWechsel schon einmal mit dash-to-panel benutzt hat, hat
+    Wer FENSTERRahmen schon einmal mit dash-to-panel benutzt hat, hat
     es in enabled-extensions stehen. Es nur nicht einzuschalten ließe
     beide Leisten nebeneinander laufen – genau der gemeldete Fall.
     """

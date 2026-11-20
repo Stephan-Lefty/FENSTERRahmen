@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Legt die beiden Testumgebungen fuer FENSTERWechsel an.
+# Legt die beiden Testumgebungen fuer FENSTERRahmen an.
 #
 #     ./vm-anlegen.sh debian    Debian 13 mit GNOME
 #     ./vm-anlegen.sh arch      Arch Linux mit KDE Plasma
@@ -90,7 +90,7 @@ arch() {
     local werkstatt
     werkstatt="$(mktemp -d)"
 
-    printf 'instance-id: fensterwechsel\nlocal-hostname: arch-kde\n' \
+    printf 'instance-id: fensterrahmen\nlocal-hostname: arch-kde\n' \
         > "${werkstatt}/meta-data"
 
     # Das Setup-Skript wird in user-data eingebettet. runcmd laeuft,

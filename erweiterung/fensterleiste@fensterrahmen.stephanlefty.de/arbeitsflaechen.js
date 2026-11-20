@@ -1,5 +1,5 @@
 /*
- * FENSTERWechsel: Die Arbeitsflächen in der Leiste
+ * FENSTERRahmen: Die Arbeitsflächen in der Leiste
  *
  * Gewuenscht von Stephan am 19.11.2026: ein Schalter dafuer, ob die
  * Arbeitsflaechen in der Leiste stehen, und ein Klick darauf soll

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from fensterwechsel.erkennung import EchteUmgebung, erkenne_desktop, erstelle_bericht
-from fensterwechsel.merkmale import SCHLUESSEL
+from fensterrahmen.erkennung import EchteUmgebung, erkenne_desktop, erstelle_bericht
+from fensterrahmen.merkmale import SCHLUESSEL
 
 from .attrappe import gnome_vollstaendig, plasma_vollstaendig
 

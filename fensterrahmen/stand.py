@@ -21,7 +21,7 @@ ORIGINAL = "original"
 
 def _datenordner() -> Path:
     basis = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-    return Path(basis) / "fensterwechsel"
+    return Path(basis) / "fensterrahmen"
 
 
 def standdatei() -> Path:
@@ -33,7 +33,7 @@ def lies_stand() -> tuple[str, str]:
 
     stil ist ORIGINAL, STIL_LINKS oder STIL_MITTIG; leiste einer der
     vier Plaetze. Ohne Datei gilt (ORIGINAL, LEISTE_UNTEN) - wer
-    FENSTERWechsel noch nie benutzt hat, sitzt vor einem
+    FENSTERRahmen noch nie benutzt hat, sitzt vor einem
     unveraenderten Desktop.
 
     BEIDE Werte, nicht nur der Stil: Sonst kann ein Menueeintrag, der
@@ -65,7 +65,7 @@ def schreibe_stand(stil: str, leiste: str = LEISTE_UNTEN) -> None:
 # ---------------------------------------------------------- Menüeinträge
 #
 # Vier Eintraege statt eines Umschalters, und zwar mit gemeinsamem
-# Namensanfang "FENSTERWechsel: ". Gruende:
+# Namensanfang "FENSTERRahmen: ". Gruende:
 #
 # 1. Ein echtes Untermenue braeuchte eine .directory- plus eine
 #    .menu-Datei nach der XDG-Menuespezifikation. Das ist fragil, und
@@ -82,8 +82,8 @@ def schreibe_stand(stil: str, leiste: str = LEISTE_UNTEN) -> None:
 #
 # Im Startmenue steht fuer einen Eintrag rund eine Handbreit Platz;
 # alles darueber wird mit "..." abgeschnitten. Mit dem ausgeschriebenen
-# "FENSTERWechsel:" davor blieb bei zwei Eintraegen genau
-# "FENSTERWechsel: Win..." uebrig - zweimal dasselbe, nicht
+# "FENSTERRahmen:" davor blieb bei zwei Eintraegen genau
+# "FENSTERRahmen: Win..." uebrig - zweimal dasselbe, nicht
 # unterscheidbar (Stephan, 19.11.2026, mit Bildschirmfoto).
 #
 # Deshalb zweierlei: die Kurzform "FW:" UND das Unterscheidende so
@@ -128,7 +128,7 @@ EINTRAEGE = (
     ),
     (
         "bildschirmfoto",
-        # OHNE "FW:" - das hier ist kein FENSTERWechsel-Befehl,
+        # OHNE "FW:" - das hier ist kein FENSTERRahmen-Befehl,
         # sondern ein Programm, das es sonst nirgends gibt.
         "Bildschirmfoto",
         "Bereich, Fenster oder ganzen Bildschirm aufnehmen – auch als "
@@ -169,7 +169,7 @@ EINTRAEGE = (
 #
 # Die Hinweise auf fehlende Pakete gehen nicht verloren - die zeigt
 # "anwenden" ebenfalls an. Und wer wirklich nachsehen will, hat ein
-# Terminal und tippt "fensterwechsel bericht".
+# Terminal und tippt "fensterrahmen bericht".
 #
 # Drei Eintraege statt vier. In einem Menue fuer Umsteiger zaehlt
 # jede Zeile, die nicht da ist.
@@ -186,10 +186,10 @@ def _anwendungsordner() -> Path:
 
 
 def eintrag_pfad(kennung: str) -> Path:
-    return _anwendungsordner() / f"de.stephanlefty.FENSTERWechsel.{kennung}.desktop"
+    return _anwendungsordner() / f"de.stephanlefty.FENSTERRahmen.{kennung}.desktop"
 
 
-#: Eintraege, die NICHT fensterwechsel aufrufen, sondern etwas
+#: Eintraege, die NICHT fensterrahmen aufrufen, sondern etwas
 #: anderes. Der Schluessel ist die Kennung, der Wert die Exec-Zeile.
 #:
 #: BILDSCHIRMFOTO
@@ -273,7 +273,7 @@ Exec={befehl}
 Icon={symbol}
 Terminal={"true" if terminal else "false"}
 Categories=System;Settings;
-Keywords=Umstieg;Oberfläche;Taskleiste;Startmenü;FENSTERWechsel;
+Keywords=Umstieg;Oberfläche;Taskleiste;Startmenü;FENSTERRahmen;
 """
 
 
@@ -311,7 +311,7 @@ def tote_anheftungen(roh: str, vorhandene: set[str]) -> str | None:
     import re
 
     tot = [
-        d for d in re.findall(r"'(de\.stephanlefty\.FENSTERWechsel\.[^']+)'", roh)
+        d for d in re.findall(r"'(de\.stephanlefty\.FENSTERRahmen\.[^']+)'", roh)
         if d not in vorhandene
     ]
     if not tot:
@@ -401,7 +401,7 @@ def lege_menueeintraege_an(
         if kennung in EXTERNE_BEFEHLE:
             zeile, terminal = EXTERNE_BEFEHLE[kennung], False
         else:
-            zeile, terminal = f"fensterwechsel {befehl}", True
+            zeile, terminal = f"fensterrahmen {befehl}", True
 
         pfad.write_text(
             eintrag_text(
@@ -427,7 +427,7 @@ ABGESCHAFFT = (
     "leiste-rechts",
     # Auch der eine Sammel-Eintrag, der sie ersetzen sollte. Stephan
     # hat die Frage zu Ende gedacht (19.11.2026): "Also brauchen wir
-    # bei FENSTERWechsel nur klassisch, modern und Gnome."
+    # bei FENSTERRahmen nur klassisch, modern und Gnome."
     #
     # Richtig. Wer die Leiste verschieben will, erreicht
     # dash-to-panels Einstellungen mit einem Rechtsklick auf die
@@ -468,7 +468,7 @@ def _entferne_abgeschaffte() -> None:
 # GNOMEs eigener Übersicht; im ArcMenu stehen die Einträge weiterhin
 # flach unter Systemwerkzeuge, und dort trägt das Präfix.
 
-GRUPPE = "fensterwechsel"
+GRUPPE = "fensterrahmen"
 GRUPPE_PFAD = f"/org/gnome/desktop/app-folders/folders/{GRUPPE}/"
 
 
@@ -484,7 +484,7 @@ def gruppe_schritte(desktop: str = "gnome") -> list[list[str]]:
     dateien = ", ".join(f"'{eintrag_pfad(k).name}'" for k, *_ in EINTRAEGE)
     schema = "org.gnome.desktop.app-folders.folder"
     return [
-        ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "name", "FENSTERWechsel"],
+        ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "name", "FENSTERRahmen"],
         ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "translate", "false"],
         ["gsettings", "set", f"{schema}:{GRUPPE_PFAD}", "apps", f"[{dateien}]"],
     ]
@@ -494,7 +494,7 @@ def fremde_dopplungen(dconf_abzug: str) -> list[str]:
     """Findet Gruppen, die dasselbe enthalten wie unsere.
 
     GNOME legt beim Zusammenfassen per Maus eine Gruppe mit zufälliger
-    UUID an. Wer das von Hand gemacht hat und danach FENSTERWechsel
+    UUID an. Wer das von Hand gemacht hat und danach FENSTERRahmen
     laufen lässt, hat zwei Gruppen gleichen Namens mit demselben
     Inhalt nebeneinander (Stephan, 19.11.2026: "aber nicht sauber").
 
@@ -514,7 +514,7 @@ def fremde_dopplungen(dconf_abzug: str) -> list[str]:
                 gefunden.append(kennung)
             kennung = zeile[len("[folders/"):].rstrip("]/")
             hat_unsere = False
-        elif zeile.startswith("apps=") and "de.stephanlefty.FENSTERWechsel." in zeile:
+        elif zeile.startswith("apps=") and "de.stephanlefty.FENSTERRahmen." in zeile:
             hat_unsere = True
 
     if kennung and hat_unsere and kennung != GRUPPE:
@@ -541,7 +541,7 @@ def gruppe_eintragen(vorhandene: list[str]) -> list[str] | None:
 # Einstellungen - Letztere ohne Symbol, weil sie auf ein internes
 # Icon zeigen, das die Oberfläche nicht findet.
 #
-# Stephan wollte die FENSTERWechsel-Befehle dort haben. Sie bringen
+# Stephan wollte die FENSTERRahmen-Befehle dort haben. Sie bringen
 # ihr Symbol aus der .desktop-Datei mit, also erscheint es auch.
 
 #: Welche Eintraege im Startmenue angeheftet werden.

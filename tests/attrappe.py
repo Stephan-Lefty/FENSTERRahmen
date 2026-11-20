@@ -90,7 +90,7 @@ def gnome_mit_eigener_leiste(**kwargs) -> Attrappe:
     - sie hat keines. Der Pfad kommt aus dem Modul selbst, damit der
     Test nicht eine zweite Wahrheit darüber aufmacht, wo gesucht wird.
     """
-    from fensterwechsel import gnome
+    from fensterrahmen import gnome
 
     umgebung = gnome_vollstaendig()
     umgebung.dateien = umgebung.dateien | {gnome.eigene_leiste_pfade()[0]}
