@@ -358,15 +358,22 @@ shows what is really running.
 
 ## Test environment
 
-`vm/` holds the recipes for two virtual machines to verify both
+`vm/` holds the recipes for three virtual machines to verify both
 backends against:
 
 ```
-vm/vm-anlegen.sh debian    # Debian 13 with GNOME
-vm/vm-anlegen.sh arch      # Arch Linux with KDE Plasma
+vm/vm-anlegen.sh debian      # Debian 13 with GNOME 48
+vm/vm-anlegen.sh arch-gnome  # Arch Linux with current GNOME
+vm/vm-anlegen.sh arch        # Arch Linux with KDE Plasma
 ```
 
-Both install unattended. They are throwaway machines with an open
+**Why GNOME twice:** Debian 13 ships GNOME 48 and will keep shipping
+it until the next stable. Arch has the current one. What breaks there
+will break on Debian in two years – but you can find it today, while
+the code is still fresh in your head. The third machine paid for
+itself on day one: three bugs that were invisible on Debian.
+
+All install unattended. They are throwaway machines with an open
 password – none of that belongs on a real computer.
 
 `vm/in-vm.sh` runs commands inside them, `vm/datei-in-vm.sh` copies
@@ -375,7 +382,10 @@ files in – both through the qemu guest agent, without SSH.
 ## Status
 
 Both backends run on real systems: GNOME 48 on Debian 13, Plasma 6.7.5
-on Arch. 204 tests that need no desktop.
+on Arch. 209 tests that need no desktop.
+
+The extension supports **GNOME 48 through 51** – verified at both
+ends: Debian 13 with 48.7 and Arch with 51.1.
 
 The extension has been exercised on the Debian VM – panel, start
 menu, search, both context menus, icon sizes, switching icon theme

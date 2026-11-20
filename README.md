@@ -369,15 +369,23 @@ neue Anmeldung zeigt, was wirklich läuft.
 
 ## Testumgebung
 
-Unter `vm/` liegen die Rezepte für zwei virtuelle Maschinen, auf denen
+Unter `vm/` liegen die Rezepte für drei virtuelle Maschinen, auf denen
 sich beide Backends gegenprüfen lassen:
 
 ```
-vm/vm-anlegen.sh debian    # Debian 13 mit GNOME
-vm/vm-anlegen.sh arch      # Arch Linux mit KDE Plasma
+vm/vm-anlegen.sh debian      # Debian 13 mit GNOME 48
+vm/vm-anlegen.sh arch-gnome  # Arch Linux mit aktuellem GNOME
+vm/vm-anlegen.sh arch        # Arch Linux mit KDE Plasma
 ```
 
-Beide installieren unbeaufsichtigt. Es sind Wegwerf-Maschinen mit
+**Warum zweimal GNOME:** Debian 13 liefert GNOME 48 und wird es bis
+zum nächsten Stable liefern. Arch hat die aktuelle Fassung. Was dort
+bricht, bricht in zwei Jahren auch auf Debian – nur findet man es
+heute noch, solange man den Code im Kopf hat. Die dritte Maschine hat
+sich am ersten Tag bezahlt gemacht: drei Fehler, die auf Debian
+unsichtbar waren.
+
+Alle installieren unbeaufsichtigt. Es sind Wegwerf-Maschinen mit
 offenem Passwort – nichts davon gehört auf einen echten Rechner.
 
 `vm/in-vm.sh` führt Befehle darin aus, `vm/datei-in-vm.sh` kopiert
@@ -386,7 +394,10 @@ Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
 ## Stand
 
 Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
-Plasma 6.7.5 unter Arch. 204 Tests, die ohne Desktop auskommen.
+Plasma 6.7.5 unter Arch. 209 Tests, die ohne Desktop auskommen.
+
+Die eigene Erweiterung trägt **GNOME 48 bis 51** – auf beiden Enden
+nachgesehen: Debian 13 mit 48.7 und Arch mit 51.1.
 
 Die eigene Erweiterung ist in der Debian-VM erprobt – Leiste,
 Startmenü, Suche, beide Menüs der rechten Maustaste, Symbolgrößen,

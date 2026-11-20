@@ -307,7 +307,17 @@ GNOMEs eigener Weg, er ist größer zu treffen und er funktioniert.
   abzufragen statt der Zahlen 1 und 3. Das ist die Falle an dieser
   Stelle. Erst am Gerät nachsehen, dann bauen.
 
-- **Nur ein Symbol für die Schnelleinstellungen statt drei.**
+- ~~**Nur ein Symbol für die Schnelleinstellungen statt drei.**~~ –
+  **entschieden am 20.11.2026: bleibt bei dreien.** Stephan: „Das
+  mit dem Dreier-Symbol lassen wir."
+
+  Es ist GNOMEs Verhalten, es funktioniert, und es ist überall im
+  System gleich. Ein Eingriff hätte nur das Aussehen geändert, nicht
+  die Bedienung – und jede Abweichung von GNOMEs eigenem Verhalten
+  ist später eine Stelle, die bei einer neuen Fassung nachgezogen
+  werden muss.
+
+  Der ursprüngliche Gedanke, zum Nachlesen:
   Gefragt von Stephan: „Die drei Icons unter der Uhrzeit verlinken
   zum selben Menü. Ist das richtig?" – Ja, seit GNOME 43 sind
   Netzwerk, Lautstärke und Ein/Aus *ein* Knopf; die Symbole darin

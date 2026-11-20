@@ -11,7 +11,26 @@ vm/*.qcow2
 vm/*.iso
 vm/bereitstellung/
 
-# Die Wallpaper-Quellen. Ausgeliefert wird die aufbereitete Fassung
-# unter fensterrahmen/wallpaper/ - beides im Repo zu fuehren hiesse,
-# dieselben Bilder zweimal zu versionieren.
+# Das gebaute Paket. Es entsteht aus dem Repo, gehoert also nicht
+# hinein - gebaut wird mit ./paket-bauen.sh.
 *.deb
+
+# Papierkoerbe. Der Freigabeordner docs/bilder/ ist aus den
+# Test-VMs eingehaengt; wer dort eine Datei loescht, legt einen
+# .Trash-1000-Ordner an. Am 20.11.2026 sind so 20 geloeschte
+# Bildschirmfotos ins Repo gewandert, weil ein "git add -A" alles
+# mitnahm.
+.Trash-*/
+
+# Rohe Bildschirmfotos aus den Test-VMs.
+#
+# Sie landen hier, weil der Ordner in die VMs eingehaengt ist - und
+# genau deshalb sollen sie NICHT von selbst im Repo landen. Was in
+# die Anleitung soll, wird ausgesucht und einzeln aufgenommen:
+#
+#     git add -f "docs/bilder/<name>.png"
+#
+# Vorher nachsehen, was auf dem Bild steht: Dateinamen, Pfade,
+# Mailadressen. Ein Bildschirmfoto zeigt mehr, als man beim
+# Druecken im Sinn hatte.
+docs/bilder/

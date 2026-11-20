@@ -4,6 +4,87 @@
 
 The version number lives solely in `fensterrahmen/__init__.py`.
 
+## 0.3.0 – 20 November 2026
+
+**FENSTERRahmen now runs on GNOME 48 through 51** – from a single
+edition.
+
+### The Super key opens the start menu
+
+The last foreign body: on the familiar system this key opens the
+start menu; under GNOME it opens the overview – precisely what
+FENSTERRahmen sets out to hide.
+
+**Rehung, not rebuilt**, the same principle as for the clock and
+system icons. GNOME reads the key via `org.gnome.mutter
+overlay-key` and then calls `Main.overview.toggle()`. We replace
+that single method. A keybinding of our own was not an option –
+Mutter only accepts combinations containing at least one ordinary
+key.
+
+**A second press closes it again**, which took a second change:
+GNOME permits the key only in certain action modes, and **POPUP is
+not among them** – which is exactly the mode the shell is in while
+a menu is open. Mutter then swallows the press entirely. Stephan's
+observation – "not even a flicker" – was the clue: a delivered but
+ignored keypress would have left a trace somewhere.
+
+Switchable, on by default. Also: **Super+D shows the desktop.**
+
+### GNOME 48 to 51 from one edition
+
+A third test environment – Arch with GNOME Shell 51.1 – found three
+bugs that were invisible on Debian:
+
+- **`St.BoxLayout.vertical` is gone.** The extension would not even
+  start under GNOME 51. `orientation` works in both: GNOME's own
+  code already uses it 42 times under 48, and `vertical` not once.
+- **`metadata.json` listed only `48`.** GNOME 51 therefore marked
+  it *out of date* and refused to enable it. It now lists 48 to 51
+  – but only after it actually ran there. A version list is a
+  promise, not a wish.
+- **The check for the Nautilus binding** pinned `4.0`. Arch ships
+  `4.1`, so the check reported "missing" while the binding was
+  there. The extension itself pins nothing.
+
+Verified on both: Debian 13 with 48.7 and Arch with 51.1, both
+ACTIVE, panel present, no errors.
+
+### One copy that masked everything
+
+`~/.local/share/gnome-shell/extensions` takes **precedence** over
+`/usr/share`. With an older version sitting there, the shell loaded
+that one – and every system-wide install looked as though it had
+done nothing. This invalidated several checks over a full day, and
+one of them had carried a decision.
+
+`installieren.sh --system` now warns about it and names the command
+to remove it; `deinstallieren.sh` clears both locations.
+
+The worst kind of bug in this project is not the setting that does
+nothing – it is the **check** that measures nothing and still
+returns a result.
+
+### Three decisions that led nowhere
+
+Recorded so nobody reopens them:
+
+- **Ctrl+Alt+Del stays the logout dialog.** On Windows the sequence
+  does not open the task manager but an intermediate screen with
+  *Lock, Sign out, Task Manager*. GNOME's dialog is closer to that.
+  The system monitor sits on Ctrl+Shift+Esc.
+- **The three quick-settings icons stay.** Since GNOME 43 they are
+  one button; merging them would have changed the looks, not the
+  behaviour.
+- **Dragging windows in the workspace preview is dropped.** Three
+  windows in a 51 × 30 pixel tile yield three handles that overlap.
+
+### Numbers
+
+209 tests, CI against Python 3.11 and 3.13. Three test
+environments: Debian 13 with GNOME 48, Arch with GNOME 51, Arch
+with Plasma 6.
+
 ## 0.2.0 – 20 November 2026
 
 Up to this release the program was called **FENSTERWechsel** ("window

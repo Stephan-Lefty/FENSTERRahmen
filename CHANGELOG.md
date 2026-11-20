@@ -4,6 +4,91 @@
 
 Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
+## 0.3.0 – 20.11.2026
+
+**FENSTERRahmen läuft jetzt auf GNOME 48 bis 51** – aus einer
+einzigen Edition.
+
+### Die Super-Taste öffnet das Startmenü
+
+Der letzte Fremdkörper: Auf dem gewohnten System öffnet diese
+Taste das Startmenü, unter GNOME die Übersicht – also genau das,
+was FENSTERRahmen verbergen soll.
+
+**Umgehängt, nicht nachgebaut**, derselbe Grundsatz wie bei Uhr
+und Systemsymbolen. GNOME liest die Taste über
+`org.gnome.mutter overlay-key` und ruft daraufhin
+`Main.overview.toggle()`. Ersetzt wird genau diese eine Methode.
+Ein eigenes Tastenkürzel ginge nicht – Mutter nimmt nur
+Kombinationen mit mindestens einer normalen Taste.
+
+**Der zweite Druck schließt wieder**, und dafür war ein zweiter
+Eingriff nötig: GNOME erlaubt die Taste nur in bestimmten
+Zuständen, und **POPUP fehlt** darin – genau darin ist die Shell,
+solange ein Menü offen ist. Mutter verschluckt den Druck dann
+vollständig. Stephans Beobachtung „nicht mal ein Zucken" war der
+Hinweis; ein zugestellter, aber unbeachteter Tastendruck hätte
+irgendwo eine Spur hinterlassen.
+
+Abschaltbar, Vorgabe ein. Dazu: **Super+D zeigt den Schreibtisch.**
+
+### GNOME 48 bis 51 aus einer Edition
+
+Eine dritte Testumgebung – Arch mit GNOME Shell 51.1 – hat drei
+Fehler gefunden, die auf Debian unsichtbar waren:
+
+- **`St.BoxLayout.vertical` gibt es nicht mehr.** Die Erweiterung
+  startete unter GNOME 51 gar nicht. `orientation` geht in beiden:
+  GNOMEs eigener Code benutzt es schon unter 48 an 42 Stellen und
+  `vertical` an keiner einzigen.
+- **`metadata.json` nannte nur `48`.** GNOME 51 meldete deshalb
+  *veraltet* und schaltete die Erweiterung nicht ein. Jetzt stehen
+  48 bis 51 drin – aber erst, nachdem es dort wirklich lief. Eine
+  Fassungsangabe ist ein Versprechen, kein Wunsch.
+- **Die Prüfung auf die Nautilus-Anbindung** nagelte `4.0` fest.
+  Arch liefert `4.1`, die Prüfung meldete also „fehlt", obwohl die
+  Anbindung da war. Die Erweiterung selbst nagelt nichts fest.
+
+Auf beiden Fassungen nachgesehen: Debian 13 mit 48.7 und Arch mit
+51.1, beide ACTIVE, Leiste steht, keine Fehler.
+
+### Eine Kopie, die alles überdeckte
+
+`~/.local/share/gnome-shell/extensions` hat **Vorrang** vor
+`/usr/share`. Lag dort eine ältere Fassung, lud die Shell diese –
+und jede systemweite Installation sah aus, als hätte sie nichts
+bewirkt. Das entwertete mehrere Prüfungen eines ganzen Tages, und
+eine davon trug eine Entscheidung.
+
+`installieren.sh --system` warnt jetzt davor und nennt den
+Löschbefehl, `deinstallieren.sh` räumt beide Orte ab.
+
+Die schlimmste Fehlersorte in diesem Projekt ist nicht die, bei
+der eine Einstellung nichts tut – es ist die, bei der auch die
+**Prüfung** nichts misst und trotzdem ein Ergebnis liefert.
+
+### Drei Entscheidungen, die zu nichts führten
+
+Auch das gehört ins Protokoll, damit niemand sie noch einmal
+aufrollt:
+
+- **Strg+Alt+Entf bleibt der Abmeldedialog.** Unter Windows führt
+  die Folge nicht zum Task-Manager, sondern auf einen
+  Zwischenschirm mit *Sperren, Abmelden, Task-Manager*. GNOMEs
+  Dialog ist dem näher. Der Systemmonitor liegt auf
+  Strg+Umschalt+Esc.
+- **Die drei Schnelleinstellungs-Symbole bleiben.** Seit GNOME 43
+  sind sie ein Knopf; sie zu einem zusammenzufassen hätte nur das
+  Aussehen geändert, nicht die Bedienung.
+- **Fenster in der Flächenvorschau zu ziehen ist verworfen.** Drei
+  Fenster in einer 51 × 30 Pixel großen Kachel ergeben drei
+  Griffe, die einander überdecken.
+
+### Zahlen
+
+209 Tests, CI gegen Python 3.11 und 3.13. Drei Testumgebungen:
+Debian 13 mit GNOME 48, Arch mit GNOME 51, Arch mit Plasma 6.
+
 ## 0.2.0 – 20.11.2026
 
 Das Programm hieß bis zu dieser Fassung **FENSTERWechsel**. Der neue
