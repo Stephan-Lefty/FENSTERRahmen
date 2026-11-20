@@ -52,7 +52,12 @@ include = ["fensterrahmen*"]
 # Repo: ArcMenu bekommt einen DATEIPFAD und liest die Datei zur
 # Laufzeit. Ein Pfad ins Quellverzeichnis waere nach einer
 # Installation ungueltig.
-fensterrahmen = ["bilder/*.png"]
+#
+# Die Wallpaper liegen in einem eigenen Unterordner, nicht bei den
+# Symbolen: Es sind zwoelf Dateien zu je einigen Megabyte, und wer
+# den Bilderordner oeffnet, soll nicht zwischen Leistensymbolen
+# nach einem Hintergrundbild suchen muessen.
+fensterrahmen = ["bilder/*.png", "wallpaper/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

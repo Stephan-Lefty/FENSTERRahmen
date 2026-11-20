@@ -366,14 +366,9 @@ def _sorge_fuer_hintergruende(desktop: str) -> None:
         return
 
     try:
-        from .gnome import bild
-        from .hintergruende import trage_ein
+        from .hintergruende import trage_ein, wallpaperordner
 
-        # bild("x") liefert den vollen Pfad einer Datei im
-        # Bilderordner - dessen Elternteil ist der Ordner selbst.
-        # bild("") wäre der Ordner MIT Schrägstrich, und .parent
-        # führte eine Ebene zu weit nach oben.
-        trage_ein(Path(bild("probe.png")).parent)
+        trage_ein(wallpaperordner())
     except OSError as fehler:
         print(f"Hintergrundbilder nicht eingetragen: {fehler}", file=sys.stderr)
 

@@ -38,17 +38,50 @@ from xml.sax.saxutils import escape
 
 #: Die Bilder und wie sie in der Auswahl heissen sollen.
 #:
+#: Je ein Paar aus heller und dunkler Fassung. GNOME fuehrt beide
+#: getrennt (picture-uri und picture-uri-dark) und wechselt mit dem
+#: Systemstil - wer den dunklen Stil einschaltet, bekommt das
+#: dunkle Bild, ohne etwas umzustellen.
+#:
+#: Vorher stand in beiden Feldern dasselbe Bild. Das war kein
+#: Fehler, aber eine verschenkte Haelfte: Die Moeglichkeit war da
+#: und wurde nicht benutzt, weil es nur ein Bild gab.
+#:
 #: Die Namen stehen bewusst ohne Marken da: In einer Liste neben
 #: "Fold" und "Pills" waere ein fremder Produktname eine
 #: Produktbezeichnung, und genau darauf kommt es rechtlich an.
 BILDER = (
-    ("hintergrund-vertraut.png", "FENSTERRahmen – Vertraut"),
-    ("hintergrund-gnome.png", "FENSTERRahmen – GNOME"),
+    ("blaue-wellenlandschaft", "Blaue Wellenlandschaft"),
+    ("leuchtende-wellen", "Leuchtende Wellen"),
+    ("neon-wellen", "Neonwellen"),
+    ("blaue-wellenlandschaft-mit-icon", "Blaue Wellenlandschaft mit Zeichen"),
+    ("leuchtende-wellen-mit-icon", "Leuchtende Wellen mit Zeichen"),
+    ("neon-wellen-mit-icon", "Neonwellen mit Zeichen"),
 )
+
+#: Wie die beiden Fassungen eines Motivs heissen.
+#:
+#: Die Endungen stammen aus Stephans Dateinamen und werden nicht
+#: uebersetzt: Ein zweites Benennungsschema waere eine Zuordnung,
+#: die beim naechsten Bild vergessen wird.
+HELL = "-light-mode.png"
+DUNKEL = "-dark-mode.png"
 
 #: Name der Beschreibungsdatei. Mit Praefix, damit sie sich von
 #: Debians eigenen unterscheidet und beim Aufraeumen auffindbar ist.
 DATEINAME = "de.stephanlefty.FENSTERRahmen.xml"
+
+
+def wallpaperordner() -> Path:
+    """Wo die mitgelieferten Hintergrundbilder liegen.
+
+    Im Paket, nicht im Repo - aus demselben Grund wie die Symbole:
+    Die Beschreibung nennt GNOME einen DATEIPFAD, und der wird bei
+    jedem Oeffnen der Auswahl gelesen. Ein Pfad ins
+    Quellverzeichnis waere nach einer Installation ungueltig, und
+    die Auswahl zeigte sechs leere Kacheln.
+    """
+    return Path(__file__).parent / "wallpaper"
 
 
 def eigenschaftsordner() -> Path:
@@ -68,23 +101,31 @@ def beschreibung_text(bildordner: Path) -> str:
     es nicht, aber eine Datei, die anders aussieht als ihre
     Nachbarn, laedt zu der Frage ein, ob sie richtig ist.
 
-    picture-uri und picture-uri-dark fuehrt GNOME 48 getrennt;
-    hier steht fuer beide dasselbe Bild. Ein eigenes Dunkelbild
-    haetten wir nicht, und ein fehlendes filename-dark laesst den
-    Eintrag im dunklen Stil leer.
+    picture-uri und picture-uri-dark fuehrt GNOME 48 getrennt, und
+    jedes Motiv gibt es in beiden Fassungen. Wer den dunklen Stil
+    einschaltet, bekommt das dunkle Bild - ohne etwas umzustellen
+    und ohne einen zweiten Eintrag in der Auswahl.
+
+    FEHLT EINE DER BEIDEN FASSUNGEN, wird der Eintrag ganz
+    weggelassen. Ein halbes Paar waere schlimmer als keines: Die
+    Vorschau zeigte ein Bild, und beim Wechsel des Stils bliebe der
+    Schreibtisch leer.
     """
     zeilen = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">',
         "<wallpapers>",
     ]
-    for datei, name in BILDER:
-        pfad = escape(str(bildordner / datei))
+    for stamm, name in BILDER:
+        hell = bildordner / f"{stamm}{HELL}"
+        dunkel = bildordner / f"{stamm}{DUNKEL}"
+        if not (hell.is_file() and dunkel.is_file()):
+            continue
         zeilen += [
             '  <wallpaper deleted="false">',
             f"    <name>{escape(name)}</name>",
-            f"    <filename>{pfad}</filename>",
-            f"    <filename-dark>{pfad}</filename-dark>",
+            f"    <filename>{escape(str(hell))}</filename>",
+            f"    <filename-dark>{escape(str(dunkel))}</filename-dark>",
             "    <options>zoom</options>",
             "    <shade_type>solid</shade_type>",
             "    <pcolor>#1a4d8f</pcolor>",
