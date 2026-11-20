@@ -4,11 +4,137 @@
 
 Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
+## 0.2.0 – 20.11.2026
+
+Das Programm hieß bis zu dieser Fassung **FENSTERWechsel**. Der neue
+Name passt zum neuen Symbol und ist der gleichbleibende Teil: Ein
+Rahmen ist das, was bleibt, wenn man das Fenster wechselt.
+
+Wichtiger als der Name ist, was darunter geschah: **Die Taskleiste
+und das Startmenü kommen jetzt aus diesem Repository.** Zwei der
+vier fremden Erweiterungen sind damit überflüssig.
+
+### Der eigene Unterbau
+
+Entschieden, nachdem Stephan gefragt hatte, ob sich dash-to-panel
+nicht selbst nachbauen ließe: „Ziel muss sein, dass FENSTERRahmen
+keine zusätzlichen Tools von Dritten benötigt."
+
+Die Erweiterung unter `erweiterung/` bringt mit:
+
+- **Leiste an allen vier Rändern**, klassisch (Symbole am Rand) oder
+  modern (in der Mitte). Stehend ist sie nicht nur gedreht: Die
+  Programme tragen dort keine Titel, und die Uhr bricht um.
+- **Ein Symbol je Programm**, nicht je Fenster. Ein angeheftetes
+  Programm steht immer an derselben Stelle – ob es läuft oder nicht.
+  Läuft es, bekommt es Beschriftung und einen Laufstrich.
+- **Startmenü** mit Kategorien aus den `.desktop`-Dateien, Suche über
+  GNOMEs eigene Suchfunktion (findet Firefox unter „Browser") und
+  Programmliste.
+- **Uhr und Systemsymbole** aus GNOMEs oberer Leiste – **umgehängt,
+  nicht nachgebaut**. Kalender, Lautstärke, Netzwerk und Abmelden
+  funktionieren unverändert weiter.
+- **Arbeitsflächen**, abschaltbar, als Zahlen oder als Grundriss, in
+  dem offene Fenster als Rechtecke stehen.
+- **Rechtsklick auf die Leiste**: Stil, Rand, Sichtbarkeit,
+  Arbeitsflächen und der Weg zurück zu GNOME.
+- **Rechtsklick auf ein Programmsymbol**: GNOMEs eigenes `AppMenu` –
+  Fenster, neues Fenster, anheften, App-Details, beenden.
+
+### Farbe
+
+- **Die Leiste** in jeder Farbe und von 0 bis 100 % Sichtbarkeit.
+- **Die Schrift richtet sich nach der Leiste**, nicht nach dem
+  Systemstil: Eine weiße Leiste braucht dunkle Schrift, auch im
+  dunklen Modus. Gerechnet wird mit der relativen Leuchtdichte nach
+  WCAG 2.1 – Grün hat den Mittelwert 57 und braucht trotzdem dunkle
+  Schrift.
+- **Programmsymbole** wahlweise im Original, in Graustufen oder
+  einfarbig in einem Wunschton. Gilt in Leiste und Startmenü; was
+  andere Fenster zeichnen, erreicht kein Effekt.
+- **Ordnersymbole** systemweit in einer Farbe, einzelne Ordner
+  abweichend. Gedreht wird der Farbton, nicht ersetzt die Farbe –
+  jeder der fünf Adwaita-Töne behält seine Helligkeit, und die grauen
+  Konturen bleiben grau, weil Grau keinen Farbton hat.
+
+### Im Dateimanager
+
+Eine eigene Erweiterung (braucht `python3-nautilus`) bringt zwei
+Einträge ins Kontextmenü eines Ordners:
+
+- **Ordnerfarbe** mit GNOMEs acht Palettenfarben und
+  „Standardfarbe" zum Abwählen.
+- **Auf dem Schreibtisch anzeigen** – eine Verknüpfung, die die
+  Farbe des Ordners mitnimmt. Nautilus hatte das einmal und hat es
+  ausgebaut.
+
+### Kleinigkeiten mit Wirkung
+
+- **Bildschirmfoto als Menüeintrag.** Seit GNOME 42 steckt es in der
+  Shell und hat kein Programm mehr – wer es sucht, sucht es unter den
+  Programmen. Aufgerufen über das Portal, weil die Shell fremde
+  Aufrufer abweist.
+- **Die mitgelieferten Hintergrundbilder** stehen in GNOMEs Auswahl
+  neben Debians eigenen.
+- **Die eigene Leiste hat Vorrang.** Ist sie installiert, werden
+  dash-to-panel und ArcMenu *ausgeschaltet* – nicht übergangen. Wer
+  sie vorher benutzt hatte, bekam sonst zwei Leisten übereinander.
+
+### Was beim Umbenennen nicht umgezogen ist
+
+Das Einstellungsschema heißt weiterhin
+`org.gnome.shell.extensions.fensterleiste` und liegt unter
+`/org/gnome/shell/extensions/fensterleiste/` – beides ohne den
+Produktnamen. Ein Schema umzubenennen kostet die Einstellungen aller
+Benutzer; dafür muss es einen Grund geben, und „der Produktname steht
+drin" ist keiner, wenn er gar nicht drinsteht.
+
+Was umziehen musste – Symbolsatz, Erweiterung, Menüeinträge,
+Hintergrund-Beschreibung –, räumt `umzug.py` beim ersten `anwenden`
+weg. Die Reihenfolge ist dabei entscheidend: Erst wird `icon-theme`
+zurückgestellt, dann der alte Satz gelöscht. Andersherum zeigte die
+Einstellung einen Moment lang auf einen Satz, den es nicht mehr gibt
+– und das heißt nicht „Standardsymbole", sondern **gar keine**.
+
+### Elf Fehler derselben Art
+
+Die Liste in der README ist von fünf auf elf gewachsen. Alle haben
+dieselbe Form: **ein Wert, der dasteht und nichts tut**, ohne
+Fehlermeldung. Sechs kamen beim Bau der eigenen Erweiterung dazu:
+
+- `x_align` wirkt in Clutter nur zusammen mit `x_expand` – sonst
+  landet der Inhalt mittig. Programme und Uhr lagen übereinander.
+- In einem `FixedLayout` bekommt ein Kind die Größe, die es sich
+  *wünscht*. Ein leeres `St.Widget` wünscht sich nichts; die
+  Fensterrechtecke waren ein Pixel groß.
+- Mit `connect` angemeldete Handler laufen **nach** dem eingebauten.
+  Das Menü war offen, bevor unser `EVENT_STOP` gelesen wurde.
+- `skip_taskbar` ist ein X11-Hinweis und unter Wayland wirkungslos.
+  Das Fenster der Schreibtischsymbole stand als Knopf in der Leiste.
+- `should_show()` gehört `Gio.AppInfo`, nicht `Shell.App`. Die Suche
+  warf bei jedem Tastendruck eine Ausnahme und sah aus, als fände sie
+  nichts.
+- Gezeichnete Rechtecke ohne Stylesheet-Eintrag sind unsichtbar.
+
+Dazu eine Lehre, die nicht im Code steht: Dreimal lag die Logik in
+der Nautilus-Erweiterung statt im Befehl. Sie wird nur beim Start des
+Dateimanagers geladen – also wirkte sie manchmal und manchmal nicht.
+**Was eine Wirkung hat, gehört in den Befehl; was nur darauf zeigt,
+ins Menü.**
+
+### Zahlen
+
+176 Tests, CI gegen Python 3.11 und 3.13. Die eigene Erweiterung ist
+in der Debian-13-VM erprobt – Leiste an allen vier Rändern, beide
+Stile, Startmenü, Suche, beide Kontextmenüs, Farben und der Weg
+zurück zu GNOME.
+
 ## 0.1.0 – 19.11.2026
 
-Erste Fassung. Das Plasma-Backend ist auf Plasma 6.7.5 erprobt, das
-GNOME-Backend noch nicht auf einem laufenden GNOME – wer es benutzt,
-sieht sich vorher den Trockenlauf an.
+Erste Fassung, damals unter dem Namen FENSTERWechsel. Das
+Plasma-Backend ist auf Plasma 6.7.5 erprobt, das GNOME-Backend noch
+nicht auf einem laufenden GNOME – wer es benutzt, sieht sich vorher
+den Trockenlauf an.
 
 **Was es tut**
 
@@ -47,7 +173,7 @@ sieht sich vorher den Trockenlauf an.
 Alle drei hätten eine Einstellung erzeugt, die gesetzt *aussieht* und
 nichts tut:
 
-- **ArcMenu benennt seine Layouts um.** v65 (Debian 13) schreibt
+- **ArcMenu benennt seine Layouts um.** v65 (Debian trixie) schreibt
   `Mint`, `Redmond`, `Eleven` groß, der aktuelle master schreibt sie
   klein. Ein ungültiger Wert wird nicht abgewiesen – das Menü fällt
   still auf `Default` zurück. Der Name wird deshalb zur Laufzeit aus

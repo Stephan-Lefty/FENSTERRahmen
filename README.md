@@ -228,6 +228,12 @@ entfernt hat:
 sudo apt install adwaita-icon-theme-legacy
 ```
 
+Für die Ordnerfarben im Kontextmenü des Dateimanagers:
+
+```
+sudo apt install python3-nautilus
+```
+
 FENSTERRahmen enthält keine Zeile fremden Codes. Es installiert
 nichts und stellt nur ein, was vorhanden ist – was fehlt, steht als
 Hinweis im Bericht, mit dem Befehl zum Nachinstallieren.
@@ -309,7 +315,7 @@ Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
 ## Stand
 
 Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
-Plasma 6.7.5 unter Arch. 156 Tests, die ohne Desktop auskommen.
+Plasma 6.7.5 unter Arch. 176 Tests, die ohne Desktop auskommen.
 
 Die eigene Erweiterung ist in der Debian-VM erprobt – Leiste,
 Startmenü, Suche, beide Menüs der rechten Maustaste und der Weg

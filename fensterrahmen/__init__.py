@@ -5,4 +5,4 @@ wiederholen ging bei MailBurg schief: dort blieb pyproject.toml bei 0.1.0
 stehen, waehrend das Programm laengst etwas anderes meldete.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

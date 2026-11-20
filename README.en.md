@@ -64,12 +64,35 @@ Tools**. Which ones depends on where you currently are:
 "Back" would be a click into the void while you are already there –
 so that entry only appears once it can do something.
 
-**Where the panel sits is dash-to-panel's own setting:** right-click
-the panel, then *Dash to Panel Settings*. Four buttons at the top –
-bottom, top, left, right – with the panel thickness next to them. It
-shows the effect immediately and does more than FENSTERRahmen would
-offer. Duplicating a feature the original handles better does not
-make a program more helpful, only bigger.
+**Everything else lives on the right-click of the panel.** Style,
+edge, visibility, workspaces and the way back to GNOME:
+
+```
+Klassisch
+Modern
+────────────────────────────
+Leiste am Rand: Unten      ▸
+────────────────────────────
+Sichtbar 82 %   ▬▬▬▬▬▬▬●──
+────────────────────────────
+Arbeitsflächen anzeigen    ○
+────────────────────────────
+Weitere Einstellungen …
+────────────────────────────
+Zurück zu GNOME
+```
+
+Colour and the menu button's icon sit under *Weitere Einstellungen* –
+a shell menu can show neither a colour picker nor a file dialog, a
+window can.
+
+This separates two things: **switching over** is a decision you make
+once. **Setting up** is fine-tuning something you have in front of
+you – and belongs where you point at it.
+
+**Right-click on an application icon** shows that application's menu
+instead: its open windows, new window, pin, quit. That is GNOME's own
+app menu, the same one as in the overview.
 
 The command line still offers it, see `--leiste` below.
 
@@ -135,8 +158,8 @@ fensterrahmen erklaeren
 
 | | GNOME | Plasma |
 |---|---|---|
-| Taskbar at the bottom | Dash-to-Panel | built in |
-| Start menu with app list | ArcMenu | built in |
+| Taskbar at the bottom | **our own extension** | built in |
+| Start menu with app list | **our own extension** | built in |
 | Window buttons on the right | setting | built in |
 | Alt+Tab switches single windows | setting | built in |
 | Windows snap into corners | Tiling Assistant | built in |
@@ -152,27 +175,68 @@ hunting for a fault that isn't there.
 On GNOME there is more: a wallpaper matching the style, a custom start
 button icon and a nearly transparent panel.
 
-## On GNOME: four extensions
+## Our own extension
 
-They come from Debian's package sources, not from this repository:
+The panel and the start menu come from this repository, under
+`erweiterung/`. Install them with:
 
 ```
-sudo apt install gnome-shell-extension-dash-to-panel \
-                 gnome-shell-extension-arc-menu \
-                 gnome-shell-extension-tiling-assistant \
+erweiterung/installieren.sh
+```
+
+The script does more than copy – it also compiles the settings
+schema. That is not optional: as soon as an extension names a
+`settings-schema`, it loads **only** with a compiled schema. Not
+"without settings", but not at all. The script therefore checks
+afterwards that the shell really finds it.
+
+What the extension brings:
+
+- a panel on all four edges, classic or centred
+- pinned applications and open windows, one icon per application
+- a start menu with categories, search and an application list
+- clock and system icons **moved** out of GNOME's top bar
+- workspaces, switchable off, as numbers or as a floor plan
+- right-click on the panel: every setting
+- right-click on an icon: GNOME's own app menu
+
+**Moved, not rebuilt** – that is the principle behind it. Writing a
+clock is quick; writing a calendar, a volume control, a network menu
+and a logout dialog is not. All of that hangs off GNOME's `dateMenu`
+and `quickSettings`, and it keeps working when you put them
+elsewhere. Same for the app menu: GNOME's `AppMenu` does more than a
+rebuild would, and it is identical everywhere in the system.
+
+## Two extensions from the package sources
+
+Two of the nine features still need third-party extensions:
+
+```
+sudo apt install gnome-shell-extension-tiling-assistant \
                  gnome-shell-extension-desktop-icons-ng
 ```
 
-Also recommended, because GNOME 48 dropped the category icons for the
-start menu from Adwaita:
+Also recommended, because GNOME 48 dropped the category icons from
+Adwaita:
 
 ```
 sudo apt install adwaita-icon-theme-legacy
 ```
 
+For the folder colours in the file manager's context menu:
+
+```
+sudo apt install python3-nautilus
+```
+
 FENSTERRahmen contains no third-party code. It installs nothing and
 only configures what is present – anything missing appears in the
 report as a note, together with the command to install it.
+
+**Where our own extension is present, it wins.** dash-to-panel and
+ArcMenu are then switched off, not bypassed: anyone who has used
+FENSTERRahmen with them before would otherwise end up with two
+panels stacked on top of each other.
 
 ## How it is built
 
@@ -204,6 +268,21 @@ produced an error message – the program reported success every time.
   what else is configured.
 - dash-to-panel stores per screen under the monitor's identifier; a
   value under `"0"` is discarded on its next save.
+- **Clutter only evaluates `x_align` when `x_expand` is set.**
+  Otherwise content ends up centred – applications and clock
+  overlapped.
+- **In a `FixedLayout` a child gets the size it asks for.** An empty
+  `St.Widget` asks for nothing; `width` in the constructor had no
+  effect and the rectangles were one pixel wide.
+- **Handlers registered with `connect` run after the built-in one.**
+  The menu was already open before our `EVENT_STOP` was read.
+- **`skip_taskbar` is an X11 hint.** It does nothing under Wayland –
+  the desktop-icons window appeared as a button in the panel.
+- `should_show()` belongs to `Gio.AppInfo`, not `Shell.App`. Search
+  threw an exception on every keystroke and looked like it found
+  nothing.
+- Drawn rectangles without a stylesheet rule are invisible. The code
+  was right, a colour was missing.
 
 That is why the source carries long explanations. Not because the code
 is complicated, but because the reason for these lines becomes
@@ -228,7 +307,10 @@ files in – both through the qemu guest agent, without SSH.
 ## Status
 
 Both backends run on real systems: GNOME 48 on Debian 13, Plasma 6.7.5
-on Arch. 134 tests that need no desktop.
+on Arch. 176 tests that need no desktop.
+
+The extension has been exercised on the Debian VM – panel, start
+menu, search, both context menus, colours and the way back to GNOME.
 
 Open points are listed in [TODO.md](TODO.md). The biggest: the Plasma
 backend does not know the styles and panel positions yet – there the
