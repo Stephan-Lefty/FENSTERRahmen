@@ -14,3 +14,4 @@ vm/bereitstellung/
 # Die Wallpaper-Quellen. Ausgeliefert wird die aufbereitete Fassung
 # unter fensterrahmen/wallpaper/ - beides im Repo zu fuehren hiesse,
 # dieselben Bilder zweimal zu versionieren.
+*.deb
