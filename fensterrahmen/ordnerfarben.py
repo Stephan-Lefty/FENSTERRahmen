@@ -144,58 +144,262 @@ def _zerlege(farbe: str) -> tuple[float | None, float]:
     return h, s
 
 
-def index_theme() -> str:
+def ordnerquellen(satzordner: Path) -> list[tuple[Path, str]]:
+    """Alle Symbol-SVGs eines Satzes, mit ihrem Unterpfad.
+
+    Zwei Ablagestrukturen, beide verbreitet, und keine ist falsch:
+
+        Adwaita   scalable/places/folder.svg      Groesse zuerst
+        Papirus   64x64/places/folder.svg         Groesse zuerst
+        Breeze    places/64/folder.svg            Kontext zuerst
+
+    Zurueck kommt der Pfad relativ zum Satzordner, denn genau so
+    muss er im Zielsatz wieder stehen: Ein SVG an der falschen
+    Stelle findet GTK nicht, und der Satz zeigt dann die Ordner des
+    Grundsatzes - ohne Fehlermeldung.
+
+    PNG wird uebergangen. Umfaerben liesse sich auch ein Pixelbild,
+    aber nicht ohne Bildbibliothek, und ein halb umgefaerbter Satz
+    waere schlimmer als ein unveraenderter.
+    """
+    gefunden: list[tuple[Path, str]] = []
+    for platz in sorted(satzordner.rglob("places")):
+        if not platz.is_dir():
+            continue
+        # SYMBOLISCHE SYMBOLE NICHT. Sie sind einfarbig und folgen
+        # der Schriftfarbe - ein weisser Ordner auf dunklem Grund,
+        # ein schwarzer auf hellem. Sie einzufaerben hiesse, genau
+        # diese Anpassung festzunageln: In einem der beiden Stile
+        # waere der Ordner dann schlecht zu sehen. Papirus hat
+        # davon allein 1400 Stueck.
+        if "symbolic" in platz.parts:
+            continue
+        for eintrag in sorted(platz.iterdir()):
+            if eintrag.is_file() and eintrag.suffix == ".svg":
+                gefunden.append((eintrag, str(platz.relative_to(satzordner))))
+            elif eintrag.is_dir():
+                # Breeze: places/64/folder.svg
+                for datei in sorted(eintrag.glob("*.svg")):
+                    gefunden.append(
+                        (datei, str(eintrag.relative_to(satzordner)))
+                    )
+    return gefunden
+
+
+def leitfarbe_von(satzordner: Path) -> str | None:
+    """Welchen Farbton dieser Satz fuer Ordner benutzt.
+
+    GELERNT, NICHT EINGETRAGEN. Vorher stand hier Adwaitas Blau als
+    Konstante, und das war richtig, solange es nur Adwaita gab. Mit
+    freier Satzwahl waere es eine Liste, die bei jedem neuen Satz
+    nachzutragen ist - und bis dahin faerbt FENSTERRahmen nichts
+    und sagt nicht, warum.
+
+    Gelesen wird aus ``folder.svg``, dem einen Symbol, das jeder
+    Satz hat und das nichts anderes sein kann als ein Ordner. Von
+    seinen Farben zaehlt die gesaettigtste: Weiss, Grau und die
+    Kontur sind in jedem Satz dabei, der Ordnerton ist das, was
+    heraussticht.
+
+        Adwaita   #62a0ea     Papirus   #5294e2
+        Breeze    #3daee9
+
+    None heisst: Dieser Satz hat kein faerbbares Ordnersymbol.
+    """
+    for datei, _ in ordnerquellen(satzordner):
+        if datei.stem != "folder":
+            continue
+        kraeftigste, hoechste = None, 0.0
+        for wert in _FARBE.findall(datei.read_text(encoding="utf-8")):
+            r = int(wert[0:2], 16) / 255
+            g = int(wert[2:4], 16) / 255
+            b = int(wert[4:6], 16) / 255
+            _, _, saettigung = colorsys.rgb_to_hls(r, g, b)
+            if saettigung > hoechste:
+                kraeftigste, hoechste = wert.lower(), saettigung
+        if kraeftigste and hoechste >= SAETTIGUNGSGRENZE:
+            return kraeftigste
+    return None
+
+
+#: Wie weit ein Farbton vom Leitton abweichen darf und noch als
+#: derselbe gilt. 0,08 sind rund 29 Grad im Farbkreis.
+#:
+#: NICHT GERATEN: Adwaitas fuenf Ordnertoene liegen zwischen 0,575
+#: und 0,593 - eine Spanne von 0,018. Der naechste Nachbar, der
+#: kein Ordner ist, ist der gruene Papierkorb bei 0,37. Die Grenze
+#: liegt zwischen beiden, mit Abstand nach beiden Seiten.
+TONABSTAND = 0.08
+
+
+def _ist_ordnerton(hexwert: str, leit_h: float) -> bool:
+    """Ob dieser Farbwert zur Ordnerfamilie des Satzes gehoert."""
+    r = int(hexwert[0:2], 16) / 255
+    g = int(hexwert[2:4], 16) / 255
+    b = int(hexwert[4:6], 16) / 255
+    farbton, _, saettigung = colorsys.rgb_to_hls(r, g, b)
+    if saettigung < SAETTIGUNGSGRENZE:
+        return False
+    abstand = abs(farbton - leit_h)
+    return min(abstand, 1.0 - abstand) <= TONABSTAND
+
+
+def index_theme(grundsatz: str, verzeichnisse: list[str],
+                farbe: str = "") -> str:
     """Die Beschreibung des Satzes.
 
-    Inherits=Adwaita ist der ganze Trick: Alles, was hier fehlt -
-    also alles ausser den Ordnern -, holt sich GNOME von dort. Ohne
+    ``Inherits`` ist der ganze Trick: Alles, was hier fehlt - also
+    alles ausser den Ordnern -, holt sich GTK vom Grundsatz. Ohne
     die Zeile waere das System nach dem Umstellen symbollos.
 
-    Die Groessenangaben muessen trotzdem drinstehen: Ein Satz ohne
-    Directories-Eintrag wird von GTK uebergangen, auch wenn die
-    Dateien da sind.
+    GEERBT WIRD VOM GEWAEHLTEN SATZ, nicht mehr fest von Adwaita.
+    Vorher war das ein Widerspruch, den niemand gemeldet haette:
+    Wer Papirus wollte und eine Ordnerfarbe, bekam Adwaita mit
+    bunten Ordnern - oder Papirus ohne Farbe, je nachdem, was
+    zuletzt gesetzt wurde.
+
+    ``hicolor`` steht zusaetzlich dahinter, weil dort die Symbole
+    einzelner Programme liegen. Faellt es weg, verschwinden genau
+    die, die kein Satz mitbringt.
+
+    Die Groessenangaben muessen drinstehen: Ein Satz ohne
+    ``Directories`` wird von GTK uebergangen, auch wenn die Dateien
+    da sind.
     """
-    return (
-        "[Icon Theme]\n"
-        "Name=FENSTERRahmen Ordner\n"
-        "Comment=Adwaita mit eingefärbten Ordnern\n"
-        "Inherits=Adwaita,hicolor\n"
-        "Directories=scalable/places\n"
-        "\n"
-        "[scalable/places]\n"
-        "Size=128\n"
-        "MinSize=8\n"
-        "MaxSize=512\n"
-        "Context=Places\n"
-        "Type=Scalable\n"
-    )
+    zeilen = [
+        "[Icon Theme]",
+        "Name=FENSTERRahmen Ordner",
+        f"Comment={grundsatz} mit eingefärbten Ordnern",
+        # DER SATZ MERKT SICH SEINE HERKUNFT. Beides steht nirgends
+        # sonst: Sobald der Satz eingeschaltet ist, zeigt
+        # ``icon-theme`` auf ihn selbst, und welcher Satz darunter
+        # liegt und welche Farbe gewaehlt war, waere vergessen. Beim
+        # naechsten Wechsel faellt der Benutzer auf Adwaita zurueck,
+        # ohne dass es jemand gesagt haette.
+        #
+        # ``X-`` ist die vorgesehene Form fuer eigene Schluessel in
+        # Desktop-Entry-Dateien; GTK uebergeht sie.
+        f"X-FENSTERRahmen-Grundsatz={grundsatz}",
+        f"X-FENSTERRahmen-Farbe={farbe}",
+        f"Inherits={grundsatz},hicolor",
+        "Directories=" + ",".join(verzeichnisse),
+        "",
+    ]
+    for verzeichnis in verzeichnisse:
+        groesse = _groesse_aus(verzeichnis)
+        zeilen += [
+            f"[{verzeichnis}]",
+            f"Size={groesse}",
+            "MinSize=8",
+            "MaxSize=512",
+            "Context=Places",
+            # Skalierbar auch bei fester Groesse im Namen: Die Datei
+            # IST ein SVG. "Fixed" hiesse, GTK darf sie nicht
+            # skalieren - und auf einem HiDPI-Schirm waere der Ordner
+            # dann der einzige unscharfe Punkt im Bild.
+            "Type=Scalable",
+            "",
+        ]
+    return "\n".join(zeilen)
 
 
-def erzeuge_satz(farbe: str, quelle: Path | None = None) -> tuple[Path, int]:
+_ZAHL = re.compile(r"(\d+)")
+
+
+def _groesse_aus(verzeichnis: str) -> int:
+    """Welche Groesse im Pfad steht. 128, wenn keine drinsteht.
+
+    ``64x64/places`` und ``places/64`` nennen beide die 64, und
+    ``scalable/places`` nennt keine - dort ist jede Groesse recht,
+    und 128 ist gross genug, dass GTK sie nicht verkleinert
+    ausliefert.
+    """
+    treffer = _ZAHL.search(verzeichnis)
+    return int(treffer.group(1)) if treffer else 128
+
+
+def grundsatzordner(name: str) -> Path | None:
+    """Wo der Satz mit diesem Namen liegt. None, wenn es ihn nicht gibt."""
+    for ordner in SATZORDNER:
+        pfad = Path(os.path.expanduser(ordner)) / name
+        if (pfad / "index.theme").is_file():
+            return pfad
+    return None
+
+
+def erzeuge_satz(farbe: str, quelle: Path | None = None,
+                 grundsatz: str = "Adwaita") -> tuple[Path, int]:
     """Den Symbolsatz schreiben. Liefert (Pfad, Anzahl Dateien).
 
-    Fehlt Adwaita, wird nichts erzeugt und 0 gemeldet - lieber keine
-    Farbe als ein leerer Symbolsatz, der alle Ordner verschwinden
-    laesst.
-    """
-    herkunft = quelle or ADWAITA
-    if not herkunft.is_dir():
-        return satzpfad(), 0
+    Gibt es den Grundsatz nicht oder hat er keine faerbbaren
+    Ordner, wird nichts erzeugt und 0 gemeldet - lieber keine Farbe
+    als ein leerer Symbolsatz, der alle Ordner verschwinden laesst.
 
-    ziel = satzpfad() / "scalable" / "places"
-    ziel.mkdir(parents=True, exist_ok=True)
+    ``quelle`` bleibt fuer die Tests: ein einzelner Ordner voller
+    SVGs, ohne Satzstruktur ringsum.
+    """
+    if quelle is not None:
+        herkunft, basis = quelle, quelle.parent.parent
+    else:
+        gefunden = grundsatzordner(grundsatz)
+        if gefunden is None:
+            return satzpfad(), 0
+        herkunft, basis = None, gefunden
+
+    if herkunft is not None:
+        # Testweg: ein Ordner, flach, als scalable/places behandelt.
+        dateien = [(d, "scalable/places") for d in sorted(herkunft.glob("*.svg"))]
+        leitfarbe = LEITFARBE
+    else:
+        dateien = ordnerquellen(basis)
+        leitfarbe = leitfarbe_von(basis)
+        if leitfarbe is None:
+            return satzpfad(), 0
+
+    leit_h = colorsys.rgb_to_hls(
+        int(leitfarbe[0:2], 16) / 255,
+        int(leitfarbe[2:4], 16) / 255,
+        int(leitfarbe[4:6], 16) / 255,
+    )[0]
 
     anzahl = 0
-    for datei in sorted(herkunft.glob("*.svg")):
+    benutzt: list[str] = []
+    for datei, unterpfad in dateien:
         inhalt = datei.read_text(encoding="utf-8")
-        # Nach dem Inhalt, nicht nach dem Namen - siehe LEITFARBE.
-        if LEITFARBE not in inhalt.lower():
+        # Nach dem Inhalt, nicht nach dem Namen - siehe leitfarbe_von.
+        if not any(_ist_ordnerton(w, leit_h) for w in _FARBE.findall(inhalt)):
             continue
-        (ziel / datei.name).write_text(faerbe_svg(inhalt, farbe), encoding="utf-8")
+        ziel = satzpfad() / unterpfad
+        ziel.mkdir(parents=True, exist_ok=True)
+        neu = ziel / datei.name
+
+        # VERWEISE BLEIBEN VERWEISE. Papirus legt jede Ordnerfarbe
+        # als Verweis auf dieselbe Datei ab - 148 Stueck je Groesse.
+        # Sie auszuschreiben waere 148-mal derselbe Inhalt, und beim
+        # naechsten Farbwechsel 148-mal dieselbe Arbeit.
+        #
+        # Nur Verweise INNERHALB desselben Ordners: Ein Verweis, der
+        # aus dem Satz hinauszeigt, landete im Grundsatz und zeigte
+        # dessen Farbe - wieder eine Einstellung, die nichts tut.
+        if datei.is_symlink():
+            zeigt_auf = Path(os.readlink(datei))
+            if len(zeigt_auf.parts) == 1:
+                neu.unlink(missing_ok=True)
+                neu.symlink_to(zeigt_auf)
+                if unterpfad not in benutzt:
+                    benutzt.append(unterpfad)
+                anzahl += 1
+                continue
+
+        neu.write_text(faerbe_svg(inhalt, farbe), encoding="utf-8")
+        if unterpfad not in benutzt:
+            benutzt.append(unterpfad)
         anzahl += 1
 
     if anzahl:
-        (satzpfad() / "index.theme").write_text(index_theme(), encoding="utf-8")
+        (satzpfad() / "index.theme").write_text(
+            index_theme(grundsatz, benutzt, farbe), encoding="utf-8"
+        )
 
     return satzpfad(), anzahl
 
@@ -409,3 +613,176 @@ def einzelsymbol_befehl(ordner: Path, symbol: Path) -> list[str]:
         "gio", "set", str(ordner),
         "metadata::custom-icon", symbol.as_uri(),
     ]
+
+
+# =====================================================================
+# SYMBOLSÄTZE
+# =====================================================================
+#
+# Gewünscht von Stephan am 19.11.2026: "Baue noch die Iconsets als
+# Optionen ein, aber nur soweit es lizenztechnisch sauber ist."
+#
+# Lizenzgeprüft am selben Tag: papirus-icon-theme, numix-icon-theme
+# und faenza-icon-theme liegen in Debians `main`, sind also
+# DFSG-frei. Sätze, die Windows-Symbole nachzeichnen oder aus
+# Windows entnehmen, kommen nicht in Frage - sie stehen auch in
+# keiner Debian-Quelle.
+#
+# ANGEBOTEN WIRD NUR, WAS DA IST. Installiert wird nichts, wie
+# überall in diesem Programm; was fehlt, wird mit dem passenden
+# Befehl gemeldet.
+
+#: Wo Symbolsätze liegen. Der Heimatordner zuerst - dort landet
+#: unser eigener, und ein gleichnamiger dort gewinnt.
+SATZORDNER = (
+    "~/.local/share/icons",
+    "~/.icons",
+    "/usr/share/icons",
+)
+
+#: Sätze, die kein Benutzer auswählen will.
+#:
+#: hicolor ist der Notnagel, in dem Programme ihre eigenen Symbole
+#: ablegen; default zeigt nur woanders hin; die Cursor-Sätze
+#: enthalten Mauszeiger. Sie stehen in der Liste der Ordner und
+#: wären in einer Auswahl nur Verwirrung.
+VERSTECKT = ("default", "hicolor", "locolor")
+
+
+def symbolsaetze() -> list[tuple[str, str]]:
+    """Die installierten Symbolsätze als (Ordnername, Anzeigename).
+
+    Erkannt an der index.theme - ein Ordner unter icons/ ohne sie
+    ist kein Satz, sondern ein Rest. Der Anzeigename steht dort
+    unter "Name="; fehlt er, nehmen wir den Ordnernamen, denn ein
+    Satz ohne Namen ist immer noch besser als keiner in der Liste.
+
+    REINE CURSOR-SÄTZE werden übergangen - sie tragen eine
+    index.theme wie jeder andere und enthalten nur Mauszeiger.
+
+    Erkannt werden sie daran, dass sie NICHTS ANDERES enthalten.
+    Der erste Versuch prüfte, ob ein Ordner "cursors" vorhanden ist
+    - und sortierte damit ausgerechnet Adwaita aus, GNOMEs
+    Hauptsatz, der seine Mauszeiger gleich mitbringt.
+    """
+    gefunden: dict[str, str] = {}
+
+    for ort in SATZORDNER:
+        basis = Path(ort).expanduser()
+        if not basis.is_dir():
+            continue
+        try:
+            eintraege = sorted(basis.iterdir())
+        except OSError:
+            continue
+
+        for ordner in eintraege:
+            if not ordner.is_dir() or ordner.name in VERSTECKT:
+                continue
+            if not hat_ordnersymbole(ordner):
+                continue
+            beschreibung = ordner / "index.theme"
+            if not beschreibung.is_file():
+                continue
+            # Der zuerst gefundene gewinnt: Heimatordner vor System.
+            if ordner.name in gefunden:
+                continue
+            gefunden[ordner.name] = _satzname(beschreibung) or ordner.name
+
+    return sorted(gefunden.items(), key=lambda p: p[1].lower())
+
+
+def hat_ordnersymbole(ordner: Path) -> bool:
+    """Enthält dieser Satz überhaupt Ordnersymbole?
+
+    Das ist das Kriterium, nach dem die Auswahl entscheidet - und
+    zwar ein inhaltliches statt eines geratenen.
+
+    Zwei Versuche vorher gingen daneben: "hat einen cursors-Ordner"
+    sortierte Adwaita aus, GNOMEs Hauptsatz, der seine Mauszeiger
+    mitbringt. Und am Namen zu erkennen ("endet auf _cursors") wäre
+    Raten - der nächste Satz heißt anders.
+
+    Wer "folder" mitbringt, ist ein Symbolsatz im Sinne dieser
+    Auswahl. Der Name steht in der XDG Icon Naming Specification;
+    jeder Satz hält sich daran, sonst zeigte kein Dateimanager
+    seine Ordner.
+
+    Gesucht wird im places-Ordner UND eine Ebene darunter. Die
+    Sätze legen dieselbe Sache verschieden ab:
+
+        Adwaita   scalable/places/folder.svg
+        Papirus   16x16/places/folder.svg
+        Breeze    places/32/folder.svg
+
+    Nur in places zu schauen fand Breeze nicht - KDEs eigenen Satz,
+    ausgerechnet. Dort stehen in places die Größenordner.
+
+    Nicht per rglob über alles: Ein Satz hat zwanzigtausend
+    Dateien, und das Symbol liegt immer in einem places-Ordner.
+    """
+    try:
+        for platz in ordner.rglob("places"):
+            for eintrag in platz.iterdir():
+                if eintrag.is_file() and eintrag.stem.startswith("folder"):
+                    return True
+                if eintrag.is_dir():
+                    for datei in eintrag.iterdir():
+                        if datei.stem.startswith("folder"):
+                            return True
+    except OSError:
+        pass
+    return False
+
+
+def _satzname(beschreibung: Path) -> str | None:
+    """Der "Name="-Eintrag aus einer index.theme.
+
+    Von Hand gelesen statt mit configparser: Manche index.theme
+    enthalten Zeilen, an denen der stolpert (doppelte Schlüssel in
+    verschiedenen Gruppen). Uns interessiert nur die erste
+    Name-Zeile vor der ersten Verzeichnisgruppe.
+    """
+    try:
+        for zeile in beschreibung.read_text(
+            encoding="utf-8", errors="replace"
+        ).splitlines():
+            if zeile.startswith("Name=") :
+                return zeile.split("=", 1)[1].strip() or None
+            if zeile.startswith("[") and not zeile.startswith("[Icon Theme]"):
+                break
+    except OSError:
+        pass
+    return None
+
+
+def satz_zustand() -> tuple[str, str] | None:
+    """Worauf unser Ordnersatz aufbaut und in welcher Farbe.
+
+    Gelesen aus seiner eigenen Beschreibung, nicht aus einer
+    zweiten Datei: Zwei Orte fuer dieselbe Auskunft sind zwei Orte,
+    die auseinanderlaufen koennen - und der Satz selbst ist der,
+    der im Zweifel gilt.
+
+    None heisst: Es gibt keinen eingefaerbten Satz.
+    """
+    beschreibung = satzpfad() / "index.theme"
+    if not beschreibung.is_file():
+        return None
+
+    grundsatz, farbe = "", ""
+    for zeile in beschreibung.read_text(encoding="utf-8").splitlines():
+        if zeile.startswith("X-FENSTERRahmen-Grundsatz="):
+            grundsatz = zeile.split("=", 1)[1].strip()
+        elif zeile.startswith("X-FENSTERRahmen-Farbe="):
+            farbe = zeile.split("=", 1)[1].strip()
+        elif zeile.startswith("Inherits=") and not grundsatz:
+            # Ein Satz aus einer aelteren Fassung kennt die
+            # X-Zeilen noch nicht. Inherits nennt denselben Namen -
+            # das zu lesen ist besser, als den Benutzer
+            # stillschweigend auf Adwaita zurueckzusetzen.
+            grundsatz = zeile.split("=", 1)[1].split(",")[0].strip()
+
+    if not grundsatz:
+        return None
+    return grundsatz, farbe

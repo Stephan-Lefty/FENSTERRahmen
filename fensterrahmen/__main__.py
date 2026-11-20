@@ -670,11 +670,15 @@ def _befehl_ordnerfarbe(args) -> int:
             faerbe_einzelnen_ordner, einzelsymbol_befehl,
         )
 
-    pfad, anzahl = erzeuge_satz(args.farbe)
+    # AUF DEM GEWAEHLTEN SATZ AUFBAUEN, nicht fest auf Adwaita.
+    # Wer Papirus eingestellt hat, soll Papirus-Ordner in seiner
+    # Farbe bekommen - sonst haette er nach dem Einfaerben einen
+    # halben Satzwechsel im System, den niemand verlangt hat.
+    pfad, anzahl = erzeuge_satz(args.farbe, grundsatz=_grundsatz_jetzt())
     if not anzahl:
         print(
-            "Die Vorlagen fehlen – ohne Adwaita lässt sich kein "
-            "Symbolsatz bauen.",
+            f"In {_grundsatz_jetzt()} ist kein färbbares Ordnersymbol zu "
+            "finden – der Satz bleibt, wie er ist.",
             file=sys.stderr,
         )
         return 1
@@ -685,6 +689,34 @@ def _befehl_ordnerfarbe(args) -> int:
     print(f"{anzahl} Ordnersymbole in {args.farbe} – sofort sichtbar.")
     print("Zurück mit:  fensterrahmen ordnerfarbe --zuruecksetzen")
     return 0
+
+
+def _grundsatz_jetzt() -> str:
+    """Welcher Symbolsatz unter unseren Ordnern liegen soll.
+
+    Normalerweise der eingestellte. Ist aber unser eigener Satz
+    eingestellt, zeigt die Einstellung auf uns selbst – dann steht
+    der richtige Name in unserer eigenen Beschreibung.
+
+    Ohne diesen Umweg verlöre jeder Farbwechsel den Grundsatz:
+    Papirus, dann rot gefärbt, dann grün gefärbt – und beim zweiten
+    Mal wäre Adwaita darunter, ohne dass sich sichtbar etwas
+    geändert hätte außer der Farbe.
+    """
+    from .ordnerfarben import SATZNAME, satz_zustand
+
+    eingestellt = subprocess.run(
+        ["gsettings", "get", ICON_SCHEMA, "icon-theme"],
+        capture_output=True, text=True,
+    ).stdout.strip().strip("'")
+
+    if eingestellt == SATZNAME:
+        zustand = satz_zustand()
+        if zustand:
+            return zustand[0]
+        return "Adwaita"
+
+    return eingestellt or "Adwaita"
 
 
 def _symbolsatz_setzen(name: str) -> bool:
@@ -799,6 +831,121 @@ def _raeume_alten_namen_weg() -> None:
         print("Aus der Zeit als FENSTERWechsel entfernt:")
         for eintrag in getan:
             print(f"  {eintrag}")
+
+
+def _befehl_symbolsatz(args) -> int:
+    """Den Symbolsatz anzeigen oder wechseln.
+
+    Gewünscht von Stephan am 19.11.2026: "Baue noch die Iconsets
+    als Optionen ein, aber nur soweit es lizenztechnisch sauber
+    ist."
+
+    Angeboten wird, was installiert ist. Was fehlt, wird mit dem
+    Befehl für DIESE Distribution genannt – installiert wird
+    nichts, wie überall in diesem Programm.
+    """
+    from .distribution import SYMBOLSAETZE, nachinstallieren
+    from .ordnerfarben import SATZNAME, symbolsaetze
+
+    if args.zuruecksetzen:
+        subprocess.run(
+            ["gsettings", "reset", ICON_SCHEMA, "icon-theme"],
+            capture_output=True, text=True,
+        )
+        print("Symbolsatz zurückgestellt.")
+        return 0
+
+    vorhanden = symbolsaetze()
+
+    if args.liste:
+        # FUER DAS EINSTELLUNGSFENSTER, nicht für Menschen.
+        #
+        # Das Fenster könnte die Symbolsätze selbst aufzählen, und
+        # genau das soll es nicht: Welcher Ordner ein Satz ist und
+        # welcher färbbare Ordner enthält, steht in
+        # ordnerfarben.py. Dieselbe Prüfung ein zweites Mal in
+        # JavaScript wären zwei Prüfungen, die irgendwann
+        # verschiedene Listen ergeben.
+        #
+        # Tabulator als Trenner, weil kein Satzname einen enthält -
+        # anders als Leerzeichen ("Papirus Dark") und Doppelpunkte.
+        jetzt = _grundsatz_jetzt()
+        for ordner, name in vorhanden:
+            if ordner == SATZNAME:
+                continue  # Der eigene Satz ist keine Wahl, sondern das Ergebnis.
+            marke = "*" if ordner == jetzt else "-"
+            print(f"{marke}\t{ordner}\t{name}")
+        return 0
+
+    if not args.name:
+        jetzt = subprocess.run(
+            ["gsettings", "get", ICON_SCHEMA, "icon-theme"],
+            capture_output=True, text=True,
+        ).stdout.strip().strip("'")
+
+        print("Installierte Symbolsätze:\n")
+        for ordner, name in vorhanden:
+            marke = "*" if ordner == jetzt else " "
+            eigener = "  (von FENSTERRahmen angelegt)" if ordner == SATZNAME else ""
+            print(f"  {marke} {ordner:24} {name}{eigener}")
+
+        fehlend = [
+            (n, p, art) for n, p, art in SYMBOLSAETZE
+            if not any(n.lower() in o.lower() for o, _ in vorhanden)
+        ]
+        if fehlend:
+            print("\nNicht installiert:\n")
+            for name, paket, art in fehlend:
+                print(f"    {name:10} {art}")
+                print(f"               {nachinstallieren(paket)}")
+
+        print("\nWechseln mit:  fensterrahmen symbolsatz <Name>")
+        return 0
+
+    bekannt = {o for o, _ in vorhanden}
+    if args.name not in bekannt:
+        print(f"Kein Symbolsatz namens {args.name!r}.", file=sys.stderr)
+        print("Vorhanden: " + ", ".join(sorted(bekannt)), file=sys.stderr)
+        return 1
+
+    # DIE ORDNERFARBE ZIEHT MIT UM.
+    #
+    # Hier lag der eigentliche Widerspruch: Unser Ordnerfarben-Satz
+    # IST ein Symbolsatz, also derselbe Schalter. Wer Papirus wählte,
+    # verlor die Farbe; wer die Farbe behielt, bekam Adwaita. Eines
+    # von beidem verschwand immer, und keines sagte, warum.
+    #
+    # Gelöst wird es nicht mit einem Hinweis, sondern indem der Satz
+    # neu gebaut wird – auf dem gewählten Grundsatz, in derselben
+    # Farbe. Ein Hinweis hätte dem Benutzer die Arbeit überlassen,
+    # die das Programm selbst tun kann.
+    from .ordnerfarben import erzeuge_satz, satz_zustand
+    zustand = satz_zustand()
+
+    if zustand and args.name != SATZNAME:
+        _, farbe = zustand
+        if farbe:
+            pfad, anzahl = erzeuge_satz(farbe, grundsatz=args.name)
+            if anzahl:
+                print(
+                    f"{args.name} mit {anzahl} Ordnersymbolen in {farbe}."
+                )
+                return 0 if _symbolsatz_setzen(pfad.name) else 1
+            print(
+                f"In {args.name} ist kein färbbares Ordnersymbol zu "
+                f"finden – die Ordnerfarbe {farbe} entfällt damit."
+            )
+
+    ergebnis = subprocess.run(
+        ["gsettings", "set", ICON_SCHEMA, "icon-theme", args.name],
+        capture_output=True, text=True,
+    )
+    if ergebnis.returncode != 0:
+        print(f"Nicht gesetzt: {ergebnis.stderr.strip()}", file=sys.stderr)
+        return 1
+
+    print(f"Symbolsatz: {args.name}")
+    return 0
 
 
 def _befehl_verknuepfen(args) -> int:
@@ -979,6 +1126,27 @@ def main(argv: list[str] | None = None) -> int:
         help="Zurück zu den Symbolen des Systems",
     )
 
+    symbolsatz = unter.add_parser(
+        "symbolsatz",
+        parents=[gemeinsam],
+        help="Den Symbolsatz des Systems anzeigen oder wechseln",
+    )
+    symbolsatz.add_argument(
+        "name",
+        nargs="?",
+        help="Welcher Satz – ohne Angabe wird die Liste gezeigt",
+    )
+    symbolsatz.add_argument(
+        "--liste",
+        action="store_true",
+        help="Nur die Namen, einer je Zeile – für das Einstellungsfenster",
+    )
+    symbolsatz.add_argument(
+        "--zuruecksetzen",
+        action="store_true",
+        help="Zurück zum Satz des Systems",
+    )
+
     verknuepfen = unter.add_parser(
         "verknuepfen",
         parents=[gemeinsam],
@@ -1005,6 +1173,7 @@ def main(argv: list[str] | None = None) -> int:
         "menue": _befehl_menue,
         "ordnerfarbe": _befehl_ordnerfarbe,
         "verknuepfen": _befehl_verknuepfen,
+        "symbolsatz": _befehl_symbolsatz,
     }[args.befehl](args)
 
     if getattr(args, "warten", False):

@@ -138,40 +138,58 @@ Was per Rechtsklick auf die Leiste einstellbar sein soll:
 4. Farbe der Leiste
 5. Das Bild auf dem Menüknopf
 
-### Als Nächstes: Symbolsätze zur Auswahl
+### ~~Symbolsätze zur Auswahl~~ – fertig, 20.11.2026
 
 Gewünscht von Stephan am 19.11.2026: „Baue noch die Iconsets als
 Optionen ein, aber nur soweit es lizenztechnisch sauber ist."
 
-**Die Lizenzprüfung ist durch.** In Debian 13 liegen drei brauchbare
-Sätze, alle drei in `main`, also DFSG-frei:
+**Die Lizenzprüfung war durch:** In Debian 13 liegen drei brauchbare
+Sätze, alle in `main`, also DFSG-frei – `papirus-icon-theme`,
+`numix-icon-theme`, `faenza-icon-theme`. Sätze, die Windows-Symbole
+nachzeichnen oder aus Windows entnehmen, kamen nicht in Frage; sie
+stehen auch in keiner Debian-Quelle.
 
-| Paket | Größe | Charakter |
-|---|---|---|
-| `papirus-icon-theme` | 187 MB | farbig, kräftig |
-| `numix-icon-theme` | 49 MB | flach, bunt |
-| `faenza-icon-theme` | 89 MB | eckig, ältere Optik |
+Gebaut ist: eine Auswahl im Einstellungsfenster mit den
+*installierten* Sätzen, dazu `fensterrahmen symbolsatz` mit einem
+Hinweis auf die verfügbaren samt Installationsbefehl **für die
+vorhandene Distribution**. Installiert wird nichts.
 
-Keiner sieht aus wie Windows – aber alle drei sehen **weniger nach
-GNOME** aus, und darum geht es: Vertrautheit kommt daher, dass
-Symbole bunt und unterscheidbar sind, nicht daher, dass sie
-nachgezeichnet wurden.
+**Der Konflikt mit der Ordnerfarbe ist gelöst** – und zwar anders als
+hier geplant. Der Plan war, den Satz vom *gewählten* Satz erben zu
+lassen. Das war die halbe Antwort: Dann hätte Papirus unsere
+Adwaita-Ordner getragen, zwei Bildsprachen in einem Satz.
 
-Sätze, die Windows-Symbole nachzeichnen oder aus Windows entnehmen,
-kommen nicht in Frage. Sie stehen auch in keiner Debian-Quelle.
+Es brauchte drei Teile:
 
-**Noch zu bauen:**
+1. **Geerbt wird vom gewählten Satz** (`Inherits=Papirus,hicolor`).
+2. **Die Ordner kommen aus dem gewählten Satz**, nicht aus Adwaita.
+   Dafür musste der Leitton *gelernt* werden statt eingetragen:
+   gelesen aus `folder.svg`, von dessen Farben die gesättigtste.
+   Adwaita `#62a0ea`, Papirus `#5294e2`, Breeze `#3daee9` – als
+   Konstantenliste wäre das bei jedem neuen Satz nachzutragen, und
+   bis dahin färbte FENSTERRahmen nichts und sagte nicht, warum.
+3. **Der Satz merkt sich Grundsatz und Farbe** in seiner eigenen
+   `index.theme` (`X-FENSTERRahmen-Grundsatz`, `-Farbe`). Sonst wäre
+   beides vergessen, sobald der Satz eingeschaltet ist: `icon-theme`
+   zeigt dann auf ihn selbst.
 
-- Eine Auswahl im Einstellungsfenster mit den *installierten* Sätzen,
-  dazu ein Hinweis auf die verfügbaren samt `apt`-Befehl – genau wie
-  FENSTERRahmen es bei den Erweiterungen hält. Installiert wird
-  nichts.
-- **Der Konflikt mit der Ordnerfarbe muss dabei gelöst werden.**
-  Unser Ordnerfarben-Satz erbt von Adwaita und nimmt dessen
-  Ordner-SVGs als Vorlage. Wer Papirus wählt, bekommt also
-  Adwaita-Ordner in einem Papirus-System – oder verliert seine
-  Ordnerfarbe, je nachdem, was zuletzt gesetzt wurde. Der Satz müsste
-  vom *gewählten* Satz erben und dessen Ordner als Vorlage nehmen.
+Damit zieht die Ordnerfarbe beim Satzwechsel mit um, statt zu
+verschwinden. Ein Hinweis hätte dem Benutzer die Arbeit überlassen,
+die das Programm selbst tun kann.
+
+Erprobt in der Debian-13-VM: Adwaita orange gefärbt, dann auf Papirus
+gewechselt – 5489 Ordnersymbole in derselben Farbe, `folder-red.svg`
+bleibt rot (sie wird nicht kopiert und fällt auf Papirus durch), Weiß
+und Grau unangetastet.
+
+**Zwei Entscheidungen dabei, die nicht offensichtlich sind:**
+
+- **Symbolische Symbole werden nicht gefärbt.** Sie folgen der
+  Schriftfarbe; sie einzufärben hieße, diese Anpassung festzunageln –
+  in einem der beiden Stile wäre der Ordner dann schlecht zu sehen.
+- **Verweise bleiben Verweise.** Papirus legt jede Ordnerfarbe als
+  Symlink auf dieselbe Datei ab. Ausgeschrieben wären das 1098-mal
+  derselbe Inhalt. So sind es 5,9 MB statt mehr.
 
 ### Dazugekommen am 19.11.2026
 

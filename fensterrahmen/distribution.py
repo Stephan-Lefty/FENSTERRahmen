@@ -166,3 +166,21 @@ def nachinstallieren(debian_name: str, familienname: str | None = None,
         return f"Bitte {paket} nachinstallieren."
 
     return f"Nachinstallieren mit: {befehl} {paket}"
+
+
+#: Symbolsätze, die FENSTERRahmen vorschlägt, wenn sie fehlen.
+#:
+#: Alle drei liegen in Debians `main`, sind also DFSG-frei - geprüft
+#: am 19.11.2026. Sätze, die Windows-Symbole nachzeichnen oder aus
+#: Windows entnehmen, kommen nicht in Frage; sie stehen auch in
+#: keiner Debian-Quelle.
+#:
+#: Keiner davon sieht aus wie Windows. Aber alle drei sehen WENIGER
+#: NACH GNOME aus, und darum geht es: Vertrautheit kommt daher, dass
+#: Symbole bunt und unterscheidbar sind - nicht daher, dass sie
+#: nachgezeichnet wurden.
+SYMBOLSAETZE = (
+    ("Papirus", "papirus-icon-theme", "farbig und kräftig"),
+    ("Numix", "numix-icon-theme", "flach und bunt"),
+    ("Faenza", "faenza-icon-theme", "eckig, ältere Optik"),
+)

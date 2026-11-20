@@ -17,6 +17,7 @@
 
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
+import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
@@ -128,6 +129,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             icon_name: 'folder-symbolic',
         });
         symbole.add(this._symbole(e));
+        symbole.add(this._symbolsatz(fenster));
         symbole.add(this._ordner(e, fenster));
         fenster.add(symbole);
     }
@@ -183,6 +185,142 @@ export default class FensterleistePrefs extends ExtensionPreferences {
     }
 
     /* -------------------------------------------------- Ordner */
+
+    /*
+     * Einen Befehl aufrufen und das Ergebnis melden.
+     *
+     * Ohne Rueckmeldung waere ein Knopf, der nichts bewirkt, nicht
+     * von einem zu unterscheiden, der gewirkt hat - und genau diese
+     * Art Fehler hat dieses Programm schon zu oft gehabt.
+     *
+     * DIESE METHODE WAR SCHON EINMAL WEG, und zwar unbemerkt
+     * laenger als _symbole. Dasselbe Loeschskript am 19.11.2026 hat
+     * beide mitgenommen; _symbole fiel sofort auf, weil sich das
+     * Fenster nicht mehr oeffnete. _rufe fiel nicht auf, weil die
+     * zwei Knoepfe bei der Ordnerfarbe erst beim KLICK darauf
+     * zugreifen - und Stephan benutzt dafuer das Kontextmenue im
+     * Dateimanager.
+     *
+     * Das ist die stillste Form des immer gleichen Fehlers in
+     * diesem Projekt: etwas, das dasteht und nichts tut. Hier sogar
+     * ohne einen falschen Wert - der Knopf war da, das Verhalten
+     * nicht.
+     */
+    _rufe(fenster, zeile, befehl) {
+        const urzustand = zeile.subtitle;
+        try {
+            const lauf = Gio.Subprocess.new(
+                befehl,
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+
+            lauf.communicate_utf8_async(null, null, (quelle, ergebnis) => {
+                const [, ausgabe, fehler] = quelle.communicate_utf8_finish(ergebnis);
+                const erste = (ausgabe || fehler || '').split('\n')[0];
+                zeile.subtitle = erste || urzustand;
+            });
+        } catch (e) {
+            zeile.subtitle =
+                'FENSTERRahmen wurde nicht gefunden – '
+                + 'bitte im Terminal aufrufen.';
+        }
+    }
+
+    /*
+     * Der Symbolsatz des Systems.
+     *
+     * Gewuenscht von Stephan am 19.11.2026: "Dann baue noch die
+     * Iconsets als Optionen ein, aber nur soweit es
+     * lizenztechnisch sauber ist."
+     *
+     * ANGEBOTEN WIRD, WAS INSTALLIERT IST. Die Liste kommt aus
+     * `fensterrahmen symbolsatz --liste`, nicht aus einem eigenen
+     * Durchsuchen der Verzeichnisse: Welcher Ordner ein Satz ist
+     * und welcher faerbbare Ordner enthaelt, steht in
+     * ordnerfarben.py - dieselbe Pruefung ein zweites Mal hier
+     * waeren zwei Pruefungen, die irgendwann verschiedene Listen
+     * ergeben.
+     *
+     * UND DIE ORDNERFARBE ZIEHT MIT UM. Das war der Knoten: Unser
+     * eingefaerbter Satz IST ein Symbolsatz, also derselbe
+     * Schalter. Wer hier etwas waehlte, verlor die Ordnerfarbe -
+     * oder behielt sie und bekam Adwaita zurueck. Der Befehl baut
+     * den Satz deshalb auf dem gewaehlten Grundsatz neu auf, in
+     * derselben Farbe. Hier steht davon nichts, weil hier auch
+     * nichts davon zu entscheiden ist.
+     */
+    _symbolsatz(fenster) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Symbolsatz',
+            description: 'Gilt im ganzen System. Angeboten wird, was '
+                + 'installiert ist – FENSTERRahmen installiert nichts.',
+        });
+
+        const saetze = this._saetze();
+
+        if (saetze.length === 0) {
+            /* Lieber sagen, dass die Liste leer ist, als eine leere
+             * Auswahl anbieten, die sich nicht aufklappen laesst. */
+            gruppe.add(new Adw.ActionRow({
+                title: 'Keine Symbolsätze gefunden',
+                subtitle: 'Im Terminal:  fensterrahmen symbolsatz',
+            }));
+            return gruppe;
+        }
+
+        const zeile = new Adw.ComboRow({
+            title: 'Satz',
+            subtitle: 'Wirkt sofort, ohne Abmelden',
+            model: Gtk.StringList.new(saetze.map(s => s.name)),
+        });
+
+        const jetzt = saetze.findIndex(s => s.aktiv);
+        zeile.selected = jetzt >= 0 ? jetzt : 0;
+
+        /* Erst nach dem Setzen von `selected` anmelden: Sonst
+         * loeste das Herstellen des Fensters selbst einen Wechsel
+         * aus, und der Satz des Benutzers waere verstellt, bevor er
+         * etwas angeklickt hat. */
+        zeile.connect('notify::selected', () => {
+            const gewaehlt = saetze[zeile.selected];
+            if (gewaehlt && !gewaehlt.aktiv) {
+                this._rufe(
+                    fenster, zeile,
+                    ['fensterrahmen', 'symbolsatz', gewaehlt.ordner]);
+            }
+        });
+
+        gruppe.add(zeile);
+        return gruppe;
+    }
+
+    /*
+     * Die installierten Symbolsaetze erfragen.
+     *
+     * Synchron, und das ist hier richtig: Gemessen braucht der
+     * Befehl 0,04 Sekunden, und die Auswahl muss gefuellt sein,
+     * bevor das Fenster erscheint. Eine nachtraeglich gefuellte
+     * Auswahl waere eine, die beim Aufklappen noch leer ist.
+     *
+     * Tabulatoren als Trenner, weil kein Satzname einen enthaelt -
+     * anders als Leerzeichen ("Papirus Dark").
+     */
+    _saetze() {
+        try {
+            const [, ausgabe] = GLib.spawn_sync(
+                null, ['fensterrahmen', 'symbolsatz', '--liste'],
+                null, GLib.SpawnFlags.SEARCH_PATH, null);
+
+            const text = new TextDecoder().decode(ausgabe);
+            return text.split('\n').filter(z => z.includes('\t')).map(z => {
+                const [marke, ordner, name] = z.split('\t');
+                return {aktiv: marke === '*', ordner, name};
+            });
+        } catch (e) {
+            return [];
+        }
+    }
+
+    /* ------------------------------------------------ Ordnerfarbe */
 
     /*
      * Die Ordnerfarbe.

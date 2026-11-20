@@ -79,18 +79,148 @@ def test_ungueltige_farbe_laesst_alles_wie_es_war():
     assert faerbe_svg(svg, "") == svg
 
 
-def test_satz_erbt_von_adwaita():
+def test_satz_erbt_vom_grundsatz():
     """Ohne Inherits wäre das System nach dem Umstellen symbollos.
 
     Der Satz enthält nur die Ordner. Alles andere - und das ist
-    alles - holt GNOME von Adwaita.
+    alles - holt GTK vom Grundsatz.
     """
-    text = index_theme()
+    text = index_theme("Adwaita", ["scalable/places"])
     assert "Inherits=Adwaita" in text
     # Ohne Directories-Eintrag übergeht GTK den Satz, auch wenn die
     # Dateien da sind.
-    assert "Directories=" in text
+    assert "Directories=scalable/places" in text
     assert "[scalable/places]" in text
+
+
+def test_satz_erbt_vom_gewaehlten_nicht_immer_von_adwaita():
+    """Der Grund, warum index_theme jetzt ein Argument braucht.
+
+    Vorher stand Adwaita fest drin. Wer Papirus gewählt hatte und
+    eine Ordnerfarbe, bekam Papirus-Symbole mit Adwaita-Ordnern -
+    oder die Farbe verschwand, je nachdem was zuletzt gesetzt
+    wurde. Beides ohne Fehlermeldung.
+    """
+    text = index_theme("Papirus", ["64x64/places", "16x16/places"])
+    assert "Inherits=Papirus,hicolor" in text
+    assert "Adwaita" not in text
+    # Jede Größe braucht ihren eigenen Abschnitt, mit der Größe aus
+    # dem Pfadnamen - sonst liefert GTK das falsche Symbol.
+    assert "[64x64/places]" in text
+    assert "Size=64" in text
+    assert "Size=16" in text
+
+
+def test_satz_merkt_sich_grundsatz_und_farbe(tmp_path, monkeypatch):
+    """Sonst wäre beides nach dem Einschalten vergessen.
+
+    Ist der Satz eingestellt, zeigt ``icon-theme`` auf ihn selbst.
+    Welcher Satz darunter liegt, steht dann nirgends sonst - und
+    der nächste Wechsel fiele still auf Adwaita zurück.
+    """
+    from fensterrahmen.ordnerfarben import satz_zustand, satzpfad
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    assert satz_zustand() is None
+
+    satzpfad().mkdir(parents=True)
+    (satzpfad() / "index.theme").write_text(
+        index_theme("Papirus", ["64x64/places"], "#e66100"), encoding="utf-8"
+    )
+    assert satz_zustand() == ("Papirus", "#e66100")
+
+
+def test_zustand_aus_altem_satz_ohne_x_zeilen(tmp_path, monkeypatch):
+    """Ein Satz aus 0.2.0 kennt die X-Zeilen noch nicht.
+
+    Inherits nennt denselben Namen. Den zu lesen ist besser, als
+    den Benutzer stillschweigend auf Adwaita zurückzusetzen.
+    """
+    from fensterrahmen.ordnerfarben import satz_zustand, satzpfad
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    satzpfad().mkdir(parents=True)
+    (satzpfad() / "index.theme").write_text(
+        "[Icon Theme]\nName=FENSTERRahmen Ordner\n"
+        "Inherits=Adwaita,hicolor\nDirectories=scalable/places\n",
+        encoding="utf-8",
+    )
+    assert satz_zustand() == ("Adwaita", "")
+
+
+def test_leitfarbe_wird_gelernt(tmp_path):
+    """Nicht eingetragen, sondern aus folder.svg gelesen.
+
+    Als Liste von Konstanten wäre sie bei jedem neuen Satz
+    nachzutragen - und bis dahin färbt FENSTERRahmen nichts und
+    sagt nicht, warum.
+    """
+    from fensterrahmen.ordnerfarben import leitfarbe_von
+
+    satz = tmp_path / "Eigenbau"
+    platz = satz / "48x48" / "places"
+    platz.mkdir(parents=True)
+    # Weiß und Grau hat jeder Satz; der Ordnerton ist das, was
+    # heraussticht.
+    (platz / "folder.svg").write_text(
+        '<svg fill="#ffffff" stroke="#9a9996"><path fill="#3daee9"/></svg>'
+    )
+    assert leitfarbe_von(satz) == "3daee9"
+
+
+def test_leitfarbe_ohne_ordnersymbol_ist_none(tmp_path):
+    """Ein Satz ohne färbbaren Ordner wird nicht angefasst.
+
+    Lieber keine Farbe als ein halber Satz: HighContrast hat
+    Ordner, aber keinen bunten - dort gibt es nichts zu drehen.
+    """
+    from fensterrahmen.ordnerfarben import leitfarbe_von
+
+    satz = tmp_path / "Grau"
+    platz = satz / "places" / "32"
+    platz.mkdir(parents=True)
+    (platz / "folder.svg").write_text('<svg fill="#ffffff" stroke="#000000"/>')
+    assert leitfarbe_von(satz) is None
+
+
+def test_symbolische_symbole_bleiben_unberuehrt(tmp_path):
+    """Sie folgen der Schriftfarbe - das darf nicht festgenagelt werden.
+
+    Ein eingefärbtes symbolisches Symbol wäre in einem der beiden
+    Stile schlecht zu sehen. Papirus hat davon allein 1400 Stück.
+    """
+    from fensterrahmen.ordnerfarben import ordnerquellen
+
+    satz = tmp_path / "Satz"
+    (satz / "16x16" / "places").mkdir(parents=True)
+    (satz / "16x16" / "places" / "folder.svg").write_text("<svg/>")
+    (satz / "16x16" / "symbolic" / "places").mkdir(parents=True)
+    (satz / "16x16" / "symbolic" / "places" / "folder-symbolic.svg").write_text("<svg/>")
+
+    pfade = [str(d) for d, _ in ordnerquellen(satz)]
+    assert any("16x16/places/folder.svg" in p for p in pfade)
+    assert not any("symbolic" in p for p in pfade)
+
+
+def test_beide_ablagestrukturen(tmp_path):
+    """Größe zuerst oder Kontext zuerst - beide sind verbreitet.
+
+        Adwaita/Papirus   64x64/places/folder.svg
+        Breeze            places/64/folder.svg
+
+    Breeze fiel beim ersten Entwurf durch, weil dort die
+    Größenordner eine Ebene TIEFER liegen.
+    """
+    from fensterrahmen.ordnerfarben import ordnerquellen
+
+    satz = tmp_path / "Gemischt"
+    (satz / "64x64" / "places").mkdir(parents=True)
+    (satz / "64x64" / "places" / "a.svg").write_text("<svg/>")
+    (satz / "places" / "32").mkdir(parents=True)
+    (satz / "places" / "32" / "b.svg").write_text("<svg/>")
+
+    unterpfade = {u for _, u in ordnerquellen(satz)}
+    assert unterpfade == {"64x64/places", "places/32"}
 
 
 def test_erzeugen_nimmt_was_die_leitfarbe_traegt(tmp_path, monkeypatch):
