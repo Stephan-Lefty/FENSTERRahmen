@@ -124,6 +124,23 @@
       </description>
     </key>
 
+    <key name="superoeffnetmenue" type="b">
+      <default>true</default>
+      <summary>Die Super-Taste öffnet das Startmenü</summary>
+      <description>
+        Gewünscht von Stephan am 20.11.2026: "Aber die Super-Taste
+        bringt ja den GNOME-Desktop zum Vorschein."
+
+        Richtig, und das ist der letzte Fremdkörper: Auf dem
+        gewohnten System öffnet diese Taste das Startmenü, unter
+        GNOME die Übersicht - also genau das, was FENSTERRahmen
+        verbergen soll.
+
+        Ausschalten holt GNOMEs Übersicht zurück, ohne dass man
+        FENSTERRahmen abschalten muss.
+      </description>
+    </key>
+
     <key name="arbeitsflaechen" type="b">
       <default>false</default>
       <summary>Arbeitsflaechen in der Leiste zeigen</summary>

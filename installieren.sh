@@ -75,6 +75,28 @@ if ! python3 -m pip --version >/dev/null 2>&1; then
     exit 3
 fi
 
+# SCHON ALS PAKET INSTALLIERT? Dann hier nicht weitermachen.
+#
+# pip stolpert sonst ueber die apt-Installation und bricht mitten
+# in Schritt 1 ab:
+#
+#   Cannot uninstall fensterrahmen - no RECORD file was found
+#
+# Die Meldung stimmt und erklaert nichts. Zwei Installationswege
+# nebeneinander waeren ausserdem genau die Art Zustand, die
+# spaeter niemand mehr aufloest: dpkg kennt seine Dateien, pip
+# seine, und beide ueberschreiben dieselben.
+if command -v dpkg >/dev/null && dpkg -s fensterrahmen >/dev/null 2>&1; then
+    echo "FENSTERRahmen ist bereits als Paket installiert." >&2
+    echo >&2
+    echo "Zum Aktualisieren das Paket neu bauen und einspielen:" >&2
+    echo "    ./paket-bauen.sh && sudo apt install ./fensterrahmen_*.deb" >&2
+    echo >&2
+    echo "Oder das Paket zuerst entfernen:" >&2
+    echo "    sudo apt remove fensterrahmen" >&2
+    exit 3
+fi
+
 echo "FENSTERRahmen wird installiert."
 echo
 

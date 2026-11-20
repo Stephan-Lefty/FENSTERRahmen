@@ -625,6 +625,17 @@ export default class FensterleistePrefs extends ExtensionPreferences {
 
         gruppe.add(this._farbe(e));
 
+        /* Die Super-Taste. Sie gehoert hierher und nicht zu den
+         * Symbolen: Sie bestimmt, was beim Druck AUFGEHT, und das
+         * ist das Startmenue der Leiste. */
+        const supertaste = new Adw.SwitchRow({
+            title: 'Super-Taste öffnet das Startmenü',
+            subtitle: 'Ausgeschaltet bringt sie GNOMEs Übersicht',
+        });
+        e.bind('superoeffnetmenue', supertaste, 'active',
+            Gio.SettingsBindFlags.DEFAULT);
+        gruppe.add(supertaste);
+
         const flaechen = new Adw.SwitchRow({
             title: 'Arbeitsflächen anzeigen',
             subtitle: 'Neben der Uhr, ein Klick wechselt',

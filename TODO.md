@@ -248,8 +248,13 @@ GNOMEs eigener Weg, er ist größer zu treffen und er funktioniert.
   sie dasselbe wie die linke, also nichts Eigenes. Stephans Beispiele:
   Terminal, Software.
 
-  **Dabei zu prüfen, nicht zu glauben:** Wenn jemand auf eine
-  Linkshänder-Maus umstellt, müssen die Belegungen mitwandern.
+  **Erledigt und am Gerät bestätigt** (Stephan, 20.11.2026: „Maus
+  Umstellung läuft sauber!"). libinput tauscht die Tasten auf
+  Treiberebene, sobald `left-handed` gesetzt ist – die Abfrage über
+  `BUTTON_SECONDARY` wandert damit von selbst mit.
+
+  Die ursprüngliche Sorge war berechtigt und hat sich nicht
+  bewahrheitet:
   Vermutlich tauscht libinput die Tasten schon auf Treiberebene,
   sobald `org.gnome.desktop.peripherals.mouse left-handed` gesetzt
   ist – dann genügt es, `BUTTON_PRIMARY`/`BUTTON_SECONDARY`

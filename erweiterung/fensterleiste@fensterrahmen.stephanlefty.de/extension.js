@@ -637,6 +637,7 @@ export default class FensterleisteExtension extends Extension {
             'changed::favorite-apps', () => this._auffrischen());
 
         this._leisteAufbauen();
+        this._superTasteUebernehmen();
 
         /*
          * Stil und Leistenplatz aendern den AUFBAU, nicht nur Werte:
@@ -663,6 +664,14 @@ export default class FensterleisteExtension extends Extension {
          * Aufbau - dafuer genuegt ein neuer Anstrich. Die Leiste
          * dafuer neu zu bauen waere beim Ziehen am Schieberegler ein
          * Neuaufbau je Pixel. */
+        /* Sofort wirksam, ohne Neuaufbau: Die Taste haengt an einer
+         * Methode, nicht an einem Aktor. */
+        this._superSignal = this._eigene.connect(
+            'changed::superoeffnetmenue', () => {
+                this._superTasteZurueckgeben();
+                this._superTasteUebernehmen();
+            });
+
         this._anstrichSignale = ['farbe', 'deckkraft'].map(schluessel =>
             this._eigene.connect(`changed::${schluessel}`, () => this._anstreichen()));
 
@@ -1060,6 +1069,7 @@ export default class FensterleisteExtension extends Extension {
     }
 
     disable() {
+        this._superTasteZurueckgeben();
         this._leisteAbbauen();
 
         for (const {quelle, kennung} of this._signale ?? [])
@@ -1069,10 +1079,12 @@ export default class FensterleisteExtension extends Extension {
         for (const kennung of [
             ...(this._umbauSignale ?? []),
             ...(this._anstrichSignale ?? []),
+            ...(this._superSignal ? [this._superSignal] : []),
         ])
             this._eigene?.disconnect(kennung);
         this._umbauSignale = null;
         this._anstrichSignale = null;
+        this._superSignal = null;
 
         for (const [halter, name] of [
             [global.window_manager, '_fensterSignal'],
@@ -1121,6 +1133,61 @@ export default class FensterleisteExtension extends Extension {
 
         this._leiste.set_position(masse[0], masse[1]);
         this._leiste.set_size(masse[2], masse[3]);
+    }
+
+    /*
+     * Die Super-Taste oeffnet unser Startmenue.
+     *
+     * Gewuenscht von Stephan am 20.11.2026: "Aber die Super-Taste
+     * bringt ja den GNOME-Desktop zum Vorschein."
+     *
+     * UMGEHAENGT, NICHT NACHGEBAUT - derselbe Grundsatz wie bei Uhr
+     * und Systemsymbolen. GNOME liest die Taste ueber
+     * org.gnome.mutter overlay-key und ruft daraufhin
+     * Main.overview.toggle(). Wir ersetzen genau diese eine
+     * Methode; die Tastenbehandlung selbst, mit allem, was an
+     * Zeitsteuerung und Sperrbildschirm daranhaengt, bleibt GNOMEs
+     * Sache.
+     *
+     * Ein eigenes Tastenkuerzel ginge NICHT: Mutter nimmt nur
+     * Kombinationen mit mindestens einer normalen Taste. Eine
+     * Modifikatortaste allein laesst sich nicht belegen - genau
+     * deshalb hat GNOME dafuer den Sonderweg overlay-key.
+     *
+     * WENN DIE UEBERSICHT SCHON OFFEN IST, gewinnt GNOME. Sonst
+     * waere die Taste eine Falle: Sie oeffnete die Uebersicht
+     * (ueber die Aktivitaeten) und koennte sie nicht mehr
+     * schliessen.
+     */
+    _superTasteUebernehmen() {
+        if (!this._eigene.get_boolean('superoeffnetmenue'))
+            return;
+        if (this._uebersichtToggle)
+            return;
+
+        this._uebersichtToggle = Main.overview.toggle;
+        const eigenes = () => this._start?.menu;
+
+        Main.overview.toggle = () => {
+            const menue = eigenes();
+
+            /* Offene Uebersicht schliesst sich selbst, und ein
+             * fehlender Startknopf darf die Taste nicht verschlucken. */
+            if (Main.overview.visible || !menue) {
+                this._uebersichtToggle.call(Main.overview);
+                return;
+            }
+
+            menue.toggle();
+        };
+    }
+
+    _superTasteZurueckgeben() {
+        if (!this._uebersichtToggle)
+            return;
+
+        Main.overview.toggle = this._uebersichtToggle;
+        this._uebersichtToggle = null;
     }
 
     _auffrischen() {
