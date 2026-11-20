@@ -349,11 +349,35 @@ class Flaechenwaehler extends St.BoxLayout {
         const vorschau = this._anzeige === 'vorschau';
 
         for (let i = 0; i < anzahl; i++) {
-            const knopf = new St.Button({
+            /*
+             * KEIN St.Button, SONDERN St.Widget MIT KLICK-AKTION.
+             *
+             * Gemeldet von Stephan am 20.11.2026: "Ziehen
+             * funktioniert nicht."
+             *
+             * St.Button fasst den Zeiger beim Druck selbst an.
+             * Ein ziehbares Kind darin bekommt die folgende
+             * Bewegung nie zu sehen - der Zug beginnt gar nicht
+             * erst. Nachgelesen in GNOMEs dnd.js: Dort wird beim
+             * Druck sofort global.stage.grab() gerufen, und zwei
+             * Griffe auf denselben Zeiger vertragen sich nicht.
+             *
+             * GNOME loest das in seiner eigenen Uebersicht genauso:
+             * Die Arbeitsflaechen dort sind St.Widget mit einer
+             * Clutter.ClickAction, und die Fensterbilder darin sind
+             * ziehbar. Wir bauen jetzt dasselbe.
+             *
+             * track_hover ersetzt, was St.Button mitbrachte - ohne
+             * das bliebe die Kachel beim Ueberfahren stumm.
+             */
+            const knopf = new St.Widget({
                 style_class: i === jetzt
                     ? 'fensterleiste-flaeche aktiv'
                     : 'fensterleiste-flaeche',
                 can_focus: true,
+                reactive: true,
+                track_hover: true,
+                layout_manager: new Clutter.BinLayout(),
             });
 
             if (vorschau) {
@@ -374,10 +398,18 @@ class Flaechenwaehler extends St.BoxLayout {
                     `height: ${this._bildhoehe + 4}px;`);
                 const flaeche = verwaltung.get_workspace_by_index(i);
                 if (flaeche)
-                    knopf.set_child(new Flaechenbild(
+                    knopf.add_child(new Flaechenbild(
                         flaeche, this._bildbreite, this._bildhoehe));
             } else {
-                knopf.label = `${i + 1}`;
+                /* St.Widget hat kein label - die Zahl kommt als
+                 * eigenes Kind, mittig durch das BinLayout. */
+                knopf.add_child(new St.Label({
+                    text: `${i + 1}`,
+                    x_align: Clutter.ActorAlign.CENTER,
+                    y_align: Clutter.ActorAlign.CENTER,
+                    x_expand: true,
+                    y_expand: true,
+                }));
             }
 
             /* Die Nummer allein sagt nicht, was passiert. Beim
@@ -385,10 +417,12 @@ class Flaechenwaehler extends St.BoxLayout {
              * keinen Platz, der Hinweis schon. */
             knopf.set_accessible_name(`Zur Arbeitsfläche ${i + 1} wechseln`);
 
-            knopf.connect('clicked', () => {
+            const klick = new Clutter.ClickAction();
+            klick.connect('clicked', () => {
                 const flaeche = verwaltung.get_workspace_by_index(i);
                 flaeche?.activate(global.get_current_time());
             });
+            knopf.add_action(klick);
 
             /*
              * HIER DARF MAN EIN FENSTER FALLEN LASSEN.
