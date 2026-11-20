@@ -191,6 +191,48 @@ und Grau unangetastet.
   Symlink auf dieselbe Datei ab. Ausgeschrieben wären das 1098-mal
   derselbe Inhalt. So sind es 5,9 MB statt mehr.
 
+### Verworfen: Fenster in der Vorschau verschieben
+
+Gewünscht von Stephan am 20.11.2026: „Könnte man auch wie unter
+KDE in den zwei Anzeigen die rechteckigen Flächen zur nächsten
+Arbeitsfläche verschieben?"
+
+Gebaut und wieder ausgebaut. Zwei Gründe, und der zweite wiegt
+schwerer als der erste.
+
+**Technisch nicht zum Laufen gebracht.** Umgesetzt über GNOMEs
+eigenen Unterbau (`dnd.js`), zweimal umgebaut – zuletzt mit
+`St.Widget` + `Clutter.ClickAction` statt `St.Button`, weil
+GNOMEs Übersicht es genau so macht und `St.Button` den Zeiger beim
+Druck selbst greift. Danach Messpunkte eingebaut: Es kam **kein
+einziger** an, nicht einmal der auf der Kachel selbst. Der
+Mausdruck erreichte unsere Behandlung also überhaupt nicht. Warum,
+ist offen – vier Anläufe, jeder mit einer neuen Anmeldung, haben
+es nicht geklärt.
+
+**Und selbst wenn:** Stephans Frage hat es entschieden – „Was ist,
+wenn 3 Fenster offen sind?"
+
+```
+Kachel bei Symbolgröße 32:   51 x 30 px
+ein Fensterrechteck:          6 x 10 px  (gemessen)
+als Griff brauchbar:         14 x 14 px
+```
+
+Die Rechtecke stehen dort, wo die Fenster auf dem Schirm stehen –
+also meist **übereinander**. Drei Fenster in einer 51 x 30 großen
+Kachel ergeben drei Griffe von je 14 Pixeln, die einander
+überdecken. Man träfe nicht das gemeinte Fenster, sondern
+irgendeines.
+
+KDE kann das, weil seine Vorschau ein Vielfaches größer ist. In
+einer 44 Pixel hohen Leiste ist dafür kein Platz, und die Leiste
+höher zu machen verschöbe jedes Fenster darüber.
+
+**Der Ersatz steht schon bereit:** Rechtsklick auf die Titelleiste
+eines Fensters → *Auf andere Arbeitsfläche verschieben*. Das ist
+GNOMEs eigener Weg, er ist größer zu treffen und er funktioniert.
+
 ### Dazugekommen am 19.11.2026
 
 - **Die rechte Maustaste auf dem Menüknopf frei wählen.** Heute tut

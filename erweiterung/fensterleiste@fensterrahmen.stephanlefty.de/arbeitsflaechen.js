@@ -26,8 +26,6 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
-import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
-
 import {zeigbar} from './fenster.js';
 
 /*
@@ -52,8 +50,6 @@ class Flaechenbild extends St.Widget {
             width: breite,
             height: hoehe,
         });
-
-        this._flaeche = flaeche;
 
         const schirm = global.display.get_monitor_geometry(
             global.display.get_primary_monitor());
@@ -99,75 +95,8 @@ class Flaechenbild extends St.Widget {
             kasten.set_position(
                 Math.round((r.x - schirm.x) * xMass),
                 Math.round((r.y - schirm.y) * yMass));
-
-            this._ziehbarMachen(kasten, fenster, flaeche);
             this.add_child(kasten);
         }
-    }
-
-    /*
-     * Ein Fensterrechteck zum Ziehen hergeben.
-     *
-     * Gewuenscht von Stephan am 20.11.2026: "Koennte man auch wie
-     * unter KDE in den zwei Anzeigen die rechteckigen Flaechen zur
-     * naechsten Arbeitsflaeche verschieben?"
-     *
-     * Benutzt wird GNOMEs eigener Unterbau (dnd.js) - derselbe,
-     * mit dem man in der Uebersicht Fenster zwischen Flaechen
-     * zieht. Ihn nachzubauen hiesse, Mausfang, Schwellwert,
-     * Zielsuche und Rueckflug noch einmal zu schreiben, und zwar
-     * schlechter.
-     *
-     * DAS GEZOGENE BILD IST EIN KLON DES ECHTEN FENSTERS, nicht
-     * das Rechteck. Das Rechteck ist bei 32 Pixel grossen Symbolen
-     * rund 20 x 12 Pixel gross - am Mauszeiger waere das kaum zu
-     * sehen, und man wuesste beim Ziehen nicht, was man in der
-     * Hand hat.
-     */
-    _ziehbarMachen(kasten, fenster, flaeche) {
-        kasten.reactive = true;
-
-        /* DND sucht das Ziel ueber _delegate des Aktors unter dem
-         * Zeiger - und gibt genau dieses Objekt als "Quelle" an den
-         * Empfaenger weiter. Deshalb haengt das Fenster hier dran:
-         * Der Empfaenger braucht es und kommt sonst nicht heran. */
-        kasten._delegate = {
-            fenster,
-            getDragActorSource: () => kasten,
-            getDragActor: () => {
-                const echt = fenster.get_compositor_private();
-                const breite = 180;
-                if (!echt || !echt.width) {
-                    return new St.Widget({
-                        style_class: 'fensterleiste-flaechenfenster',
-                        width: breite,
-                        height: 110,
-                    });
-                }
-                return new Clutter.Clone({
-                    source: echt,
-                    width: breite,
-                    height: Math.max(
-                        40, Math.round(echt.height * breite / echt.width)),
-                });
-            },
-        };
-
-        DND.makeDraggable(kasten, {restoreOnSuccess: true});
-
-        /* DER KLICK MUSS WEITER WECHSELN.
-         *
-         * Ein reaktives Kind faengt den Druck ab, und der Knopf
-         * darunter bekommt sein "clicked" nicht mehr. Ohne diese
-         * Zeilen waere ausgerechnet die Stelle tot, auf die man
-         * zielt - das Fenster, zu dem man will.
-         *
-         * EVENT_STOP, damit der Knopf nicht zusaetzlich reagiert
-         * und zweimal gewechselt wird. */
-        kasten.connect('button-release-event', () => {
-            flaeche.activate(global.get_current_time());
-            return Clutter.EVENT_STOP;
-        });
     }
 });
 
@@ -349,35 +278,11 @@ class Flaechenwaehler extends St.BoxLayout {
         const vorschau = this._anzeige === 'vorschau';
 
         for (let i = 0; i < anzahl; i++) {
-            /*
-             * KEIN St.Button, SONDERN St.Widget MIT KLICK-AKTION.
-             *
-             * Gemeldet von Stephan am 20.11.2026: "Ziehen
-             * funktioniert nicht."
-             *
-             * St.Button fasst den Zeiger beim Druck selbst an.
-             * Ein ziehbares Kind darin bekommt die folgende
-             * Bewegung nie zu sehen - der Zug beginnt gar nicht
-             * erst. Nachgelesen in GNOMEs dnd.js: Dort wird beim
-             * Druck sofort global.stage.grab() gerufen, und zwei
-             * Griffe auf denselben Zeiger vertragen sich nicht.
-             *
-             * GNOME loest das in seiner eigenen Uebersicht genauso:
-             * Die Arbeitsflaechen dort sind St.Widget mit einer
-             * Clutter.ClickAction, und die Fensterbilder darin sind
-             * ziehbar. Wir bauen jetzt dasselbe.
-             *
-             * track_hover ersetzt, was St.Button mitbrachte - ohne
-             * das bliebe die Kachel beim Ueberfahren stumm.
-             */
-            const knopf = new St.Widget({
+            const knopf = new St.Button({
                 style_class: i === jetzt
                     ? 'fensterleiste-flaeche aktiv'
                     : 'fensterleiste-flaeche',
                 can_focus: true,
-                reactive: true,
-                track_hover: true,
-                layout_manager: new Clutter.BinLayout(),
             });
 
             if (vorschau) {
@@ -398,18 +303,10 @@ class Flaechenwaehler extends St.BoxLayout {
                     `height: ${this._bildhoehe + 4}px;`);
                 const flaeche = verwaltung.get_workspace_by_index(i);
                 if (flaeche)
-                    knopf.add_child(new Flaechenbild(
+                    knopf.set_child(new Flaechenbild(
                         flaeche, this._bildbreite, this._bildhoehe));
             } else {
-                /* St.Widget hat kein label - die Zahl kommt als
-                 * eigenes Kind, mittig durch das BinLayout. */
-                knopf.add_child(new St.Label({
-                    text: `${i + 1}`,
-                    x_align: Clutter.ActorAlign.CENTER,
-                    y_align: Clutter.ActorAlign.CENTER,
-                    x_expand: true,
-                    y_expand: true,
-                }));
+                knopf.label = `${i + 1}`;
             }
 
             /* Die Nummer allein sagt nicht, was passiert. Beim
@@ -417,54 +314,10 @@ class Flaechenwaehler extends St.BoxLayout {
              * keinen Platz, der Hinweis schon. */
             knopf.set_accessible_name(`Zur Arbeitsfläche ${i + 1} wechseln`);
 
-            const klick = new Clutter.ClickAction();
-            klick.connect('clicked', () => {
+            knopf.connect('clicked', () => {
                 const flaeche = verwaltung.get_workspace_by_index(i);
                 flaeche?.activate(global.get_current_time());
             });
-            knopf.add_action(klick);
-
-            /*
-             * HIER DARF MAN EIN FENSTER FALLEN LASSEN.
-             *
-             * Die Gegenseite zu _ziehbarMachen(). DND fragt beim
-             * Ueberfahren handleDragOver und beim Loslassen
-             * acceptDrop - beide ueber _delegate des Aktors unter
-             * dem Zeiger.
-             *
-             * handleDragOver MUSS antworten, auch mit "nein":
-             * Ohne Antwort zeigt der Zeiger weiter das
-             * Verbotsschild, und es sieht aus, als ginge es nicht.
-             *
-             * ZIEL IST DIESES i, nicht das zur Laufzeit aktuelle -
-             * deshalb hier und nicht in einer gemeinsamen Methode.
-             * Mit var statt let waere i am Ende der Schleife bei
-             * allen Kacheln dieselbe Zahl, und jedes Fenster landete
-             * auf der letzten Flaeche.
-             */
-            const ziel = i;
-            knopf._delegate = {
-                handleDragOver: quelle =>
-                    quelle?.fenster
-                        ? DND.DragMotionResult.MOVE_DROP
-                        : DND.DragMotionResult.CONTINUE,
-
-                acceptDrop: quelle => {
-                    if (!quelle?.fenster)
-                        return false;
-
-                    /* false = nicht anhaengen, sondern auf genau
-                     * diese Flaeche. Mit true landete das Fenster
-                     * auf einer neuen dahinter. */
-                    quelle.fenster.change_workspace_by_index(ziel, false);
-
-                    /* Die Vorschau zeigt sonst weiter den Stand von
-                     * vorher: Ein Umzug per Programm loest keines
-                     * der sieben Signale aus, auf die sie hoert. */
-                    this._bald();
-                    return true;
-                },
-            };
 
             this.add_child(knopf);
         }
