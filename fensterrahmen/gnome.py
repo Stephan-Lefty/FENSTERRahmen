@@ -74,6 +74,26 @@ def hintergrund(stil: str, dunkel: bool = False) -> str:
     return bild("hintergrund-vertraut.png")
 
 
+def _dconf_wert(pfad: str) -> str:
+    """Was unter diesem dconf-Pfad WIRKLICH steht. Leer, wenn nichts.
+
+    Der Unterschied zu gsettings: Dort kommt notfalls der Wert aus
+    dem Schema zurueck, und der sieht aus wie eine Entscheidung des
+    Benutzers, obwohl nie jemand etwas eingestellt hat.
+    """
+    import subprocess
+
+    try:
+        ergebnis = subprocess.run(
+            ["dconf", "read", pfad],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+    return ergebnis.stdout.strip()
+
+
 def darf_setzen(wert: str) -> bool:
     """Darf FENSTERRahmen das Hintergrundbild setzen?
 
@@ -621,8 +641,17 @@ def _hintergrundschritte(umgebung: Umgebung) -> tuple[Schritt, ...]:
     - wieder eine Einstellung, die gesetzt aussieht und nicht wirkt.
     """
     # DIE EIGENE WAHL BLEIBT STEHEN - siehe darf_setzen().
-    jetzt = umgebung.schema_wert("org.gnome.desktop.background", "picture-uri") or ""
-    if not darf_setzen(jetzt):
+    #
+    # GELESEN WIRD AUS DCONF, NICHT UEBER GSETTINGS. Der Unterschied
+    # ist hier der ganze Punkt: gsettings liefert IMMER einen Wert,
+    # notfalls den des Schemas. Damit sieht jeder frische Desktop so
+    # aus, als haette der Benutzer sich ein Bild ausgesucht - und
+    # FENSTERRahmen schlaege nie eines vor.
+    #
+    # dconf liefert nur, was WIRKLICH geschrieben wurde. Leer heisst
+    # also: noch nichts gewaehlt, ein Vorschlag ist willkommen.
+    jetzt = _dconf_wert("/org/gnome/desktop/background/picture-uri")
+    if jetzt and not darf_setzen(jetzt):
         return ()
 
     return (

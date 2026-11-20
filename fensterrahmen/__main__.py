@@ -195,8 +195,56 @@ def _befehl_anwenden(args) -> int:
     #
     # Die erste Sicherung ist die echte. Solange der Stand nicht
     # ORIGINAL ist, wird nichts überschrieben.
-    schon_umgestellt = lies_stand() != ORIGINAL
+    # NUR DER STIL ZAEHLT, NICHT DAS PAAR.
+    #
+    # Hier stand: lies_stand() != ORIGINAL. lies_stand() liefert
+    # aber ein Paar ("original", "unten"), und ein Paar ist nie
+    # gleich einer Zeichenkette - der Vergleich war IMMER wahr.
+    #
+    # Aufgefallen ist es nie, weil das Ergebnis zufaellig passte:
+    # Mit vorhandener Sicherung blieb sie erhalten (richtig), ohne
+    # wurde eine angelegt (beim ersten Lauf ebenfalls richtig).
+    # Erst der neue Waechter darunter machte daraus einen Abbruch
+    # auf einem Schreibtisch, der gar nicht umgestellt war.
+    #
+    # Wieder ein Wert, der dasteht und etwas anderes tut, als er
+    # sagt - diesmal mit jahrelang richtigem Ergebnis.
+    schon_umgestellt = gemerkt_stil != ORIGINAL
     vorhanden = ordner.is_dir() and any(ordner.iterdir())
+
+    if schon_umgestellt and not vorhanden:
+        # UMGESTELLT UND KEINE SICHERUNG - hier nicht weitermachen.
+        #
+        # Eine jetzt angelegte Sicherung hielte den UMGESTELLTEN
+        # Zustand fest. Sie sähe aus wie eine Sicherung, trüge den
+        # richtigen Namen und das richtige Datum - und führte beim
+        # nächsten "zurueck" genau dorthin zurück, wo man gerade
+        # weg will.
+        #
+        # Das ist kein erfundener Fall: Er tritt genau dann ein,
+        # wenn jemand die alte Sicherung löscht, weil sie veraltet
+        # ist - ein vernünftiger Gedanke zum falschen Zeitpunkt.
+        # (Stephan, 20.11.2026, nachdem in seiner Sicherung ein
+        # Pfad aus der Zeit vor der Umbenennung stand.)
+        #
+        # Lieber abbrechen und den Weg nennen, als eine Sicherung
+        # anlegen, die ihren Namen nicht verdient.
+        print(
+            "Der Schreibtisch ist bereits umgestellt, und es gibt keine "
+            "Sicherung.",
+            file=sys.stderr,
+        )
+        print(
+            "Eine jetzt angelegte würde den umgestellten Zustand "
+            "festhalten – und »zurueck« führte später genau dorthin.",
+            file=sys.stderr,
+        )
+        print(file=sys.stderr)
+        print("Erst zurück, dann neu anwenden:", file=sys.stderr)
+        print(file=sys.stderr)
+        print("    fensterrahmen zurueck", file=sys.stderr)
+        print("    fensterrahmen anwenden --wirklich", file=sys.stderr)
+        return 1
 
     if schon_umgestellt and vorhanden:
         print(
