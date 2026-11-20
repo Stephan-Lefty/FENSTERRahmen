@@ -143,3 +143,28 @@ def test_zweiter_lauf_findet_nichts_mehr(tmp_path, monkeypatch):
 
     assert raeume_auf(ausfuehren=_mitschnitt()[1])
     assert raeume_auf(ausfuehren=_mitschnitt()[1]) == []
+
+
+def test_alte_dateimanager_erweiterung_weg(tmp_path, monkeypatch):
+    """Der Eintrag war da und rief einen toten Befehl auf.
+
+    Gemeldet von Stephan: »Einzelne Ordner färben geht nicht.«
+    Richtig – fensterwechsel-ordnerfarbe.py lag noch da und rief
+    ``fensterwechsel ordnerfarbe`` auf, das es seit der
+    Umbenennung nicht mehr gibt.
+    """
+    from fensterrahmen.umzug import raeume_auf
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    ordner = tmp_path / "nautilus-python" / "extensions"
+    ordner.mkdir(parents=True)
+    alt = ordner / "fensterwechsel-ordnerfarbe.py"
+    alt.write_text("# ruft fensterwechsel auf\n")
+    (ordner / "__pycache__").mkdir()
+    (ordner / "__pycache__" / "fensterwechsel-ordnerfarbe.cpython-313.pyc").write_bytes(b"x")
+
+    getan = raeume_auf(ausfuehren=lambda *a, **k: None)
+
+    assert not alt.exists()
+    assert not list((ordner / "__pycache__").glob("*.pyc"))
+    assert any("Dateimanager" in e for e in getan)

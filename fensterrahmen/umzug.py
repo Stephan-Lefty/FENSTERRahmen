@@ -129,6 +129,32 @@ def raeume_auf(ausfuehren=subprocess.run) -> list[str]:
         beschreibung.unlink()
         getan.append("alte Hintergrund-Beschreibung entfernt")
 
+    # 5. Die Erweiterung des Dateimanagers.
+    #
+    # Gemeldet von Stephan am 20.11.2026: "Einzelne Ordner färben
+    # geht nicht." Der Eintrag im Kontextmenü war da - er rief nur
+    # ``fensterwechsel ordnerfarbe`` auf, einen Befehl, den es seit
+    # der Umbenennung nicht mehr gibt.
+    #
+    # WARUM HIER UND NICHT IM INSTALLATIONSSKRIPT: Die alte Datei
+    # liegt im Heimatverzeichnis des Benutzers. ``installieren.sh
+    # --system`` läuft als root und sieht es nicht - es würde dort
+    # suchen, wo nichts liegt, und erfolgreich nichts tun. Dieses
+    # Aufräumen läuft beim ``anwenden``, also als der Benutzer, der
+    # die Datei auch hat.
+    alte_nautilus = (
+        basis / "nautilus-python" / "extensions"
+        / f"{ALT.lower()}-ordnerfarbe.py"
+    )
+    if alte_nautilus.is_file():
+        alte_nautilus.unlink()
+        # Der Zwischenspeicher gehört mit weg: Python lädt sonst
+        # weiter die übersetzte Fassung der gelöschten Datei.
+        zwischen = alte_nautilus.parent / "__pycache__"
+        for rest in zwischen.glob(f"{alte_nautilus.stem}*.pyc"):
+            rest.unlink()
+        getan.append("alte Dateimanager-Erweiterung entfernt")
+
     return getan
 
 

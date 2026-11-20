@@ -90,16 +90,34 @@ const SCHREIBTISCHGROESSEN = [
 ];
 
 /*
- * Und die des Dateimanagers. Fuenf Stufen, andere Namen, dieselbe
- * Sache - "small-plus" heisst bei GNOME nichts Deutsches, deshalb
- * steht hier eine Reihe, die man lesen kann.
+ * Und die des Dateimanagers - ZWEI SCHLUESSEL, nicht einer.
+ *
+ * Gemeldet von Stephan am 20.11.2026: "Schreibtisch und
+ * Symbolleiste die Groesse aendern geht. Im Ordner nicht."
+ *
+ * Der Grund: Nautilus fuehrt die Symbolansicht und die
+ * Listenansicht getrennt, mit eigenen Schluesseln und
+ * unterschiedlich vielen Stufen - fuenf dort, drei hier. Wir
+ * schrieben nur den der Symbolansicht.
+ *
+ * Und FENSTERRahmen stellt den Dateimanager SELBST auf
+ * Listenansicht um; das ist eines der neun Merkmale. Die
+ * Einstellung konnte also gar nicht wirken: Sie traf immer die
+ * Ansicht, in der der Benutzer gerade nicht war. Wieder ein Wert,
+ * der dasteht und nichts tut - diesmal durch zwei eigene
+ * Entscheidungen, die sich gegenseitig aufhoben.
+ *
+ * Je Zeile steht deshalb beides: der Wert fuer die Symbolansicht
+ * und der fuer die Listenansicht. Zwei der fuenf fallen dabei
+ * zusammen, weil es dort nur drei Stufen gibt - das ist keine
+ * Ungenauigkeit, sondern Nautilus.
  */
 const DATEIMANAGERGROESSEN = [
-    ['small', 'Klein'],
-    ['small-plus', 'Etwas größer'],
-    ['medium', 'Normal'],
-    ['large', 'Groß'],
-    ['extra-large', 'Sehr groß'],
+    ['small', 'Klein', 'small'],
+    ['small-plus', 'Etwas größer', 'small'],
+    ['medium', 'Normal', 'medium'],
+    ['large', 'Groß', 'large'],
+    ['extra-large', 'Sehr groß', 'large'],
 ];
 
 
@@ -271,7 +289,9 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             'Im Dateimanager',
             'org.gnome.nautilus.icon-view', 'default-zoom-level',
             DATEIMANAGERGROESSEN,
-            'Gilt für die Symbolansicht; gilt auch für Ordner'));
+            'Symbol- und Listenansicht, auch für Ordner',
+            {schema: 'org.gnome.nautilus.list-view',
+             schluessel: 'default-zoom-level'}));
 
         return gruppe;
     }
@@ -289,7 +309,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
      * Deshalb wird vorher gefragt, ob es das Schema gibt - und
      * nicht hinterher aufgeraeumt.
      */
-    _fremdeGroesse(titel, schemaName, schluessel, werte, hinweis) {
+    _fremdeGroesse(titel, schemaName, schluessel, werte, hinweis, zweites = null) {
         const quelle = Gio.SettingsSchemaSource.get_default();
         const schema = quelle?.lookup(schemaName, true);
 
@@ -316,10 +336,26 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         const stelle = werte.findIndex(([wert]) => wert === jetzt);
         zeile.selected = stelle >= 0 ? stelle : 0;
 
+        /* Das zweite Ziel, wenn es eines gibt - siehe
+         * DATEIMANAGERGROESSEN. Fehlt das Schema, bleibt es beim
+         * ersten; das ist besser als gar keine Wirkung. */
+        let zweitFremd = null;
+        if (zweites) {
+            const zweitSchema = quelle?.lookup(zweites.schema, true);
+            if (zweitSchema?.has_key(zweites.schluessel))
+                zweitFremd = new Gio.Settings({settings_schema: zweitSchema});
+        }
+
         zeile.connect('notify::selected', () => {
-            const [wert] = werte[zeile.selected] ?? [];
+            const eintrag = werte[zeile.selected];
+            if (!eintrag)
+                return;
+            const [wert, , zweitWert] = eintrag;
             if (wert && fremd.get_string(schluessel) !== wert)
                 fremd.set_string(schluessel, wert);
+            if (zweitFremd && zweitWert &&
+                zweitFremd.get_string(zweites.schluessel) !== zweitWert)
+                zweitFremd.set_string(zweites.schluessel, zweitWert);
         });
 
         return zeile;

@@ -25,7 +25,12 @@ UUID="fensterleiste@fensterrahmen.stephanlefty.de"
 SCHEMA="org.gnome.shell.extensions.fensterleiste"
 QUELLE="$(cd "$(dirname "$0")/$UUID" && pwd)"
 
-if [ "${1:-}" = "--system" ]; then
+# Einmal merken statt zweimal abfragen: Der Dateimanager-Teil
+# weiter unten muss demselben Weg folgen.
+SYSTEMWEIT=0
+[ "${1:-}" = "--system" ] && SYSTEMWEIT=1
+
+if [ "$SYSTEMWEIT" = 1 ]; then
     ZIEL="/usr/share/gnome-shell/extensions/$UUID"
 else
     ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
@@ -120,10 +125,22 @@ echo "Schema übersetzt und gefunden."
 # ---------------------------------------------------------------
 NAUTILUS_QUELLE="$(cd "$(dirname "$0")/nautilus" 2>/dev/null && pwd || true)"
 if [ -n "$NAUTILUS_QUELLE" ]; then
-    NAUTILUS_ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/nautilus-python/extensions"
+    # SIE MUSS DEM REST FOLGEN. Vorher stand hier immer das
+    # Heimatverzeichnis - auch bei --system, und dort gibt es
+    # unter Umstaenden gar keines. Dann brach das Skript mit
+    # "HOME ist nicht gesetzt" ab, NACHDEM die Shell-Erweiterung
+    # schon lag: eine halbe Installation, die nach einem Fehler
+    # aussah und zur Haelfte geglueckt war.
+    if [ "$SYSTEMWEIT" = 1 ]; then
+        NAUTILUS_ZIEL="/usr/share/nautilus-python/extensions"
+    else
+        NAUTILUS_ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/nautilus-python/extensions"
+    fi
     mkdir -p "$NAUTILUS_ZIEL"
     cp "$NAUTILUS_QUELLE"/*.py "$NAUTILUS_ZIEL/"
     echo "Dateimanager-Erweiterung nach $NAUTILUS_ZIEL kopiert."
+
+    echo "Wirkt nach:  nautilus -q"
 
     if ! python3 -c "import gi; gi.require_version('Nautilus', '4.0')" 2>/dev/null; then
         echo
