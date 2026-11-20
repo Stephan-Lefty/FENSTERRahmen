@@ -45,16 +45,58 @@ def bild(name: str) -> str:
     return str(Path(__file__).parent / "bilder" / name)
 
 
-def hintergrund(stil: str) -> str:
+def hintergrund(stil: str, dunkel: bool = False) -> str:
     """Das Hintergrundbild zum Stil.
 
-    Beide Bilder stammen von Stephan (19.11.2026) und zeigen dasselbe
-    Motiv in zwei Groessen - sie gehoeren zum Stil wie die Leiste,
-    nicht zur Optik im Sinne eines Themes. Ein Hintergrundbild
-    ueberschreibt nichts und laesst sich mit zwei Klicks aendern.
+    Es gehoert zum Stil wie die Leiste, nicht zur Optik im Sinne
+    eines Themes: Ein Hintergrundbild ueberschreibt nichts und
+    laesst sich mit zwei Klicks aendern.
+
+    HELL UND DUNKEL SIND VERSCHIEDENE BILDER. Vorher stand in
+    beiden Feldern dasselbe - kein Fehler, aber eine verschenkte
+    Haelfte, seit es die Motive als Paare gibt.
+
+    Gibt es das Paar nicht (etwa im Quellverzeichnis ohne
+    Installation), bleibt es beim alten Einzelbild. Ein Pfad ins
+    Leere waere ein schwarzer Schreibtisch.
     """
-    name = "hintergrund-gnome.png" if stil == ORIGINAL_STIL else "hintergrund-vertraut.png"
-    return bild(name)
+    if stil == ORIGINAL_STIL:
+        return bild("hintergrund-gnome.png")
+
+    from .hintergruende import BILDER, DUNKEL, HELL, wallpaperordner
+
+    ordner = wallpaperordner()
+    stamm = BILDER[0][0]
+    datei = ordner / f"{stamm}{DUNKEL if dunkel else HELL}"
+    if datei.is_file():
+        return str(datei)
+
+    return bild("hintergrund-vertraut.png")
+
+
+def eigenes_bild(wert: str) -> bool:
+    """Steht dort schon eines unserer Bilder?
+
+    Gemeldet von Stephan am 20.11.2026: "Wenn man wieder
+    zurueckwechselt, dann erscheinen nicht die eingestellten
+    Wallpaper."
+
+    Richtig - "anwenden" setzte den Hintergrund jedes Mal neu, auch
+    wenn der Benutzer laengst eines der sechs mitgelieferten Motive
+    gewaehlt hatte. Seine Wahl wurde bei jedem Hinwechseln
+    weggeworfen, und zwar auf ein Bild, das es vor den sechs gab.
+
+    Ein Vorschlag darf einmal gemacht werden; ihn bei jedem Lauf zu
+    wiederholen ist keine Voreinstellung mehr, sondern eine
+    Korrektur des Benutzers.
+    """
+    if not wert:
+        return False
+
+    from .hintergruende import wallpaperordner
+
+    ort = str(wallpaperordner())
+    return ort in wert or "fensterrahmen/bilder/hintergrund" in wert
 
 
 #: Kennung fuer "kein vertrauter Stil" - hier nur, um den Hintergrund
@@ -532,6 +574,11 @@ def _hintergrundschritte(umgebung: Umgebung) -> tuple[Schritt, ...]:
     und wer nur das erste setzt, sieht im Dunkelmodus weiter das alte
     - wieder eine Einstellung, die gesetzt aussieht und nicht wirkt.
     """
+    # DIE EIGENE WAHL BLEIBT STEHEN - siehe eigenes_bild().
+    jetzt = umgebung.schema_wert("org.gnome.desktop.background", "picture-uri") or ""
+    if eigenes_bild(jetzt):
+        return ()
+
     return (
         _setze(
             "org.gnome.desktop.background",
@@ -543,7 +590,7 @@ def _hintergrundschritte(umgebung: Umgebung) -> tuple[Schritt, ...]:
         _setze(
             "org.gnome.desktop.background",
             "picture-uri-dark",
-            f"'file://{hintergrund(umgebung.stil)}'",
+            f"'file://{hintergrund(umgebung.stil, dunkel=True)}'",
             "Hintergrundbild (Dunkelmodus)",
             umgebung,
         ),

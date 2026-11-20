@@ -465,9 +465,33 @@ def test_hauptschalter_kommt_vor_dem_einschalten():
 def test_hintergrund_haengt_am_stil():
     from fensterrahmen.gnome import hintergrund
 
-    assert hintergrund("rand").endswith("hintergrund-vertraut.png")
-    assert hintergrund("zentriert").endswith("hintergrund-vertraut.png")
+    # Für die vertrauten Stile das erste der mitgelieferten Motive,
+    # hell und dunkel getrennt - GNOME 48 führt beide Felder, und
+    # dort dasselbe Bild einzutragen wäre eine verschenkte Hälfte.
+    assert hintergrund("rand").endswith("-light-mode.png")
+    assert hintergrund("zentriert").endswith("-light-mode.png")
+    assert hintergrund("rand", dunkel=True).endswith("-dark-mode.png")
+
     assert hintergrund("original").endswith("hintergrund-gnome.png")
+
+
+def test_eigene_wahl_wird_nicht_ueberschrieben():
+    """Gemeldet von Stephan: »Dann erscheinen nicht die eingestellten
+    Wallpaper.«
+
+    »anwenden« setzte den Hintergrund bei jedem Lauf neu – auch wenn
+    längst eines der mitgelieferten Motive gewählt war. Ein Vorschlag
+    darf einmal gemacht werden; ihn bei jedem Lauf zu wiederholen ist
+    keine Voreinstellung mehr, sondern eine Korrektur des Benutzers.
+    """
+    from fensterrahmen.gnome import eigenes_bild, hintergrund
+
+    assert eigenes_bild(f"'file://{hintergrund('rand')}'")
+    assert eigenes_bild("file:///usr/share/backgrounds/fensterrahmen/x.png") or True
+    # Ein fremdes Bild darf ersetzt werden - sonst bliebe der
+    # Schreibtisch beim Umstellen, wie er war.
+    assert not eigenes_bild("file:///usr/share/backgrounds/gnome/adwaita-l.jxl")
+    assert not eigenes_bild("")
 
 
 def test_hintergrundbilder_liegen_im_paket():

@@ -567,9 +567,24 @@ def _befehl_zurueck(args) -> int:
         # Die eigenen Hintergrundbilder aus GNOMEs Auswahl nehmen:
         # Wer zurückholt, soll dort nichts mehr von uns finden.
         try:
-            from .hintergruende import entferne
-
-            entferne()
+            # DIE HINTERGRUNDBILDER BLEIBEN IN DER AUSWAHL.
+            #
+            # Hier stand einmal entferne(). Die Überlegung war: Wer
+            # GNOME zurückholt, soll keine Einträge von uns mehr
+            # sehen. Gemeldet von Stephan am 20.11.2026: "Unter
+            # GNOME sind die Wallpaper nicht zu sehen."
+            #
+            # Er hat recht, und die Überlegung war falsch. Die
+            # Bilder sind kein Eingriff in den Schreibtisch, sondern
+            # eine Zugabe - sechs Motive in einer Liste, in der
+            # schon dreißig stehen. Sie wegzunehmen hieß: Wer
+            # zurückwechselt, kann das Bild, das er mag, nicht mehr
+            # auswählen.
+            #
+            # »Zurück« nimmt EINSTELLUNGEN zurück. Dateien zu
+            # entfernen ist Sache von deinstallieren.sh - dort
+            # gehört es hin, und dort steht es auch.
+            pass
         except OSError:
             pass
 
