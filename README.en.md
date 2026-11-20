@@ -245,6 +245,7 @@ What the extension brings:
 - icon size for panel, desktop and file manager in one place –
   start button and workspaces grow along
 - choose an icon theme, from what is installed
+- the Super key opens the start menu instead of GNOME's overview
 - right-click on the panel: every setting
 - right-click on an icon: GNOME's own app menu
 

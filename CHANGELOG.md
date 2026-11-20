@@ -92,6 +92,37 @@ Und **Verweise bleiben Verweise**: Papirus legt jede Ordnerfarbe als
 Symlink auf dieselbe Datei ab, ausgeschrieben wären das 1098-mal
 derselbe Inhalt.
 
+### Die Super-Taste öffnet das Startmenü
+
+Der letzte Fremdkörper: Auf dem gewohnten System öffnet diese
+Taste das Startmenü, unter GNOME die Übersicht – also genau das,
+was FENSTERRahmen verbergen soll.
+
+**Umgehängt, nicht nachgebaut**, derselbe Grundsatz wie bei Uhr
+und Systemsymbolen. GNOME liest die Taste über
+`org.gnome.mutter overlay-key` und ruft daraufhin
+`Main.overview.toggle()`. Ersetzt wird genau diese eine Methode;
+die Tastenbehandlung selbst bleibt GNOMEs Sache. Ein eigenes
+Tastenkürzel ginge nicht – Mutter nimmt nur Kombinationen mit
+mindestens einer normalen Taste.
+
+Ist die Übersicht schon offen, gewinnt GNOME. Sonst wäre die
+Taste eine Falle: Sie öffnete die Übersicht über einen anderen
+Weg und könnte sie nicht mehr schließen.
+
+**Der zweite Druck schließt das Menü wieder** – und dafür war ein
+zweiter Eingriff nötig. GNOME erlaubt die Taste nur in bestimmten
+Zuständen, und **POPUP fehlt** darin; genau darin ist die Shell,
+solange ein Menü offen ist. Mutter verschluckt den Druck dann
+vollständig: kein Signal, kein Tastenereignis, nichts zum
+Abfangen. Stephans Beobachtung „nicht mal ein Zucken" war der
+Hinweis – ein zugestellter, aber unbeachteter Tastendruck hätte
+irgendwo eine Spur hinterlassen. Beim Abschalten wird GNOMEs
+Vorgabe wiederhergestellt.
+
+Abschaltbar, Vorgabe ein. Dazu: **Super+D zeigt den
+Schreibtisch.**
+
 ### Größen an einer Stelle
 
 Drei Zeilen untereinander: **in der Leiste** (in Pixeln, 16 bis

@@ -91,6 +91,34 @@ would make the folder hard to see in one of the two styles. And
 link to the same file; written out that would be the same content
 1098 times.
 
+### The Super key opens the start menu
+
+The last foreign body: on the familiar system this key opens the
+start menu; under GNOME it opens the overview – precisely what
+FENSTERRahmen sets out to hide.
+
+**Rehung, not rebuilt**, the same principle as for the clock and
+system icons. GNOME reads the key via `org.gnome.mutter
+overlay-key` and then calls `Main.overview.toggle()`. We replace
+that single method; the key handling itself stays GNOME's job. A
+keybinding of our own was not an option – Mutter only accepts
+combinations containing at least one ordinary key.
+
+If the overview is already open, GNOME wins. Otherwise the key
+would be a trap: it could open the overview by another route and
+then not close it.
+
+**A second press closes the menu again** – which took a second
+change. GNOME permits the key only in certain action modes, and
+**POPUP is not among them**; that is exactly the mode the shell is
+in while a menu is open. Mutter then swallows the press entirely:
+no signal, no key event, nothing to intercept. Stephan's
+observation – "not even a flicker" – was the clue: a delivered but
+ignored keypress would have left a trace somewhere. The default is
+restored on disable.
+
+Switchable, on by default. Also: **Super+D shows the desktop.**
+
 ### Sizes in one place
 
 Three rows beneath each other: **in the panel** (in pixels, 16 to

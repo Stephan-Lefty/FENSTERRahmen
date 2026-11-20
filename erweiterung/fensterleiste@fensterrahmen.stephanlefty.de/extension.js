@@ -1165,6 +1165,35 @@ export default class FensterleisteExtension extends Extension {
         if (this._uebersichtToggle)
             return;
 
+        /*
+         * DIE TASTE MUSS AUCH BEI OFFENEM MENUE ERLAUBT SEIN.
+         *
+         * Gemeldet von Stephan am 20.11.2026: "Zweiter Druck,
+         * passiert nix, nicht mal ein Zucken."
+         *
+         * Das "nicht mal ein Zucken" war der Hinweis. GNOME
+         * erlaubt die Taste nur in bestimmten Zustaenden
+         * (main.js):
+         *
+         *     wm.allowKeybinding('overlay-key',
+         *         Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
+         *
+         * POPUP fehlt - und genau darin ist die Shell, solange ein
+         * Menue offen ist. Mutter verschluckt den Druck dann
+         * vollstaendig: kein overlay-key-Signal, kein
+         * Tastenereignis, nichts, was man abfangen koennte.
+         *
+         * Ein erster Versuch, die Taste im Menue selbst zu fangen,
+         * konnte deshalb gar nicht funktionieren. Er ist wieder
+         * draussen - eine Zeile, die nie gerufen wird, ist
+         * schlimmer als keine.
+         */
+        Main.wm.allowKeybinding(
+            'overlay-key',
+            Shell.ActionMode.NORMAL
+            | Shell.ActionMode.OVERVIEW
+            | Shell.ActionMode.POPUP);
+
         this._uebersichtToggle = Main.overview.toggle;
         const eigenes = () => this._start?.menu;
 
@@ -1188,6 +1217,13 @@ export default class FensterleisteExtension extends Extension {
 
         Main.overview.toggle = this._uebersichtToggle;
         this._uebersichtToggle = null;
+
+        /* Zurueck auf GNOMEs Vorgabe aus main.js. Es gibt keine
+         * Abfrage dafuer - der Wert steht dort fest, und ihn hier
+         * zu wiederholen ist ehrlicher als ihn zu raten. */
+        Main.wm.allowKeybinding(
+            'overlay-key',
+            Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
     }
 
     _auffrischen() {

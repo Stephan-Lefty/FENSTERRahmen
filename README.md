@@ -250,6 +250,7 @@ Was die Erweiterung mitbringt:
 - Symbolgröße für Leiste, Schreibtisch und Dateimanager an einer
   Stelle – Menüknopf und Arbeitsflächen wachsen mit
 - Symbolsatz wählen, aus dem, was installiert ist
+- die Super-Taste öffnet das Startmenü statt GNOMEs Übersicht
 - Rechtsklick auf die Leiste: alle Einstellungen
 - Rechtsklick auf ein Symbol: GNOMEs eigenes App-Menü
 
