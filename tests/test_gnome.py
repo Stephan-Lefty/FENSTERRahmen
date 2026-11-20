@@ -135,11 +135,36 @@ def test_kuerzelliste_steht_am_ende():
     assert antwort.schritte[-1].befehl[-2] == "custom-keybindings"
 
 
-def test_ohne_zielprogramme_kein_kuerzel():
+def test_ohne_zielprogramme_bleibt_super_d():
+    """Super+D hängt an keinem Programm.
+
+    Vorher meldete das Merkmal NICHT_MOEGLICH, sobald weder
+    Nautilus noch die Systemüberwachung da waren. Das war richtig,
+    solange es nur aus Kürzeln auf Programme bestand – jetzt wäre
+    es eine Auskunft, die stimmt und in die Irre führt.
+    """
     leer = Attrappe(befehle={"gsettings"})
     antwort = gnome.tastenkuerzel(leer)
-    assert antwort.stand is Stand.NICHT_MOEGLICH
-    assert antwort.hinweis
+
+    assert antwort.stand is Stand.UMSETZBAR
+    assert antwort.hinweis and "Super+D" in antwort.hinweis
+    assert len(antwort.schritte) == 1
+    assert antwort.schritte[0].befehl[-1] == "['<Super>d']"
+
+
+def test_super_d_zeigt_den_schreibtisch():
+    """Am Gerät geprüft, nachdem meine eigene Messung log.
+
+    Tasten über QEMU einzuspeisen ist zu langsam: GNOME öffnet die
+    Übersicht, sobald Super allein losgelassen wird. Eine
+    Prüfmethode, die langsamer ist als die geprüften Ereignisse,
+    misst sich selbst.
+    """
+    antwort = gnome.tastenkuerzel(gnome_vollstaendig())
+    gesetzt = [s for s in antwort.schritte if "show-desktop" in s.befehl]
+
+    assert len(gesetzt) == 1
+    assert gesetzt[0].befehl[-1] == "['<Super>d']"
 
 
 # ---------------------------------------------------------- Dateimanager

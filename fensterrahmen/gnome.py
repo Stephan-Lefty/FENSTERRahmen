@@ -1043,6 +1043,31 @@ def tastenkuerzel(umgebung: Umgebung) -> Antwort:
     schritte: list[Schritt] = []
     pfade: list[str] = []
 
+    # SUPER+D ZEIGT DEN SCHREIBTISCH.
+    #
+    # Es gehoert nicht in KUERZEL: Das sind eigene Kuerzel auf
+    # PROGRAMME, hier geht es um eine Fensterverwaltungs-Aktion, und
+    # die hat ihren eigenen Schluessel.
+    #
+    # LANGE ALS UNGEPRUEFT IM TODO, weil unklar war, ob es ohne
+    # zusaetzliche Erweiterung wirkt. Meine eigene Pruefung sagte
+    # "nein" und lag falsch: Ich speise Tasten ueber QEMU ein, das
+    # ist zu langsam, und GNOME oeffnet die Uebersicht, sobald Super
+    # allein losgelassen wird. Stephan hat es am 20.11.2026 am
+    # Geraet gedrueckt - der Schreibtisch kommt.
+    #
+    # Eine Pruefmethode, die langsamer ist als die geprueften
+    # Ereignisse, misst sich selbst.
+    schritte.append(
+        _setze(
+            "org.gnome.desktop.wm.keybindings",
+            "show-desktop",
+            "['<Super>d']",
+            "Super+D zeigt den Schreibtisch",
+            umgebung,
+        )
+    )
+
     for name, titel, befehl, taste in KUERZEL:
         if not umgebung.befehl_da(befehl):
             # Ein Kuerzel auf ein Programm, das nicht da ist, waere eine
@@ -1055,12 +1080,30 @@ def tastenkuerzel(umgebung: Umgebung) -> Antwort:
         schritte.append(_setze(eigen, "command", f"'{befehl}'", f"Kürzel {taste}: Befehl"))
         schritte.append(_setze(eigen, "binding", f"'{taste}'", f"Kürzel {taste}: Taste"))
 
-    if not schritte:
+    # NICHT "if not schritte" - SUPER+D STEHT JA SCHON DRIN.
+    #
+    # Die Bedingung prueft, ob ein KUERZEL auf ein Programm zustande
+    # kam, und das steht in pfade. Auf schritte zu pruefen war
+    # richtig, solange beides dasselbe war; seit Super+D dazukam,
+    # ist es nie mehr leer - und der Zweig lief nie wieder.
+    if not pfade:
         return Antwort(
-            Stand.NICHT_MOEGLICH,
+            # SUPER+D BLEIBT TROTZDEM.
+            #
+            # Vorher stand hier NICHT_MOEGLICH, und das war richtig,
+            # solange dieses Merkmal nur aus Kuerzeln auf Programme
+            # bestand. Super+D haengt an keinem Programm - es ist
+            # eine Aktion der Fensterverwaltung und geht immer.
+            #
+            # "Nichts moeglich" zu melden, obwohl ein Schritt
+            # ausfuehrbar ist, waere eine Auskunft, die stimmt und
+            # in die Irre fuehrt.
+            Stand.UMSETZBAR,
+            tuple(schritte),
             hinweis=(
                 "Keines der Zielprogramme ist installiert "
-                f"({', '.join(k[2] for k in KUERZEL)})."
+                f"({', '.join(k[2] for k in KUERZEL)}) – "
+                "nur Super+D wird gesetzt."
             ),
         )
 

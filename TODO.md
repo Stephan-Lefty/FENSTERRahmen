@@ -21,9 +21,18 @@ wie Erledigtes.
   Tastenfolge selbst mit dem Abmeldedialog. Welche Belegung gewinnt, war
   im Trockenlauf nicht eindeutig. Fehlt deshalb in `KUERZEL`.
 
-- **Super+D (Schreibtisch zeigen) unter GNOME.**
-  Es gibt `org.gnome.desktop.wm.keybindings show-desktop`, aber ob es
-  ohne zusätzliche Erweiterung wirkt, ist ungeprüft.
+- ~~**Super+D (Schreibtisch zeigen) unter GNOME.**~~ – fertig,
+  20.11.2026. Es wirkt ohne zusätzliche Erweiterung.
+
+  **Meine eigene Prüfung sagte „nein" und lag falsch.** Ich speise
+  Tasten über QEMU in die VM ein; das ist zu langsam, und GNOME
+  öffnet die Übersicht, sobald Super *allein* losgelassen wird. Es
+  sah also aus, als griffe die Einstellung nicht. Stephan hat es am
+  Gerät gedrückt – der Schreibtisch kommt.
+
+  Eine Prüfmethode, die langsamer ist als die geprüften Ereignisse,
+  misst sich selbst. Das gilt für jedes Tastenkürzel in dieser VM:
+  **nur am Gerät prüfen, nicht per `send-key`.**
 
 ## Am Zielsystem gegenprüfen
 
