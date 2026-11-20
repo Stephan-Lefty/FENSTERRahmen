@@ -34,20 +34,22 @@ wie Erledigtes.
   misst sich selbst. Das gilt für jedes Tastenkürzel in dieser VM:
   **nur am Gerät prüfen, nicht per `send-key`.**
 
-## Offen: Gegenprobe auf GNOME 48
+## ~~Gegenprobe auf GNOME 48~~ – erledigt, 20.11.2026
 
-Am 20.11.2026 wurden acht Stellen von `vertical` auf `orientation`
-umgestellt, damit die Erweiterung unter GNOME 51 lädt. **Auf Arch
-mit GNOME 51.1 geprüft** (Status ACTIVE, Leiste steht, keine
-Fehler). **Auf Debian mit GNOME 48 noch nicht.**
+Acht Stellen von `vertical` auf `orientation` umgestellt, damit
+die Erweiterung unter GNOME 51 lädt. **Auf beiden Fassungen
+geprüft:**
 
-Gut belegt ist es: GNOMEs eigener Code benutzt unter 48 schon
-42-mal `orientation` und kein einziges Mal `vertical`. Nach den
-Erfahrungen dieses Tages ist „gut belegt" aber nicht dasselbe wie
-geprüft.
+| | GNOME | Ergebnis |
+|---|---|---|
+| Debian 13 | 48.7 | ACTIVE, Leiste steht, keine Fehler |
+| Arch | 51.1 | ACTIVE, Leiste steht, keine Fehler |
 
-Zu tun: Paket neu bauen, in `FW-Debian13-GNOME` einspielen, ab-
-und anmelden, Leiste ansehen.
+**Eine Edition trägt 48 bis 51.** Zwei getrennte Editionen wären
+dauerhaft teurer und brächten nichts: Es gab genau einen
+Unterschied, und er ließ sich überbrücken. Erst wenn eine Änderung
+kommt, die sich *nicht* überbrücken lässt, wird geteilt – und dann
+aus einem belegten Grund.
 
 ## Am Zielsystem gegenprüfen
 
