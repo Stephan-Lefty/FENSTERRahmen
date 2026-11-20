@@ -132,6 +132,56 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         fenster.add(symbole);
     }
 
+    /* -------------------------------------------------- Symbole */
+
+    /*
+     * Die Programmsymbole einfaerben.
+     *
+     * Eine eigene Gruppe, weil hier eine Grenze erklaert werden
+     * muss: Das wirkt in Leiste und Startmenue, sonst nirgends. Wer
+     * das in einer Zeile unter "Aussehen" faende, erwartete zu Recht
+     * mehr.
+     *
+     * DIESE METHODE WAR SCHON EINMAL WEG. Beim Herausnehmen des
+     * Ordnerwaehlers am 19.11.2026 hat ein Loeschskript zu viel
+     * mitgenommen - der Aufruf blieb stehen, die Methode nicht.
+     * Ergebnis: "this._symbole is not a function", und das ganze
+     * Einstellungsfenster liess sich nicht mehr oeffnen.
+     *
+     * Ein Fehler, den kein Test hier bemerkt haette: prefs.js laeuft
+     * in einem eigenen Prozess mit GTK und libadwaita, und die Tests
+     * dieses Projekts kommen ohne Desktop aus. Was bleibt, ist der
+     * Blick ins Fenster nach jeder Aenderung daran.
+     */
+    _symbole(e) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Programmsymbole',
+            description: 'Gilt in Leiste und Startmenü. Dateimanager, '
+                + 'Schreibtischsymbole und andere Fenster zeichnen ihre '
+                + 'Symbole selbst – dorthin reicht es nicht.',
+        });
+
+        gruppe.add(this._auswahl(
+            e, 'symbolstil', 'Darstellung', SYMBOLSTILE,
+            'Einfarbig wird nach Helligkeit eingefärbt.'));
+
+        const ton = this._farbzeile(
+            e, 'symbolfarbe', 'Farbe der Symbole',
+            'Nur bei „Einfarbig“');
+
+        /* Grau, solange nicht eingefaerbt wird. Eine Farbe zu waehlen
+         * fuer etwas, das bunt oder grau bleibt, waere wieder eine
+         * Einstellung ohne Wirkung. */
+        const nachfuehren = () => {
+            ton.sensitive = e.get_string('symbolstil') === 'farbe';
+        };
+        e.connect('changed::symbolstil', nachfuehren);
+        nachfuehren();
+
+        gruppe.add(ton);
+        return gruppe;
+    }
+
     /* -------------------------------------------------- Ordner */
 
     /*

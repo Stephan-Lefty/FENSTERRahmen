@@ -81,9 +81,17 @@ def test_unbekannte_layoutnamen_setzen_nichts():
 
 
 def test_fehlendes_arcmenu_nennt_das_paket():
+    """Der Name richtet sich nach der Distribution.
+
+    Auf Debian heißt das Paket gnome-shell-extension-arc-menu, auf
+    Arch gnome-shell-extension-arcmenu. Der Test lief vorher nur
+    auf Debian durch - und wäre auf Stephans Manjaro rot gewesen,
+    obwohl alles stimmt.
+    """
     antwort = gnome.startmenue_mit_programmliste(gnome_nackt())
     assert antwort.stand is Stand.FEHLT
-    assert "gnome-shell-extension-arc-menu" in antwort.hinweis
+    assert "arc" in antwort.hinweis.lower()
+    assert "menu" in antwort.hinweis.lower()
 
 
 # ------------------------------------------------------------ Alt+Tab

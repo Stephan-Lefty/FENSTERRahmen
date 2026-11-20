@@ -31,9 +31,30 @@ else
     ZIEL="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/$UUID"
 fi
 
+# Wie man auf DIESEM System installiert.
+#
+# Am vorhandenen Werkzeug erkannt, nicht am Namen der Distribution:
+# Es gibt Dutzende Debian- und Arch-Ableger, und jeder traegt in
+# /etc/os-release seinen eigenen Namen ein. Wer pacman hat,
+# installiert mit pacman - ob das System nun Arch, Manjaro oder
+# EndeavourOS heisst.
+if command -v pacman >/dev/null; then
+    INSTALL="sudo pacman -S"; PAKET_GLIB="glib2"; PAKET_NAUTILUS="python-nautilus"
+elif command -v dnf >/dev/null; then
+    INSTALL="sudo dnf install"; PAKET_GLIB="glib2-devel"; PAKET_NAUTILUS="nautilus-python"
+elif command -v apt >/dev/null; then
+    INSTALL="sudo apt install"; PAKET_GLIB="libglib2.0-dev-bin"; PAKET_NAUTILUS="python3-nautilus"
+else
+    INSTALL=""; PAKET_GLIB="glib2"; PAKET_NAUTILUS="nautilus-python"
+fi
+
 command -v glib-compile-schemas >/dev/null || {
-    echo "glib-compile-schemas fehlt. Nachinstallieren mit:" >&2
-    echo "  sudo apt install libglib2.0-dev-bin" >&2
+    echo "glib-compile-schemas fehlt." >&2
+    if [ -n "$INSTALL" ]; then
+        echo "  $INSTALL $PAKET_GLIB" >&2
+    else
+        echo "  Bitte $PAKET_GLIB nachinstallieren." >&2
+    fi
     exit 2
 }
 
@@ -99,9 +120,13 @@ if [ -n "$NAUTILUS_QUELLE" ]; then
 
     if ! python3 -c "import gi; gi.require_version('Nautilus', '4.0')" 2>/dev/null; then
         echo
-        echo "HINWEIS: python3-nautilus fehlt – ohne das Paket bleibt der"
-        echo "Eintrag »Ordnerfarbe« im Kontextmenü aus:"
-        echo "    sudo apt install python3-nautilus"
+        echo "HINWEIS: Die Python-Anbindung für den Dateimanager fehlt –"
+        echo "ohne sie bleibt der Eintrag »Ordnerfarbe« im Kontextmenü aus:"
+        if [ -n "$INSTALL" ]; then
+            echo "    $INSTALL $PAKET_NAUTILUS"
+        else
+            echo "    Bitte $PAKET_NAUTILUS nachinstallieren."
+        fi
     fi
 fi
 

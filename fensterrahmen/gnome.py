@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .distribution import nachinstallieren
 from .backend import (
     LEISTE_NACH_D2P,
     LEISTE_LINKS,
@@ -405,8 +406,18 @@ def _erweiterungen_zulassen() -> Schritt:
 
 
 def _fehlt_hinweis(uuid: str) -> str:
-    paket = PAKETE[uuid]
-    return f"Erweiterung {uuid} fehlt. Nachinstallieren mit: sudo apt install {paket}"
+    """Welches Paket fehlt - und wie man es hier nachinstalliert.
+
+    "Hier" ist der Punkt: Der Satz "sudo apt install
+    gnome-shell-extension-arc-menu" ist auf Arch doppelt falsch. Es
+    gibt kein apt, und das Paket heisst dort anders. Ein Hinweis,
+    der nicht funktioniert, ist schlimmer als keiner - wer ihn
+    abtippt, bekommt eine Fehlermeldung und haelt das Programm fuer
+    kaputt.
+    """
+    from .distribution import nachinstallieren
+
+    return f"Erweiterung {uuid} fehlt. {nachinstallieren(PAKETE[uuid])}"
 
 
 def _erweiterung_da(umgebung: Umgebung, uuid: str, schema: str) -> bool:
@@ -647,8 +658,8 @@ def startmenue_mit_programmliste(umgebung: Umgebung) -> Antwort:
     if not umgebung.datei_da(MENUESYMBOL_PROBE):
         hinweise.append(
             "Die Kategorie-Symbole im Menü fehlen (GNOME 48 hat sie aus "
-            "Adwaita entfernt). Nachinstallieren mit: "
-            "sudo apt install adwaita-icon-theme-legacy"
+            "Adwaita entfernt). "
+            + nachinstallieren("adwaita-icon-theme-legacy")
         )
     if not umgebung.datei_da(UEBERSETZUNG_PROBE) and umgebung.datei_da(
         UEBERSETZUNG_QUELLE
@@ -850,7 +861,8 @@ def dateimanager_doppelklick(umgebung: Umgebung) -> Antwort:
     if werte is None:
         return Antwort(
             Stand.FEHLT,
-            hinweis="Nautilus ist nicht installiert (sudo apt install nautilus).",
+            hinweis="Nautilus ist nicht installiert. "
+                    + nachinstallieren("nautilus"),
         )
     if "double" not in werte:
         return Antwort(
@@ -871,7 +883,8 @@ def dateimanager_liste(umgebung: Umgebung) -> Antwort:
     if not _schema_bekannt(umgebung, schema):
         return Antwort(
             Stand.FEHLT,
-            hinweis="Nautilus ist nicht installiert (sudo apt install nautilus).",
+            hinweis="Nautilus ist nicht installiert. "
+                    + nachinstallieren("nautilus"),
         )
     return Antwort(
         Stand.UMSETZBAR,
