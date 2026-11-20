@@ -105,7 +105,9 @@ class Flaechenwaehler extends St.BoxLayout {
     _init(senkrecht, anzeige = 'zahlen', symbolgroesse = 22) {
         super._init({
             style_class: 'fensterleiste-flaechen',
-            vertical: senkrecht,
+            orientation: senkrecht
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });

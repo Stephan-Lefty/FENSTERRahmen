@@ -111,6 +111,24 @@ function dunkelGenug(r, g, b) {
     return gegenWeiss >= gegenSchwarz;
 }
 
+/*
+ * WARUM ORIENTATION UND NICHT VERTICAL
+ *
+ * St.BoxLayout hatte einmal eine Eigenschaft "vertical". GNOME hat
+ * sie entfernt - unter GNOME 51 scheitert die Erweiterung sofort:
+ *
+ *     Error: No property vertical on StBoxLayout
+ *
+ * Gefunden am 20.11.2026 in der Arch-VM mit GNOME Shell 51.1,
+ * angelegt genau zu diesem Zweck. Unter Debians GNOME 48 lief es
+ * jahrelang.
+ *
+ * orientation geht in BEIDEN: GNOMEs eigener Code benutzt es schon
+ * unter 48 an 42 Stellen und "vertical" an keiner einzigen. Wer
+ * wissen will, was haelt, sieht nach, was der Hersteller selbst
+ * benutzt - nicht, was gerade noch funktioniert.
+ */
+
 /* Ein Knopf in der Leiste. Er steht fuer ein PROGRAMM, nicht fuer ein
  * Fenster - siehe das Leitbild oben. */
 const Programmknopf = GObject.registerClass(
@@ -173,7 +191,7 @@ class Programmknopf extends St.Button {
          * zieht der Strich das Symbol nach oben - er zaehlt zur Hoehe
          * des Stapels, obwohl er optisch zur Leistenkante gehoert. */
         const stapel = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             y_align: Clutter.ActorAlign.CENTER,
         });
         stapel.add_child(kasten);
@@ -440,7 +458,9 @@ class Fensterleiste extends St.Widget {
          */
         this._gruppe = new St.BoxLayout({
             style_class: 'fensterleiste-reihe',
-            vertical: this.senkrecht,
+            orientation: this.senkrecht
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
             x_expand: true,
             y_expand: true,
         });
@@ -462,13 +482,17 @@ class Fensterleiste extends St.Widget {
          * Leiste nichts ueber das Menue wissen muss. */
         this.startbereich = new St.BoxLayout({
             style_class: 'fensterleiste-start',
-            vertical: this.senkrecht,
+            orientation: this.senkrecht
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
         });
         this._gruppe.add_child(this.startbereich);
 
         this._kasten = new St.BoxLayout({
             style_class: 'fensterleiste-kasten',
-            vertical: this.senkrecht,
+            orientation: this.senkrecht
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
         });
         this._gruppe.add_child(this._kasten);
 
@@ -478,7 +502,9 @@ class Fensterleiste extends St.Widget {
          * unten, seit es Taskleisten gibt. */
         this.systembereich = new St.BoxLayout({
             style_class: 'fensterleiste-system',
-            vertical: this.senkrecht,
+            orientation: this.senkrecht
+                ? Clutter.Orientation.VERTICAL
+                : Clutter.Orientation.HORIZONTAL,
             /* Siehe oben: ohne expand keine Ausrichtung. */
             x_expand: true,
             y_expand: true,

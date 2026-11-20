@@ -169,7 +169,21 @@ if [ -n "$NAUTILUS_QUELLE" ]; then
 
     echo "Wirkt nach:  nautilus -q"
 
-    if ! python3 -c "import gi; gi.require_version('Nautilus', '4.0')" 2>/dev/null; then
+    # NICHT AUF EINE FASSUNG FESTNAGELN.
+    #
+    # Hier stand require_version('Nautilus', '4.0'). Auf Arch mit
+    # GNOME 51 liegt Nautilus-4.1.typelib - die Pruefung meldete
+    # also "fehlt", obwohl die Anbindung da war, und der Benutzer
+    # haette ein Paket nachinstalliert, das er schon hat.
+    #
+    # Die Erweiterung selbst nagelt nichts fest: Sie importiert
+    # schlicht Nautilus und nimmt, was da ist. Die PRUEFUNG war
+    # strenger als das Gepruefte - und damit falsch.
+    # Der einfache Weg ist hier auch der haltbarste: Es gibt keine
+    # stabile Schnittstelle, um die Fassungen aufzuzaehlen -
+    # GIRepository.get_default heisst in neueren Fassungen
+    # dup_default. Der Import selbst nimmt ohnehin, was da ist.
+    if ! python3 -c "from gi.repository import Nautilus" 2>/dev/null; then
         echo
         echo "HINWEIS: Die Python-Anbindung für den Dateimanager fehlt –"
         echo "ohne sie bleibt der Eintrag »Ordnerfarbe« im Kontextmenü aus:"

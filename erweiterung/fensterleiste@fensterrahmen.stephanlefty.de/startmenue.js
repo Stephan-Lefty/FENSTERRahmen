@@ -434,7 +434,7 @@ class Startknopf extends PanelMenu.Button {
 
         /* Links: Kategorien. */
         this._gruppenspalte = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'fw-menue-gruppenspalte',
         });
         spalten.add_child(this._gruppenspalte);
@@ -442,7 +442,7 @@ class Startknopf extends PanelMenu.Button {
         /* Rechts: Programme, scrollbar - "Zubehör" hat auf einem
          * frisch installierten Debian ueber zwanzig Eintraege. */
         this._liste = new St.BoxLayout({
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             style_class: 'fw-menue-liste',
         });
         const rollbar = new St.ScrollView({

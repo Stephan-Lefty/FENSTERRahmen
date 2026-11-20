@@ -3,7 +3,10 @@
   "name": "FENSTERRahmen: Fensterleiste",
   "description": "Eine Fensterleiste am Bildschirmrand – der eigene Unterbau für FENSTERRahmen, ohne Abhängigkeit von fremden Erweiterungen.",
   "shell-version": [
-    "48"
+    "48",
+    "49",
+    "50",
+    "51"
   ],
   "settings-schema": "org.gnome.shell.extensions.fensterleiste",
   "gettext-domain": "fensterleiste",
