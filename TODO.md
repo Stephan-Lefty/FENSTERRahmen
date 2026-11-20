@@ -200,6 +200,25 @@ und Grau unangetastet.
   Symlink auf dieselbe Datei ab. Ausgeschrieben wären das 1098-mal
   derselbe Inhalt. So sind es 5,9 MB statt mehr.
 
+### Wieder offen: Fenster in der Vorschau verschieben
+
+**Der technische Teil der Begründung unten ist hinfällig.** Am
+20.11.2026 stellte sich heraus: Im Heimatverzeichnis lag eine
+Kopie der Erweiterung von 09:07, und GNOME bevorzugt die vor der
+systemweiten. Alles, was danach nach `/usr/share` ging, hat die
+Shell nie geladen – auch die Messpunkte nicht. Dass „kein
+einziger ankam", war kein Befund über den Code, sondern über die
+Installation.
+
+Ob Drag & Drop funktioniert hätte, ist damit **ungeklärt**, nicht
+widerlegt.
+
+**Der zweite Grund steht trotzdem** – und er allein genügt: Drei
+Fenster in einer 51 × 30 Pixel großen Kachel ergeben drei Griffe,
+die einander überdecken. Daran ändert keine Fehlersuche etwas.
+Wenn das Verschieben einmal kommen soll, dann über ein größeres
+Ziel – etwa das Programmsymbol in der Leiste.
+
 ### Verworfen: Fenster in der Vorschau verschieben
 
 Gewünscht von Stephan am 20.11.2026: „Könnte man auch wie unter

@@ -89,6 +89,33 @@ if [ -n "${XDG_DATA_HOME:-}${HOME:-}" ] && [ -d "$ALT_ZIEL" ]; then
     echo "Alte Erweiterung ($ALTE_UUID) entfernt."
 fi
 
+# EINE KOPIE IM HEIMATVERZEICHNIS SCHLAEGT DIE SYSTEMWEITE.
+#
+# GNOME sucht Erweiterungen zuerst unter
+# ~/.local/share/gnome-shell/extensions. Liegt dort eine aeltere
+# Fassung, laedt die Shell DIESE - und jede systemweite
+# Installation sieht aus, als haette sie nichts bewirkt.
+#
+# Genau das ist am 20.11.2026 passiert: Eine Kopie von 09:07
+# ueberdeckte stundenlang alles, was danach nach /usr/share ging.
+# Mehrere Pruefungen liefen gegen den alten Stand, ohne dass
+# irgendwo etwas davon stand - der schlimmste Fall von "sieht
+# gemacht aus und ist es nicht", weil er auch die PRUEFUNG
+# entwertet.
+if [ "$SYSTEMWEIT" = 1 ]; then
+    for HEIM in /home/*/.local/share/gnome-shell/extensions/"$UUID" \
+                "${HOME:-/root}/.local/share/gnome-shell/extensions/$UUID"; do
+        if [ -d "$HEIM" ]; then
+            echo
+            echo "ACHTUNG: Eine Kopie liegt im Heimatverzeichnis und hat Vorrang:"
+            echo "    $HEIM"
+            echo "Diese systemweite Installation bliebe wirkungslos. Entfernen mit:"
+            echo "    rm -rf \"$HEIM\""
+            echo
+        fi
+    done
+fi
+
 echo "Von:  $QUELLE"
 echo "Nach: $ZIEL"
 

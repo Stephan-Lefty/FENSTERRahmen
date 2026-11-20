@@ -65,6 +65,9 @@ echo "2/4  Die Dateien"
 if [ "$SYSTEM" = 1 ]; then
     ORTE=(
         "/usr/share/gnome-shell/extensions/$UUID"
+        # Auch die Kopie im Heimatverzeichnis - sie hat Vorrang und
+        # bliebe sonst als Geisterfassung liegen.
+        "${XDG_DATA_HOME:-${HOME:-/root}/.local/share}/gnome-shell/extensions/$UUID"
         "/usr/share/nautilus-python/extensions/fensterrahmen-ordnerfarbe.py"
         "/usr/share/backgrounds/fensterrahmen"
         "/usr/share/gnome-background-properties/de.stephanlefty.FENSTERRahmen.xml"
