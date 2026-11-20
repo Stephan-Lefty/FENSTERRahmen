@@ -111,11 +111,28 @@ class Flaechenwaehler extends St.BoxLayout {
 
         this._anzeige = anzeige;
 
+        /* QUELLE UND KENNUNG ZUSAMMEN. Vorher stand hier eine
+         * Liste nur mit Kennungen, und beim Abraeumen wurde geraten:
+         * erst am workspace_manager versuchen, im catch am display.
+         *
+         * Das ist nie gelaufen. GObject wirft beim Loesen einer
+         * fremden Kennung keine Ausnahme, sondern meldet eine
+         * Warnung und tut nichts. Der catch-Zweig war also toter
+         * Code, die display-Verbindungen blieben offen - und ein
+         * neues Fenster rief danach auffrischen() auf einem
+         * abgeraeumten Objekt auf:
+         *
+         *     Object Flaechenwaehler has been already disposed
+         *     arbeitsflaechen.js:195, aufgerufen von :127
+         *
+         * Gesehen beim Aus- und Wiedereinschalten der Erweiterung
+         * (20.11.2026). Wieder ein Aufraeumen, das vollstaendig
+         * aussieht und es nicht ist. */
         this._signale = [
-            global.workspace_manager.connect(
-                'notify::n-workspaces', () => this.auffrischen()),
-            global.workspace_manager.connect(
-                'active-workspace-changed', () => this.auffrischen()),
+            [global.workspace_manager, global.workspace_manager.connect(
+                'notify::n-workspaces', () => this.auffrischen())],
+            [global.workspace_manager, global.workspace_manager.connect(
+                'active-workspace-changed', () => this.auffrischen())],
         ];
 
         /* In der Vorschau muss sich das Bild mitbewegen, wenn
@@ -123,41 +140,35 @@ class Flaechenwaehler extends St.BoxLayout {
          * Zahlen waere das Arbeit ohne sichtbares Ergebnis. */
         if (anzeige === 'vorschau') {
             this._signale.push(
-                global.display.connect('window-created',
-                    () => this.auffrischen()),
-                global.display.connect('grab-op-end',
-                    () => this.auffrischen()));
-            this._fensterSignal = global.window_manager.connect(
-                'destroy', () => this.auffrischen());
-            this._minimierSignal = global.window_manager.connect(
-                'minimize', () => this.auffrischen());
+                [global.display, global.display.connect('window-created',
+                    () => this.auffrischen())],
+                [global.display, global.display.connect('grab-op-end',
+                    () => this.auffrischen())],
+                [global.window_manager, global.window_manager.connect(
+                    'destroy', () => this.auffrischen())],
+                [global.window_manager, global.window_manager.connect(
+                    'minimize', () => this.auffrischen())]);
         }
 
         /* Jede Verbindung haengt an einer anderen Quelle - deshalb
-         * steht neben der Kennung, wo sie geloest werden muss. Eine
-         * Liste nur mit Zahlen waere beim Abraeumen eine Rateaufgabe. */
+         * steht sie neben der Kennung. Raten geht nicht, siehe oben. */
         this.connect('destroy', () => {
-            for (const kennung of this._signale) {
-                try {
-                    global.workspace_manager.disconnect(kennung);
-                } catch {
-                    global.display.disconnect(kennung);
-                }
-            }
+            for (const [quelle, kennung] of this._signale)
+                quelle.disconnect(kennung);
             this._signale = [];
-
-            for (const name of ['_fensterSignal', '_minimierSignal']) {
-                if (this[name]) {
-                    global.window_manager.disconnect(this[name]);
-                    this[name] = 0;
-                }
-            }
         });
 
         this.auffrischen();
     }
 
     auffrischen() {
+        /* Ein letzter Rueckhalt: Kommt ein Signal trotzdem zu spaet
+         * an, soll es nicht die ganze Shell mit einem Rueckverfolg
+         * im Journal belaestigen. Der Grund ist jetzt behoben; diese
+         * Zeile ist der Gurt, nicht die Bremse. */
+        if (!this.get_stage())
+            return;
+
         this.destroy_all_children();
 
         const verwaltung = global.workspace_manager;

@@ -116,7 +116,7 @@ function dunkelGenug(r, g, b) {
 const Programmknopf = GObject.registerClass(
 class Programmknopf extends St.Button {
     _init(programm, mitTitel = true, menueseite = St.Side.BOTTOM,
-          symbolstil = 'bunt', symbolfarbe = '') {
+          symbolstil = 'bunt', symbolfarbe = '', symbolgroesse = 22) {
         super._init({
             style_class: 'fensterleiste-knopf',
             can_focus: true,
@@ -131,7 +131,15 @@ class Programmknopf extends St.Button {
             y_align: Clutter.ActorAlign.CENTER,
             x_align: Clutter.ActorAlign.CENTER,
         });
-        const symbol = programm.create_icon_texture(22);
+        const symbol = programm.create_icon_texture(symbolgroesse);
+        /* ZUSAETZLICH ALS STIL, nicht nur als Argument.
+         *
+         * create_icon_texture setzt icon_size - und das Stylesheet
+         * setzt es gleich wieder, denn eine Klassenregel gewinnt
+         * gegen einen Eigenschaftswert. Die Groesse haette
+         * dagestanden und nichts getan, wie schon elf Mal in diesem
+         * Projekt. Ein Stil am Aktor selbst gewinnt gegen beides. */
+        symbol.set_style(`icon-size: ${symbolgroesse}px;`);
         faerbe(symbol, symbolstil, symbolfarbe);
         kasten.add_child(symbol);
 
@@ -393,7 +401,7 @@ class Programmknopf extends St.Button {
  */
 const Fensterleiste = GObject.registerClass(
 class Fensterleiste extends St.Widget {
-    _init(platz, stil, symbolstil, symbolfarbe) {
+    _init(platz, stil, symbolstil, symbolfarbe, symbolgroesse = 22) {
         super._init({
             style_class: 'fensterleiste',
             layout_manager: new Clutter.BinLayout(),
@@ -404,6 +412,7 @@ class Fensterleiste extends St.Widget {
         this._stil = stil;
         this._symbolstil = symbolstil;
         this._symbolfarbe = symbolfarbe;
+        this._symbolgroesse = symbolgroesse;
         this.senkrecht = platz === LINKS || platz === RECHTS;
 
         this.add_style_class_name(
@@ -583,7 +592,7 @@ class Fensterleiste extends St.Widget {
     _knopfAnlegen(programm) {
         const knopf = new Programmknopf(
             programm, !this.senkrecht, this.menueseite,
-            this._symbolstil, this._symbolfarbe);
+            this._symbolstil, this._symbolfarbe, this._symbolgroesse);
         this._kasten.add_child(knopf);
         this._knoepfe.set(programm, knopf);
     }
@@ -603,14 +612,31 @@ export default class FensterleisteExtension extends Extension {
          * ohne dass es im systemweiten Zwischenspeicher liegen muss. */
         this._eigene = this.getSettings();
 
-        this._leisteAufbauen();
-
         /* Die Favoriten kommen aus GNOMEs eigener Einstellung. Eine
          * eigene Liste waere eine zweite Wahrheit: Wer ein Programm
-         * in der Uebersicht anheftet, erwartet es auch hier. */
+         * in der Uebersicht anheftet, erwartet es auch hier.
+         *
+         * VOR _leisteAufbauen(), UND DAS IST DER GANZE WITZ. Vorher
+         * stand es danach, und _leisteAufbauen() ruft am Ende
+         * _auffrischen() - das las dann aus einem Objekt, das es
+         * noch nicht gab:
+         *
+         *     this._einstellungen?.get_strv('favorite-apps') ?? []
+         *
+         * Also eine leere Liste, also keine angehefteten Programme.
+         * Die Leiste stand nach jeder Anmeldung ohne sie da und
+         * fuellte sich erst, wenn irgendetwas anderes einen Neuaufbau
+         * ausloeste - dann existierte das Objekt.
+         *
+         * Gesehen in der Debian-VM am 20.11.2026: drei angeheftete
+         * Programme gesetzt, Leiste leer. Wieder ein Wert, der
+         * dasteht und nichts tut - diesmal versteckt hinter ?. und
+         * ??, die genau dafuer da sind, nichts zu melden. */
         this._einstellungen = new Gio.Settings({schema_id: 'org.gnome.shell'});
         this._favoritenSignal = this._einstellungen.connect(
             'changed::favorite-apps', () => this._auffrischen());
+
+        this._leisteAufbauen();
 
         /*
          * Stil und Leistenplatz aendern den AUFBAU, nicht nur Werte:
@@ -629,7 +655,7 @@ export default class FensterleisteExtension extends Extension {
         this._umbauSignale = [
             'stil', 'leistenplatz', 'menuesymbol',
             'arbeitsflaechen', 'flaechenanzeige',
-            'symbolstil', 'symbolfarbe',
+            'symbolstil', 'symbolfarbe', 'symbolgroesse',
         ].map(schluessel => this._eigene.connect(
             `changed::${schluessel}`, () => this._neuBauen()));
 
@@ -682,7 +708,8 @@ export default class FensterleisteExtension extends Extension {
             this._eigene.get_string('leistenplatz'),
             this._eigene.get_string('stil'),
             this._eigene.get_string('symbolstil'),
-            this._eigene.get_string('symbolfarbe'));
+            this._eigene.get_string('symbolfarbe'),
+            this._eigene.get_int('symbolgroesse'));
 
         /* In die Ebene der Leisten haengen, nicht in den Fensterbereich:
          * Sonst liegt sie unter den Fenstern. */

@@ -40,6 +40,7 @@ from __future__ import annotations
 import colorsys
 import os
 import re
+import shutil
 from pathlib import Path
 
 #: Woher die Vorlagen kommen. Adwaita ist auf jedem GNOME vorhanden -
@@ -320,8 +321,8 @@ def _groesse_aus(verzeichnis: str) -> int:
 
 def grundsatzordner(name: str) -> Path | None:
     """Wo der Satz mit diesem Namen liegt. None, wenn es ihn nicht gibt."""
-    for ordner in SATZORDNER:
-        pfad = Path(os.path.expanduser(ordner)) / name
+    for ordner in satzordner():
+        pfad = ordner / name
         if (pfad / "index.theme").is_file():
             return pfad
     return None
@@ -362,6 +363,23 @@ def erzeuge_satz(farbe: str, quelle: Path | None = None,
         int(leitfarbe[4:6], 16) / 255,
     )[0]
 
+    # DANEBEN BAUEN, DANN TAUSCHEN.
+    #
+    # Vorher wurde in den bestehenden Satz hineingeschrieben, und
+    # die Dateien des vorigen Grundsatzes blieben liegen. Nach
+    # Papirus -> Adwaita lagen dort 5503 SVGs in 18 MB, von denen
+    # die index.theme genau 14 nannte (gemessen in der Debian-VM,
+    # 20.11.2026). Sichtbar war davon nichts - nur ein Satz, der
+    # mit jedem Wechsel waechst.
+    #
+    # Nebenan zu bauen loest zugleich das zweite Problem: Geht
+    # unterwegs etwas schief, steht der alte Satz noch unberuehrt
+    # da. Den alten zuerst zu loeschen hiesse, bei einem Abbruch
+    # ohne Ordnersymbole dazustehen - und das heisst nicht
+    # "Standardsymbole", sondern gar keine.
+    baustelle = satzpfad().with_name(satzpfad().name + ".neu")
+    shutil.rmtree(baustelle, ignore_errors=True)
+
     anzahl = 0
     benutzt: list[str] = []
     for datei, unterpfad in dateien:
@@ -369,7 +387,7 @@ def erzeuge_satz(farbe: str, quelle: Path | None = None,
         # Nach dem Inhalt, nicht nach dem Namen - siehe leitfarbe_von.
         if not any(_ist_ordnerton(w, leit_h) for w in _FARBE.findall(inhalt)):
             continue
-        ziel = satzpfad() / unterpfad
+        ziel = baustelle / unterpfad
         ziel.mkdir(parents=True, exist_ok=True)
         neu = ziel / datei.name
 
@@ -396,11 +414,16 @@ def erzeuge_satz(farbe: str, quelle: Path | None = None,
             benutzt.append(unterpfad)
         anzahl += 1
 
-    if anzahl:
-        (satzpfad() / "index.theme").write_text(
-            index_theme(grundsatz, benutzt, farbe), encoding="utf-8"
-        )
+    if not anzahl:
+        shutil.rmtree(baustelle, ignore_errors=True)
+        return satzpfad(), 0
 
+    (baustelle / "index.theme").write_text(
+        index_theme(grundsatz, benutzt, farbe), encoding="utf-8"
+    )
+
+    shutil.rmtree(satzpfad(), ignore_errors=True)
+    baustelle.rename(satzpfad())
     return satzpfad(), anzahl
 
 
@@ -634,11 +657,27 @@ def einzelsymbol_befehl(ordner: Path, symbol: Path) -> list[str]:
 
 #: Wo Symbolsätze liegen. Der Heimatordner zuerst - dort landet
 #: unser eigener, und ein gleichnamiger dort gewinnt.
+#: NICHT "~/.local/share/icons" fest eintragen. Der erste Ordner
+#: muss derselbe sein, in den symbolordner() schreibt - sonst legt
+#: FENSTERRahmen seinen Satz an einer Stelle ab und sucht ihn an
+#: einer anderen. Auf einem normalen System faellt das nie auf,
+#: weil beide Wege dasselbe Verzeichnis ergeben; mit gesetztem
+#: XDG_DATA_HOME laufen sie auseinander.
 SATZORDNER = (
-    "~/.local/share/icons",
     "~/.icons",
     "/usr/share/icons",
 )
+
+
+def satzordner() -> list[Path]:
+    """Wo nach Symbolsaetzen gesucht wird, in dieser Reihenfolge.
+
+    Der Heimatordner steht vorn: Ein eigener Satz gewinnt gegen
+    einen gleichnamigen aus dem System. So sieht es GTK auch.
+    """
+    return [symbolordner()] + [
+        Path(os.path.expanduser(o)) for o in SATZORDNER
+    ]
 
 #: Sätze, die kein Benutzer auswählen will.
 #:
@@ -667,8 +706,7 @@ def symbolsaetze() -> list[tuple[str, str]]:
     """
     gefunden: dict[str, str] = {}
 
-    for ort in SATZORDNER:
-        basis = Path(ort).expanduser()
+    for basis in satzordner():
         if not basis.is_dir():
             continue
         try:

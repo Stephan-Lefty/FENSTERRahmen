@@ -57,6 +57,41 @@ Die Erweiterung unter `erweiterung/` bringt mit:
   jeder der fünf Adwaita-Töne behält seine Helligkeit, und die grauen
   Konturen bleiben grau, weil Grau keinen Farbton hat.
 
+### Symbolsätze
+
+Angeboten wird, **was installiert ist** – erkannt am Inhalt, nicht am
+Namen: Ein Ordner ist ein Symbolsatz, wenn er eine `index.theme` hat
+und irgendwo unter `places/` ein Ordnersymbol liegt. Was fehlt, wird
+mit dem Befehl für die *vorhandene* Distribution genannt
+(`papirus-icon-theme`, `numix`, `faenza` – alle drei in Debians `main`
+und damit DFSG-frei). Installiert wird nichts.
+
+**Die Ordnerfarbe zieht beim Satzwechsel mit um.** Das war der Knoten:
+Unser eingefärbter Satz *ist* ein Symbolsatz, also derselbe Schalter.
+Wer Papirus wählte, verlor die Farbe; wer die Farbe behielt, bekam
+Adwaita zurück. Eines von beidem verschwand immer, und keines sagte,
+warum.
+
+Vom gewählten Satz zu erben genügt dafür nicht – dann trägt Papirus
+unsere Adwaita-Ordner, zwei Bildsprachen in einem Satz. Es brauchte
+drei Teile: Geerbt wird vom gewählten Satz, **die Ordner kommen aus
+dem gewählten Satz**, und der Satz merkt sich Grundsatz und Farbe in
+seiner eigenen `index.theme` – sonst ist beides vergessen, sobald er
+eingeschaltet ist, denn `icon-theme` zeigt dann auf ihn selbst.
+
+Dafür musste der Ordnerton **gelernt** werden statt eingetragen:
+gelesen aus `folder.svg`, von dessen Farben die gesättigtste. Adwaita
+`#62a0ea`, Papirus `#5294e2`, Breeze `#3daee9`. Als Konstantenliste
+wäre er bei jedem neuen Satz nachzutragen – und bis dahin färbte
+FENSTERRahmen nichts und sagte nicht, warum.
+
+Zwei Entscheidungen, die man dem Ergebnis nicht ansieht: **Symbolische
+Symbole werden nicht gefärbt**, sie folgen der Schriftfarbe –
+festgenagelt wären sie in einem der beiden Stile schlecht zu sehen.
+Und **Verweise bleiben Verweise**: Papirus legt jede Ordnerfarbe als
+Symlink auf dieselbe Datei ab, ausgeschrieben wären das 1098-mal
+derselbe Inhalt.
+
 ### Im Dateimanager
 
 Eine eigene Erweiterung (braucht `python3-nautilus`) bringt zwei
@@ -96,9 +131,9 @@ zurückgestellt, dann der alte Satz gelöscht. Andersherum zeigte die
 Einstellung einen Moment lang auf einen Satz, den es nicht mehr gibt
 – und das heißt nicht „Standardsymbole", sondern **gar keine**.
 
-### Elf Fehler derselben Art
+### Zwölf Fehler derselben Art
 
-Die Liste in der README ist von fünf auf elf gewachsen. Alle haben
+Die Liste in der README ist von fünf auf zwölf gewachsen. Alle haben
 dieselbe Form: **ein Wert, der dasteht und nichts tut**, ohne
 Fehlermeldung. Sechs kamen beim Bau der eigenen Erweiterung dazu:
 
@@ -116,6 +151,15 @@ Fehlermeldung. Sechs kamen beim Bau der eigenen Erweiterung dazu:
   nichts.
 - Gezeichnete Rechtecke ohne Stylesheet-Eintrag sind unsichtbar.
 
+Dazu ein zwölfter, der nur deshalb so lange unbemerkt blieb: Im
+Einstellungsfenster fehlte `_rufe`, die Methode, die den Befehl
+aufruft. Dasselbe Löschskript, das `_symbole` mitgenommen hatte, hatte
+auch sie gelöscht. `_symbole` fiel sofort auf, weil sich das Fenster
+nicht mehr öffnete – `_rufe` nicht, weil die zwei Knöpfe bei der
+Ordnerfarbe erst beim *Klick* darauf zugreifen. Das ist die stillste
+Form des immer gleichen Fehlers: kein falscher Wert, der Knopf war da,
+das Verhalten nicht.
+
 Dazu eine Lehre, die nicht im Code steht: Dreimal lag die Logik in
 der Nautilus-Erweiterung statt im Befehl. Sie wird nur beim Start des
 Dateimanagers geladen – also wirkte sie manchmal und manchmal nicht.
@@ -124,10 +168,12 @@ ins Menü.**
 
 ### Zahlen
 
-176 Tests, CI gegen Python 3.11 und 3.13. Die eigene Erweiterung ist
+200 Tests, CI gegen Python 3.11 und 3.13. Die eigene Erweiterung ist
 in der Debian-13-VM erprobt – Leiste an allen vier Rändern, beide
 Stile, Startmenü, Suche, beide Kontextmenüs, Farben und der Weg
-zurück zu GNOME.
+zurück zu GNOME. Der Satzwechsel ist dort mit nachinstalliertem
+Papirus durchgespielt: 5489 Ordnersymbole in derselben Farbe,
+`folder-red.svg` bleibt rot.
 
 ## 0.1.0 – 19.11.2026
 

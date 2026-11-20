@@ -74,6 +74,35 @@ const NEBENTASTE = [
     ['programm', 'Programm starten'],
 ];
 
+/*
+ * Die Groessen der Schreibtischsymbole, in GNOMEs Worten.
+ *
+ * Vier Stufen, keine Pixel: Das ist nicht unsere Entscheidung,
+ * sondern die der Erweiterung "Desktop Icons NG" - sie kennt nur
+ * diese vier. Eine Pixelangabe anzubieten hiesse, einen Regler zu
+ * zeigen, der auf vier Werte einrastet.
+ */
+const SCHREIBTISCHGROESSEN = [
+    ['tiny', 'Winzig'],
+    ['small', 'Klein'],
+    ['standard', 'Normal'],
+    ['large', 'Groß'],
+];
+
+/*
+ * Und die des Dateimanagers. Fuenf Stufen, andere Namen, dieselbe
+ * Sache - "small-plus" heisst bei GNOME nichts Deutsches, deshalb
+ * steht hier eine Reihe, die man lesen kann.
+ */
+const DATEIMANAGERGROESSEN = [
+    ['small', 'Klein'],
+    ['small-plus', 'Etwas größer'],
+    ['medium', 'Normal'],
+    ['large', 'Groß'],
+    ['extra-large', 'Sehr groß'],
+];
+
+
 export default class FensterleistePrefs extends ExtensionPreferences {
     fillPreferencesWindow(fenster) {
         const e = this.getSettings();
@@ -129,6 +158,7 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             icon_name: 'folder-symbolic',
         });
         symbole.add(this._symbole(e));
+        symbole.add(this._groessen(e));
         symbole.add(this._symbolsatz(fenster));
         symbole.add(this._ordner(e, fenster));
         fenster.add(symbole);
@@ -185,6 +215,115 @@ export default class FensterleistePrefs extends ExtensionPreferences {
     }
 
     /* -------------------------------------------------- Ordner */
+
+    /*
+     * Die Groessen - alle an einer Stelle.
+     *
+     * Gewuenscht von Stephan am 20.11.2026: "Koennen wir noch die
+     * Groesse der Symbole und Ordner mit einpflegen. Dann waere
+     * alles an einer Stelle."
+     *
+     * "An einer Stelle" ist der ganze Punkt. Dieselbe Frage - wie
+     * gross sollen die Symbole sein - wird im System an drei Orten
+     * gestellt und dreimal anders benannt: Die Leiste rechnet in
+     * Pixeln, der Schreibtisch kennt vier Stufen, der Dateimanager
+     * fuenf. Wer die Symbole groesser will, muss heute drei
+     * Einstellungen in drei Programmen finden.
+     *
+     * DIE EINHEITEN WERDEN NICHT ANGEGLICHEN. Es waere verlockend,
+     * daraus einen Regler zu machen, der alles zusammen stellt -
+     * und falsch: Vier Stufen und fuenf Stufen gehen nicht
+     * aufeinander auf, und "Normal" bedeutet an beiden Orten etwas
+     * anderes. Ein Regler, der drei ungleiche Dinge gleichzeitig
+     * verstellt, traefe bei zwei davon neben die Absicht. Drei
+     * Zeilen untereinander sind ehrlicher als eine, die schaetzt.
+     */
+    _groessen(e) {
+        const gruppe = new Adw.PreferencesGroup({
+            title: 'Größe der Symbole',
+            description: 'Drei Orte, drei eigene Maße – '
+                + 'zusammengestellt, nicht gleichgeschaltet.',
+        });
+
+        /* Die Leiste rechnet in Pixeln, weil sie es selbst zeichnet.
+         * 48 ist die Leistenhoehe - mehr wuerde ueberstehen. */
+        const leiste = new Adw.SpinRow({
+            title: 'In der Leiste',
+            subtitle: 'In Pixeln – mehr als 32 passt nicht hinein',
+            adjustment: new Gtk.Adjustment({
+                lower: 16, upper: 32, step_increment: 2, page_increment: 4,
+            }),
+        });
+        leiste.value = e.get_int('symbolgroesse');
+        leiste.connect('notify::value', () => {
+            if (e.get_int('symbolgroesse') !== leiste.value)
+                e.set_int('symbolgroesse', leiste.value);
+        });
+        gruppe.add(leiste);
+
+        gruppe.add(this._fremdeGroesse(
+            'Auf dem Schreibtisch',
+            'org.gnome.shell.extensions.ding', 'icon-size',
+            SCHREIBTISCHGROESSEN,
+            'Braucht die Erweiterung »Desktop Icons NG«'));
+
+        gruppe.add(this._fremdeGroesse(
+            'Im Dateimanager',
+            'org.gnome.nautilus.icon-view', 'default-zoom-level',
+            DATEIMANAGERGROESSEN,
+            'Gilt für die Symbolansicht; gilt auch für Ordner'));
+
+        return gruppe;
+    }
+
+    /*
+     * Eine Groesse, die einem anderen Programm gehoert.
+     *
+     * FEHLT DAS SCHEMA, STEHT HIER EIN HINWEIS statt einer Auswahl.
+     * Gio.Settings auf ein nicht installiertes Schema beendet den
+     * ganzen Prozess - nicht mit einer Ausnahme, die sich abfangen
+     * laesst, sondern mit einem Abbruch. Das Einstellungsfenster
+     * waere also nicht nur um eine Zeile aermer, sondern gar nicht
+     * zu oeffnen, wenn jemand "Desktop Icons NG" nicht hat.
+     *
+     * Deshalb wird vorher gefragt, ob es das Schema gibt - und
+     * nicht hinterher aufgeraeumt.
+     */
+    _fremdeGroesse(titel, schemaName, schluessel, werte, hinweis) {
+        const quelle = Gio.SettingsSchemaSource.get_default();
+        const schema = quelle?.lookup(schemaName, true);
+
+        if (!schema || !schema.has_key(schluessel)) {
+            return new Adw.ActionRow({
+                title: titel,
+                subtitle: hinweis + ' – nicht gefunden',
+                sensitive: false,
+            });
+        }
+
+        const fremd = new Gio.Settings({settings_schema: schema});
+        const jetzt = fremd.get_string(schluessel);
+
+        const zeile = new Adw.ComboRow({
+            title: titel,
+            subtitle: hinweis,
+            model: Gtk.StringList.new(werte.map(([, name]) => name)),
+        });
+
+        /* Kennt das fremde Programm einen Wert, den wir nicht
+         * auflisten, zeigt die Auswahl sonst stillschweigend den
+         * ersten - und verstellte ihn beim naechsten Anklicken. */
+        const stelle = werte.findIndex(([wert]) => wert === jetzt);
+        zeile.selected = stelle >= 0 ? stelle : 0;
+
+        zeile.connect('notify::selected', () => {
+            const [wert] = werte[zeile.selected] ?? [];
+            if (wert && fremd.get_string(schluessel) !== wert)
+                fremd.set_string(schluessel, wert);
+        });
+
+        return zeile;
+    }
 
     /*
      * Einen Befehl aufrufen und das Ergebnis melden.

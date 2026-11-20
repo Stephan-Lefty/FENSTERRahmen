@@ -299,3 +299,75 @@ def test_saettigungsgrenze_liegt_zwischen_den_beiden_gruppen():
 
     assert max(saettigung(t) for t in GRAUTOENE) < SAETTIGUNGSGRENZE
     assert min(saettigung(t) for t in ORDNERTOENE) > SAETTIGUNGSGRENZE
+
+
+def test_wechsel_laesst_keine_altlasten(tmp_path, monkeypatch):
+    """Nach Papirus -> Adwaita lagen 5503 SVGs in 18 MB herum.
+
+    Benutzt wurden davon 14. Sichtbar war nichts davon - nur ein
+    Satz, der mit jedem Wechsel wächst, weil in den bestehenden
+    hineingeschrieben wurde statt ihn zu ersetzen.
+    """
+    from fensterrahmen.ordnerfarben import erzeuge_satz, satzpfad
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    gross = tmp_path / "icons" / "Gross"
+    (gross / "64x64" / "places").mkdir(parents=True)
+    (gross / "index.theme").write_text("[Icon Theme]\n")
+    for name in ("folder", "folder-zwei", "folder-drei"):
+        (gross / "64x64" / "places" / f"{name}.svg").write_text(
+            '<svg><path fill="#3daee9"/></svg>'
+        )
+
+    klein = tmp_path / "icons" / "Klein"
+    (klein / "scalable" / "places").mkdir(parents=True)
+    (klein / "index.theme").write_text("[Icon Theme]\n")
+    (klein / "scalable" / "places" / "folder.svg").write_text(
+        '<svg><path fill="#3daee9"/></svg>'
+    )
+
+    _, viele = erzeuge_satz("#e66100", grundsatz="Gross")
+    assert viele == 3
+
+    _, wenige = erzeuge_satz("#e66100", grundsatz="Klein")
+    assert wenige == 1
+
+    # Der alte Grundsatz darf nichts hinterlassen haben.
+    assert not (satzpfad() / "64x64").exists()
+    assert len(list(satzpfad().rglob("*.svg"))) == 1
+    # Und die Baustelle muss weg sein, nicht nur unbenutzt.
+    assert not satzpfad().with_name(satzpfad().name + ".neu").exists()
+
+
+def test_misslungener_satz_laesst_den_alten_stehen(tmp_path, monkeypatch):
+    """Sonst stünde man bei einem Abbruch ohne Ordnersymbole da.
+
+    Und das heißt nicht »Standardsymbole«, sondern gar keine - der
+    Satz ist eingestellt, nur leer.
+    """
+    from fensterrahmen.ordnerfarben import erzeuge_satz, satzpfad
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+
+    gut = tmp_path / "icons" / "Gut"
+    (gut / "scalable" / "places").mkdir(parents=True)
+    (gut / "index.theme").write_text("[Icon Theme]\n")
+    (gut / "scalable" / "places" / "folder.svg").write_text(
+        '<svg><path fill="#3daee9"/></svg>'
+    )
+    _, anzahl = erzeuge_satz("#e66100", grundsatz="Gut")
+    assert anzahl == 1
+
+    # Ein Satz ohne färbbaren Ordner: grau, nichts zu drehen.
+    grau = tmp_path / "icons" / "Grau"
+    (grau / "scalable" / "places").mkdir(parents=True)
+    (grau / "index.theme").write_text("[Icon Theme]\n")
+    (grau / "scalable" / "places" / "folder.svg").write_text(
+        '<svg><path fill="#ffffff"/></svg>'
+    )
+
+    _, nichts = erzeuge_satz("#e66100", grundsatz="Grau")
+    assert nichts == 0
+    # Der gute Satz steht noch.
+    assert (satzpfad() / "scalable" / "places" / "folder.svg").is_file()

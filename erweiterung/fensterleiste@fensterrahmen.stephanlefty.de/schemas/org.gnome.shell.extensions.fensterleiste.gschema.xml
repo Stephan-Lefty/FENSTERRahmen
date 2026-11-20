@@ -153,6 +153,28 @@
       </description>
     </key>
 
+    <key name="symbolgroesse" type="i">
+      <default>22</default>
+      <range min="16" max="32"/>
+      <summary>Größe der Symbole in der Leiste</summary>
+      <description>
+        In Pixeln, 22 ist die Vorgabe.
+
+        Oben sind 32 Schluss, und das ist kein runder Wert, sondern
+        gerechnet: Die Leiste ist 44 Pixel hoch, davon gehen 6 für
+        das Polster ab und 4 für den Laufstrich samt Abstand. Bleiben
+        34, und 32 lässt zwei Pixel Luft.
+
+        Bei 40 stießen die Symbole unten an und wurden abgeschnitten
+        (gesehen am Bildschirm, 20.11.2026). Eine Grenze, die man
+        überschreiten kann, ist keine - deshalb steht sie hier und
+        nicht als gut gemeinter Hinweis im Einstellungsfenster.
+
+        Die Leiste wächst nicht mit. Eine Leiste, die ihre Höhe mit
+        der Symbolgröße ändert, verschöbe jedes Fenster darüber.
+      </description>
+    </key>
+
     <key name="symbolfarbe" type="s">
       <default>'#8a9aae'</default>
       <summary>Der Ton fuer symbolstil=farbe</summary>

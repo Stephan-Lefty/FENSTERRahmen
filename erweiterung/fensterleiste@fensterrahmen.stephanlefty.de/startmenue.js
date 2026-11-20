@@ -251,9 +251,28 @@ class Startknopf extends PanelMenu.Button {
         this._oeffneEinstellungen = oeffneEinstellungen;
         this.add_style_class_name('fw-startknopf');
 
+        /* DER MENUEKNOPF WAECHST MIT.
+         *
+         * Gemeldet von Stephan am 20.11.2026: "Das Icon vom Menü
+         * muss ja dann auch in unterschiedlichen Größen zur
+         * Verfügung stehen."
+         *
+         * Richtig, und es war vorher fest auf 26 Pixel genagelt -
+         * ein Knopf, der neben wachsenden Programmsymbolen stehen
+         * bleibt, sieht nach einem Fehler aus und ist einer.
+         *
+         * Vier Pixel groesser als die Programme: Er ist kein
+         * Programm, sondern der Zugang zu allen, und das darf man
+         * sehen. Dasselbe Verhaeltnis wie vorher, 26 zu 22.
+         *
+         * Als Stil, nicht als Eigenschaft: Die Klassenregel im
+         * Stylesheet gewaenne sonst, und die Groesse stuende da und
+         * taete nichts. */
+        const groesse = (einstellungen?.get_int('symbolgroesse') ?? 22) + 4;
         this._symbol = new St.Icon({
             gicon: Gio.icon_new_for_string(symbolpfad),
             style_class: 'fw-startknopf-symbol',
+            style: `icon-size: ${groesse}px;`,
         });
         this.add_child(this._symbol);
 
