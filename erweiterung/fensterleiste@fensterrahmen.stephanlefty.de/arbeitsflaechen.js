@@ -203,6 +203,8 @@ class Flaechenwaehler extends St.BoxLayout {
         /* Jede Verbindung haengt an einer anderen Quelle - deshalb
          * steht sie neben der Kennung. Raten geht nicht, siehe oben. */
         this.connect('destroy', () => {
+            this._abgeraeumt = true;
+
             for (const [quelle, kennung] of this._signale)
                 quelle.disconnect(kennung);
             this._signale = [];
@@ -248,9 +250,24 @@ class Flaechenwaehler extends St.BoxLayout {
     auffrischen() {
         /* Ein letzter Rueckhalt: Kommt ein Signal trotzdem zu spaet
          * an, soll es nicht die ganze Shell mit einem Rueckverfolg
-         * im Journal belaestigen. Der Grund ist jetzt behoben; diese
-         * Zeile ist der Gurt, nicht die Bremse. */
-        if (!this.get_stage())
+         * im Journal belaestigen.
+         *
+         * HIER STAND get_stage(), UND DAS WAR FALSCH. Gemeint war
+         * "schon abgeraeumt?", geprueft wurde "haengt am
+         * Bildschirm?" - und beim ERSTEN Aufruf haengt die Anzeige
+         * noch nirgends: _init() ruft auffrischen() am Ende, in die
+         * Leiste gehaengt wird sie erst danach vom Aufrufer.
+         *
+         * Also zeichnete sie beim Aufbau nie. Aufgefallen ist es
+         * erst mit FESTEN Arbeitsflaechen: Bei dynamischen loest
+         * jedes geoeffnete Fenster ein Signal aus, und der zweite
+         * Aufruf kam dann von selbst. Wer eine feste Anzahl
+         * einstellt, sah dauerhaft nichts (Stephan, 20.11.2026).
+         *
+         * Eine Pruefung, die fast immer dasselbe ergibt wie die
+         * gemeinte, ist schlimmer als gar keine - sie faellt nur
+         * dort auf, wo niemand hinsieht. */
+        if (this._abgeraeumt)
             return;
 
         this.destroy_all_children();
