@@ -738,7 +738,8 @@ export default class FensterleisteExtension extends Extension {
 
         this._flaechen = new Flaechenwaehler(
             this._leiste.senkrecht,
-            this._eigene.get_string('flaechenanzeige'));
+            this._eigene.get_string('flaechenanzeige'),
+            this._eigene.get_int('symbolgroesse'));
         this._leiste.flaechenbereich.add_child(this._flaechen);
     }
 

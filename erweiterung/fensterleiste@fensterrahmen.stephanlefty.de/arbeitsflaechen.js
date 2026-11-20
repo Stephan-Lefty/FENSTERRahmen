@@ -101,7 +101,7 @@ class Flaechenbild extends St.Widget {
 
 export const Flaechenwaehler = GObject.registerClass(
 class Flaechenwaehler extends St.BoxLayout {
-    _init(senkrecht, anzeige = 'zahlen') {
+    _init(senkrecht, anzeige = 'zahlen', symbolgroesse = 22) {
         super._init({
             style_class: 'fensterleiste-flaechen',
             vertical: senkrecht,
@@ -110,6 +110,27 @@ class Flaechenwaehler extends St.BoxLayout {
         });
 
         this._anzeige = anzeige;
+
+        /* DIE VORSCHAU WAECHST MIT DEN SYMBOLEN.
+         *
+         * Gemeldet von Stephan am 20.11.2026: "Die Unterkante der
+         * Icons sollte mit der Ansicht der Arbeitsflaechen auf
+         * gleicher Hoehe sein."
+         *
+         * Nachgemessen in der 44 Pixel hohen Leiste: Die Symbole
+         * standen in Zeile 3 bis 40, die Arbeitsflaechen in 8 bis
+         * 35. Beide mittig - die Symbole nur hoeher, und damit
+         * ragten sie oben wie unten weiter heraus.
+         *
+         * Vorher stand hier fest 34 x 20. Das passte zu 22 Pixel
+         * grossen Symbolen und sonst zu nichts. Jetzt ist die Hoehe
+         * zwei Pixel kleiner als ein Symbol, und die Breite behaelt
+         * das Seitenverhaeltnis 34:20 - bei der Vorgabe 22 kommen
+         * damit genau wieder 34 x 20 heraus. Eine Aenderung, die
+         * beim bisherigen Wert nichts aendert, ist leichter zu
+         * pruefen als eine, die ueberall etwas verschiebt. */
+        this._bildhoehe = Math.max(12, symbolgroesse - 2);
+        this._bildbreite = Math.round(this._bildhoehe * 34 / 20);
 
         /* QUELLE UND KENNUNG ZUSAMMEN. Vorher stand hier eine
          * Liste nur mit Kennungen, und beim Abraeumen wurde geraten:
@@ -186,9 +207,24 @@ class Flaechenwaehler extends St.BoxLayout {
 
             if (vorschau) {
                 knopf.add_style_class_name('vorschau');
+                /* ALS STIL, NICHT NUR ALS KINDGROESSE.
+                 *
+                 * Das Stylesheet nagelt .vorschau auf 38 x 24
+                 * fest, und eine Klassenregel gewinnt gegen die
+                 * Groesse, die das Kind sich wuenscht. Beim ersten
+                 * Versuch wuchs deshalb nur das Bild im Knopf, und
+                 * der Knopf blieb, wie er war - nachgemessen am
+                 * Bildschirm: Zeile 8 bis 35, unveraendert.
+                 *
+                 * Die vier Pixel sind das Polster aus dem
+                 * Stylesheet, zweimal zwei. */
+                knopf.set_style(
+                    `width: ${this._bildbreite + 4}px; ` +
+                    `height: ${this._bildhoehe + 4}px;`);
                 const flaeche = verwaltung.get_workspace_by_index(i);
                 if (flaeche)
-                    knopf.set_child(new Flaechenbild(flaeche, 34, 20));
+                    knopf.set_child(new Flaechenbild(
+                        flaeche, this._bildbreite, this._bildhoehe));
             } else {
                 knopf.label = `${i + 1}`;
             }
