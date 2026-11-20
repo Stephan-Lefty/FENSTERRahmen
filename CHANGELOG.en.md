@@ -56,6 +56,73 @@ The extension under `erweiterung/` provides:
   each of Adwaita's five tones keeps its lightness, and the grey
   outlines stay grey because grey has no hue.
 
+### Icon themes
+
+**What is offered is what is installed** – recognised by content,
+not by name: a directory is an icon theme if it has an
+`index.theme` and a folder icon somewhere under `places/`. What is
+missing is named together with the install command for *this*
+distribution (`papirus-icon-theme`, `numix`, `faenza` – all three
+in Debian's `main` and therefore DFSG-free). Nothing is installed.
+
+**The folder colour moves along when you switch themes.** That was
+the knot: our coloured theme *is* an icon theme, so it is the same
+switch. Choosing Papirus lost the colour; keeping the colour
+brought Adwaita back. One of the two always disappeared, and
+neither said why.
+
+Inheriting from the chosen theme is not enough – then Papirus wears
+our Adwaita folders, two visual languages in one theme. It took
+three parts: inherit from the chosen theme, **take the folders from
+the chosen theme**, and have the theme remember its base and colour
+in its own `index.theme` – otherwise both are forgotten the moment
+it is switched on, because `icon-theme` then points at itself.
+
+For that, the folder hue had to be **learned** rather than entered:
+read from `folder.svg`, the most saturated of its colours. Adwaita
+`#62a0ea`, Papirus `#5294e2`, Breeze `#3daee9`. As a list of
+constants it would need updating for every new theme – and until
+then FENSTERRahmen would colour nothing and not say why.
+
+Two decisions you cannot see in the result: **symbolic icons are
+not coloured**, they follow the text colour – nailing that down
+would make the folder hard to see in one of the two styles. And
+**symlinks stay symlinks**: Papirus stores every folder colour as a
+link to the same file; written out that would be the same content
+1098 times.
+
+### Sizes in one place
+
+Three rows beneath each other: **in the panel** (in pixels, 16 to
+32), **on the desktop** (four steps) and **in the file manager**
+(five steps). The same question is asked in three places in the
+system and named differently three times.
+
+**The units are not reconciled.** Turning them into one slider
+would be tempting and wrong: four steps and five steps do not
+divide into each other, and "Normal" means something different in
+each place. Three honest rows beat one that guesses.
+
+**Start button and workspaces grow along.** The start button stays
+four pixels larger than an application icon – it is not an
+application but the way to all of them – but never larger than 32:
+it has no running indicator beneath it and may be taller, just not
+taller than the panel. The workspace preview gets the icon height
+minus two and keeps its aspect ratio. At the default of 22 this
+yields exactly the previous values – a change that changes nothing
+at the old value is easier to check than one that shifts everything
+a little.
+
+Measured in the 44-pixel panel, so it does not stay a matter of
+eyeballing:
+
+```
+before                 after
+applications   3-40    start button    3-40
+workspaces     8-35    applications    3-40
+                       workspaces      3-40
+```
+
 ### In the file manager
 
 A separate extension (needs `python3-nautilus`) adds two entries to a
@@ -94,10 +161,10 @@ the old set is deleted. The other way round the setting briefly
 pointed at a theme that no longer exists – and that does not mean
 "default icons", it means **none at all**.
 
-### Eleven bugs of one kind
+### Sixteen bugs of one kind
 
-The list in the README has grown from five to eleven. All share one
-shape: **a value that is set and does nothing**, with no error
+The list in the README has grown from five to sixteen. All share
+one shape: **a value that is set and does nothing**, with no error
 message. Six were added while building the extension:
 
 - `x_align` only takes effect in Clutter together with `x_expand` –
@@ -114,6 +181,37 @@ message. Six were added while building the extension:
   nothing.
 - Drawn rectangles without a stylesheet rule are invisible.
 
+Four more arrived while building the size settings, and one of
+them had consequences at every login:
+
+- **The pinned applications were missing after every start.**
+  `_leisteAufbauen()` calls `_auffrischen()` at the end, but
+  `this._einstellungen` was created *afterwards*. It read from an
+  object that did not exist yet – and `?.` together with `?? []`
+  does not report that, it returns an empty list. The panel only
+  filled up once something else triggered a rebuild.
+- **The workspace switcher touched disposed objects.** Disconnecting
+  the signals was guesswork: try the `workspace_manager`, fall back
+  to `display` in the `catch`. But GObject does not throw there – it
+  prints a warning and does nothing, so the `catch` branch was dead
+  code.
+- **The icon theme grew with every switch.** It was written into the
+  existing theme; after Papirus → Adwaita it held 5503 SVGs in 18 MB,
+  of which `index.theme` named exactly 14. It is now built alongside
+  and swapped in: 80 KB.
+- **The preview only grew on the inside.** The stylesheet pins
+  `.vorschau` to 38 × 24, and a class rule beats the size a child
+  asks for. Measured afterwards: unchanged.
+
+Plus another that stayed hidden for so long for one reason: `_rufe`
+was missing from the preferences window – the method that invokes
+the command. The same deletion script that took `_symbole` had
+removed it too. `_symbole` showed up at once because the window no
+longer opened; `_rufe` did not, because the two buttons beside the
+folder colour only reach for it on *click*. That is the quietest
+form of the same bug: no wrong value, the button was there, the
+behaviour was not.
+
 Plus a lesson that is not in the code: three times the logic sat in
 the Nautilus extension instead of the command. That extension is
 only loaded when the file manager starts – so it worked sometimes
@@ -122,10 +220,18 @@ merely points at it belongs in the menu.**
 
 ### Numbers
 
-176 tests, CI against Python 3.11 and 3.13. The extension has been
+202 tests, CI against Python 3.11 and 3.13. The extension has been
 exercised on the Debian 13 VM – panel on all four edges, both styles,
 start menu, search, both context menus, colours, and the way back to
-GNOME.
+GNOME. The theme switch was played through there with Papirus
+installed: 5489 folder icons in the same colour, `folder-red.svg`
+stays red.
+
+**A lesson about checking itself:** `gnome-extensions disable/enable`
+does **not** reload the JavaScript modules – the shell keeps them in
+memory. Three checks therefore ran against the old state and looked
+as though the change had no effect. Only a fresh login shows what is
+really running.
 
 ## 0.1.0 – 19 November 2026
 

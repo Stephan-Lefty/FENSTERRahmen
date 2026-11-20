@@ -201,6 +201,9 @@ Was die Erweiterung mitbringt:
 - Startmenü mit Kategorien, Suche und Programmliste
 - Uhr und Systemsymbole, aus GNOMEs oberer Leiste **umgehängt**
 - Arbeitsflächen, abschaltbar, als Zahlen oder als Grundriss
+- Symbolgröße für Leiste, Schreibtisch und Dateimanager an einer
+  Stelle – Menüknopf und Arbeitsflächen wachsen mit
+- Symbolsatz wählen, aus dem, was installiert ist
 - Rechtsklick auf die Leiste: alle Einstellungen
 - Rechtsklick auf ein Symbol: GNOMEs eigenes App-Menü
 
@@ -291,10 +294,31 @@ erzeugte eine Fehlermeldung – das Programm meldete jedes Mal Vollzug.
   nichts.
 - Gezeichnete Rechtecke ohne Stylesheet-Eintrag sind unsichtbar. Der
   Code war richtig, es fehlte eine Farbe.
+- **`?.` und `?? []` melden nichts.** `_auffrischen()` las die
+  Favoriten aus einem Objekt, das erst danach angelegt wurde –
+  Ergebnis: eine leere Liste und eine Leiste ohne angeheftete
+  Programme, nach jeder Anmeldung.
+- **GObject wirft beim Lösen einer fremden Signalkennung keine
+  Ausnahme**, sondern meldet eine Warnung. Ein `catch`-Zweig, der
+  darauf baute, war toter Code – die Verbindungen blieben offen.
+- **Eine Klassenregel gewinnt gegen die Größe, die ein Kind sich
+  wünscht.** Die Flächenvorschau wuchs nur innen, der Knopf blieb,
+  wie er war.
+- **Ein Symbolsatz, in den hineingeschrieben wird, wächst.** Nach
+  einem Wechsel lagen 5503 Dateien in 18 MB herum, benutzt wurden
+  14. Jetzt wird daneben gebaut und getauscht.
+- **Ein Knopf ohne die Methode dahinter sieht gesund aus.** `_rufe`
+  fehlte wochenlang; die zwei Knöpfe greifen erst beim Klick darauf
+  zu.
 
 Deshalb stehen im Quelltext ausführliche Begründungen. Nicht weil der
 Code kompliziert wäre, sondern weil der Grund für diese Zeilen
 unsichtbar wird, sobald man ihn einmal vergisst.
+
+**Und einer über das Prüfen selbst:** `gnome-extensions
+disable/enable` lädt die JavaScript-Module nicht neu – die Shell
+behält sie im Speicher. Wer so prüft, prüft den alten Stand. Nur eine
+neue Anmeldung zeigt, was wirklich läuft.
 
 ## Testumgebung
 
@@ -315,10 +339,11 @@ Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
 ## Stand
 
 Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
-Plasma 6.7.5 unter Arch. 176 Tests, die ohne Desktop auskommen.
+Plasma 6.7.5 unter Arch. 202 Tests, die ohne Desktop auskommen.
 
 Die eigene Erweiterung ist in der Debian-VM erprobt – Leiste,
-Startmenü, Suche, beide Menüs der rechten Maustaste und der Weg
+Startmenü, Suche, beide Menüs der rechten Maustaste, Symbolgrößen,
+Symbolsatzwechsel samt Ordnerfarbe, die Flächenvorschau und der Weg
 zurück zu GNOME.
 
 Offene Punkte stehen in der [TODO.md](TODO.md). Der größte: Das

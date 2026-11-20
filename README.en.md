@@ -197,6 +197,9 @@ What the extension brings:
 - a start menu with categories, search and an application list
 - clock and system icons **moved** out of GNOME's top bar
 - workspaces, switchable off, as numbers or as a floor plan
+- icon size for panel, desktop and file manager in one place –
+  start button and workspaces grow along
+- choose an icon theme, from what is installed
 - right-click on the panel: every setting
 - right-click on an icon: GNOME's own app menu
 
@@ -283,10 +286,29 @@ produced an error message – the program reported success every time.
   nothing.
 - Drawn rectangles without a stylesheet rule are invisible. The code
   was right, a colour was missing.
+- **`?.` and `?? []` report nothing.** `_auffrischen()` read the
+  favourites from an object created only afterwards – the result was
+  an empty list and a panel without pinned applications, after every
+  login.
+- **GObject does not throw when you disconnect a foreign signal id**,
+  it prints a warning. A `catch` branch relying on that was dead
+  code – the connections stayed open.
+- **A class rule beats the size a child asks for.** The workspace
+  preview only grew on the inside; the button stayed as it was.
+- **An icon theme written into grows.** After one switch it held
+  5503 files in 18 MB, of which 14 were used. It is now built
+  alongside and swapped in.
+- **A button without the method behind it looks healthy.** `_rufe`
+  was missing for weeks; the two buttons only reach for it on click.
 
 That is why the source carries long explanations. Not because the code
 is complicated, but because the reason for these lines becomes
 invisible the moment you forget it.
+
+**And one about checking itself:** `gnome-extensions disable/enable`
+does not reload the JavaScript modules – the shell keeps them in
+memory. Checking that way checks the old state. Only a fresh login
+shows what is really running.
 
 ## Test environment
 
@@ -307,10 +329,12 @@ files in – both through the qemu guest agent, without SSH.
 ## Status
 
 Both backends run on real systems: GNOME 48 on Debian 13, Plasma 6.7.5
-on Arch. 176 tests that need no desktop.
+on Arch. 202 tests that need no desktop.
 
 The extension has been exercised on the Debian VM – panel, start
-menu, search, both context menus, colours and the way back to GNOME.
+menu, search, both context menus, icon sizes, switching icon theme
+together with the folder colour, the workspace preview and the way
+back to GNOME.
 
 Open points are listed in [TODO.md](TODO.md). The biggest: the Plasma
 backend does not know the styles and panel positions yet – there the

@@ -92,6 +92,39 @@ Und **Verweise bleiben Verweise**: Papirus legt jede Ordnerfarbe als
 Symlink auf dieselbe Datei ab, ausgeschrieben wären das 1098-mal
 derselbe Inhalt.
 
+### Größen an einer Stelle
+
+Drei Zeilen untereinander: **in der Leiste** (in Pixeln, 16 bis
+32), **auf dem Schreibtisch** (vier Stufen) und **im Dateimanager**
+(fünf Stufen). Dieselbe Frage wird im System an drei Orten gestellt
+und dreimal anders benannt.
+
+**Die Einheiten werden nicht angeglichen.** Daraus einen Regler zu
+machen, der alles zusammen stellt, wäre verlockend und falsch: Vier
+und fünf Stufen gehen nicht aufeinander auf, und „Normal" bedeutet
+an beiden Orten etwas anderes. Drei Zeilen untereinander sind
+ehrlicher als eine, die schätzt.
+
+**Menüknopf und Arbeitsflächen wachsen mit.** Der Menüknopf bleibt
+vier Pixel größer als ein Programmsymbol – er ist kein Programm,
+sondern der Zugang zu allen –, aber nie größer als 32: Er hat
+keinen Laufstrich unter sich und darf höher sein, nur nicht höher
+als die Leiste. Die Flächenvorschau bekommt die Höhe der Symbole
+minus zwei und behält ihr Seitenverhältnis. Bei der Vorgabe 22
+kommen dabei genau die bisherigen Werte heraus – eine Änderung, die
+beim alten Wert nichts ändert, ist leichter zu prüfen als eine, die
+überall etwas verschiebt.
+
+Nachgemessen in der 44 Pixel hohen Leiste, damit es nicht beim
+Augenmaß bleibt:
+
+```
+vorher                 nachher
+Programme      3-40    Menüknopf       3-40
+Arbeitsflächen 8-35    Programme       3-40
+                       Arbeitsflächen  3-40
+```
+
 ### Im Dateimanager
 
 Eine eigene Erweiterung (braucht `python3-nautilus`) bringt zwei
@@ -131,9 +164,9 @@ zurückgestellt, dann der alte Satz gelöscht. Andersherum zeigte die
 Einstellung einen Moment lang auf einen Satz, den es nicht mehr gibt
 – und das heißt nicht „Standardsymbole", sondern **gar keine**.
 
-### Zwölf Fehler derselben Art
+### Sechzehn Fehler derselben Art
 
-Die Liste in der README ist von fünf auf zwölf gewachsen. Alle haben
+Die Liste in der README ist von fünf auf sechzehn gewachsen. Alle haben
 dieselbe Form: **ein Wert, der dasteht und nichts tut**, ohne
 Fehlermeldung. Sechs kamen beim Bau der eigenen Erweiterung dazu:
 
@@ -151,7 +184,30 @@ Fehlermeldung. Sechs kamen beim Bau der eigenen Erweiterung dazu:
   nichts.
 - Gezeichnete Rechtecke ohne Stylesheet-Eintrag sind unsichtbar.
 
-Dazu ein zwölfter, der nur deshalb so lange unbemerkt blieb: Im
+Vier weitere kamen beim Einbau der Größen dazu, und einer davon
+hatte Folgen bei jeder Anmeldung:
+
+- **Die angehefteten Programme fehlten nach jedem Start.**
+  `_leisteAufbauen()` ruft am Ende `_auffrischen()`, aber
+  `this._einstellungen` wurde erst *danach* angelegt. Gelesen wurde
+  aus einem Objekt, das es noch nicht gab – und `?.` zusammen mit
+  `?? []` meldet das nicht, sondern liefert eine leere Liste. Die
+  Leiste füllte sich erst, wenn irgendetwas anderes einen Neuaufbau
+  auslöste.
+- **Der Flächenwähler griff auf abgeräumte Objekte zu.** Beim Lösen
+  der Signale wurde geraten: erst am `workspace_manager` versuchen,
+  im `catch` am `display`. GObject wirft dabei aber keine Ausnahme,
+  sondern meldet eine Warnung und tut nichts – der `catch`-Zweig
+  war toter Code.
+- **Der Symbolsatz wuchs mit jedem Wechsel.** Geschrieben wurde in
+  den bestehenden Satz hinein; nach Papirus → Adwaita lagen dort
+  5503 SVGs in 18 MB, von denen die `index.theme` genau 14 nannte.
+  Jetzt wird daneben gebaut und getauscht: 80 KB.
+- **Die Vorschau wuchs nur innen.** Das Stylesheet nagelt
+  `.vorschau` auf 38 × 24, und eine Klassenregel gewinnt gegen die
+  Größe, die ein Kind sich wünscht. Nachgemessen: unverändert.
+
+Dazu ein weiterer, der nur deshalb so lange unbemerkt blieb: Im
 Einstellungsfenster fehlte `_rufe`, die Methode, die den Befehl
 aufruft. Dasselbe Löschskript, das `_symbole` mitgenommen hatte, hatte
 auch sie gelöscht. `_symbole` fiel sofort auf, weil sich das Fenster
@@ -174,6 +230,12 @@ Stile, Startmenü, Suche, beide Kontextmenüs, Farben und der Weg
 zurück zu GNOME. Der Satzwechsel ist dort mit nachinstalliertem
 Papirus durchgespielt: 5489 Ordnersymbole in derselben Farbe,
 `folder-red.svg` bleibt rot.
+
+**Eine Lehre über das Prüfen selbst:** `gnome-extensions
+disable/enable` lädt die JavaScript-Module **nicht** neu – die
+Shell behält sie im Speicher. Drei Prüfungen liefen deshalb gegen
+den alten Stand und sahen aus, als wirke die Änderung nicht. Nur
+eine neue Anmeldung zeigt, was wirklich läuft.
 
 ## 0.1.0 – 19.11.2026
 
