@@ -16,10 +16,20 @@ wie Erledigtes.
   `[Containments][N][Applets][M][Configuration][General]` das steuert.
   Steht in `plasma.py` als `SCHON_SO` mit Hinweis.
 
-- **Strg+Alt+Entf auf die Systemüberwachung (GNOME).**
-  Der Weg über `custom-keybindings` funktioniert, aber GNOME belegt die
-  Tastenfolge selbst mit dem Abmeldedialog. Welche Belegung gewinnt, war
-  im Trockenlauf nicht eindeutig. Fehlt deshalb in `KUERZEL`.
+- ~~**Strg+Alt+Entf auf die Systemüberwachung (GNOME).**~~ –
+  **entschieden am 20.11.2026: bleibt bei GNOMEs Abmeldedialog.**
+
+  Stephan: „STRG+ALT+Entf lassen wir wie es ist, ABMELDEN."
+
+  Und das ist die stimmigere Wahl, nicht nur die bequemere: Unter
+  Windows führt die Folge nicht direkt zum Task-Manager, sondern
+  auf einen Zwischenschirm mit *Sperren, Benutzer wechseln,
+  Abmelden, Task-Manager*. GNOMEs Abmeldedialog ist diesem
+  Zwischenschirm näher als ein aufspringender Systemmonitor.
+
+  Im Code war nichts zu tun – die Folge war nie belegt. Der
+  Systemmonitor liegt auf `<Primary><Shift>Escape`, was Windows
+  ebenfalls kennt.
 
 - ~~**Super+D (Schreibtisch zeigen) unter GNOME.**~~ – fertig,
   20.11.2026. Es wirkt ohne zusätzliche Erweiterung.
