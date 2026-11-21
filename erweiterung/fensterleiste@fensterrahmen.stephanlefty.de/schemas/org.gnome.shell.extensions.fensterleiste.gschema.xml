@@ -172,23 +172,27 @@
 
     <key name="symbolgroesse" type="i">
       <default>22</default>
-      <range min="16" max="32"/>
+      <range min="16" max="64"/>
       <summary>Größe der Symbole in der Leiste</summary>
       <description>
         In Pixeln, 22 ist die Vorgabe.
 
-        Oben sind 32 Schluss, und das ist kein runder Wert, sondern
-        gerechnet: Die Leiste ist 44 Pixel hoch, davon gehen 6 für
-        das Polster ab und 4 für den Laufstrich samt Abstand. Bleiben
-        34, und 32 lässt zwei Pixel Luft.
+        DIE LEISTE WÄCHST MIT, sobald die Symbole nicht mehr
+        hineinpassen. Vorher war hier bei 32 Schluss, weil die Leiste
+        fest 44 Pixel hoch war - bei 40 stießen die Symbole unten an
+        und wurden abgeschnitten (gesehen am Bildschirm,
+        20.11.2026).
 
-        Bei 40 stießen die Symbole unten an und wurden abgeschnitten
-        (gesehen am Bildschirm, 20.11.2026). Eine Grenze, die man
-        überschreiten kann, ist keine - deshalb steht sie hier und
-        nicht als gut gemeinter Hinweis im Einstellungsfenster.
+        Diese Grenze war richtig und hat sich überlebt: Auf einem
+        Schirm mit 3840 x 2160 ohne Skalierung sind 44 Pixel zwei
+        Prozent der Höhe, und die Leiste ist ein Streifen (Stephan,
+        21.11.2026). Jetzt bleiben 44 die Untergrenze, und darüber
+        wächst die Leiste um so viel, wie die Symbole mehr brauchen.
 
-        Die Leiste wächst nicht mit. Eine Leiste, die ihre Höhe mit
-        der Symbolgröße ändert, verschöbe jedes Fenster darüber.
+        64 ist das Ende. Darüber nimmt die Leiste mehr Platz ein, als
+        sie auf irgendeinem Schirm verdient - und wer so große
+        Symbole will, stellt besser die Bildschirmskalierung um:
+        Dann wird auch die Schrift größer, nicht nur die Bilder.
       </description>
     </key>
 

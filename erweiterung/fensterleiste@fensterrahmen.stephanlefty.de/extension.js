@@ -60,6 +60,33 @@ import {faerbe} from './faerbung.js';
 const DICKE_WAAGERECHT = 44;
 const DICKE_SENKRECHT = 56;
 
+/*
+ * Die Leiste waechst mit, wenn die Symbole nicht mehr hineinpassen.
+ *
+ * Gemeldet von Stephan am 21.11.2026, nachdem er die VM auf
+ * 3840 x 2160 gestellt hatte: "Wir muessen noch mal an die
+ * Icongroesse in der Taskleiste ran."
+ *
+ * 44 Pixel waren fuer einen Schirm mit 1152 Zeilen gedacht - dort
+ * sind sie 3,8 % der Hoehe. Auf 2160 Zeilen ohne Skalierung sind es
+ * 2,0 %, und die Leiste ist ein Streifen.
+ *
+ * DIE UNTERGRENZE BLEIBT. Wer nichts umstellt, bekommt weiterhin
+ * genau 44 beziehungsweise 56 Pixel - eine Aenderung, die beim
+ * bisherigen Wert nichts aendert, ist leichter zu pruefen als eine,
+ * die ueberall etwas verschiebt. Erst wenn die Symbole groesser
+ * werden als der Platz, waechst die Leiste.
+ *
+ * Die Zugaben sind nicht geraten: 12 Pixel liegend sind das Polster
+ * (zweimal 3) plus der Laufstrich samt Abstand (4) plus zwei Pixel
+ * Luft. Stehend kommt der Platz fuer die umbrechende Uhr dazu.
+ */
+function leistendicke(symbolgroesse, senkrecht) {
+    return senkrecht
+        ? Math.max(DICKE_SENKRECHT, symbolgroesse + 24)
+        : Math.max(DICKE_WAAGERECHT, symbolgroesse + 12);
+}
+
 /* Die Werte aus dem Schema. Dieselben Woerter wie in backend.py -
  * ein zweites Vokabular fuer dieselbe Sache waere eine
  * Uebersetzungstabelle, die irgendwann auseinanderlaeuft. */
@@ -1144,8 +1171,9 @@ export default class FensterleisteExtension extends Extension {
             return;
 
         const platz = this._eigene?.get_string('leistenplatz') ?? UNTEN;
-        const dicke = this._leiste.senkrecht
-            ? DICKE_SENKRECHT : DICKE_WAAGERECHT;
+        const dicke = leistendicke(
+            this._eigene?.get_int('symbolgroesse') ?? 22,
+            this._leiste.senkrecht);
 
         /* Links und rechts enden UNTER der oberen Leiste, wenn es sie
          * noch gibt. Hier gibt es sie nicht - die eigene Leiste

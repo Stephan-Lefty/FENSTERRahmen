@@ -265,12 +265,15 @@ class Startknopf extends PanelMenu.Button {
          * Programm, sondern der Zugang zu allen, und das darf man
          * sehen. Dasselbe Verhaeltnis wie vorher, 26 zu 22.
          *
-         * ABER NICHT UEBER 32. Dieser Knopf hat keinen Laufstrich
-         * unter sich und darf deshalb hoeher werden als ein
-         * Programmsymbol - nur eben nicht hoeher als die Leiste.
-         * Bei 36 stand er in Zeile 3 bis 43 und war unten
-         * abgeschnitten (nachgemessen, 20.11.2026), waehrend
-         * Programme und Arbeitsflaechen bei Zeile 40 endeten.
+         * ABER NICHT HOEHER ALS DIE LEISTE. Dieser Knopf hat keinen
+         * Laufstrich unter sich und darf deshalb hoeher werden als
+         * ein Programmsymbol - nur eben nicht hoeher als der Platz.
+         * Bei 36 in einer 44er Leiste stand er in Zeile 3 bis 43 und
+         * war unten abgeschnitten (nachgemessen, 20.11.2026).
+         *
+         * Der Deckel haengt an der Leistendicke, nicht an einer
+         * festen Zahl: Seit die Leiste mitwaechst, waere eine feste
+         * 32 genau die Grenze, die bei 4K niemand mehr will.
          *
          * Oben bleiben die vier Pixel damit erhalten, wo Platz ist,
          * und fallen weg, wo keiner mehr ist. Bei der Vorgabe 22
@@ -280,8 +283,9 @@ class Startknopf extends PanelMenu.Button {
          * Als Stil, nicht als Eigenschaft: Die Klassenregel im
          * Stylesheet gewaenne sonst, und die Groesse stuende da und
          * taete nichts. */
-        const gewuenscht = (einstellungen?.get_int('symbolgroesse') ?? 22) + 4;
-        const groesse = Math.min(gewuenscht, 32);
+        const symbolgroesse = einstellungen?.get_int('symbolgroesse') ?? 22;
+        const platz = Math.max(44, symbolgroesse + 12) - 12;
+        const groesse = Math.min(symbolgroesse + 4, platz);
         this._symbol = new St.Icon({
             gicon: Gio.icon_new_for_string(symbolpfad),
             style_class: 'fw-startknopf-symbol',

@@ -267,9 +267,9 @@ export default class FensterleistePrefs extends ExtensionPreferences {
          * 48 ist die Leistenhoehe - mehr wuerde ueberstehen. */
         const leiste = new Adw.SpinRow({
             title: 'In der Leiste',
-            subtitle: 'In Pixeln – mehr als 32 passt nicht hinein',
+            subtitle: 'In Pixeln – die Leiste wächst ab 32 mit',
             adjustment: new Gtk.Adjustment({
-                lower: 16, upper: 32, step_increment: 2, page_increment: 4,
+                lower: 16, upper: 64, step_increment: 2, page_increment: 4,
             }),
         });
         leiste.value = e.get_int('symbolgroesse');
