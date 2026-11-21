@@ -267,7 +267,17 @@ export default class FensterleistePrefs extends ExtensionPreferences {
          * 48 ist die Leistenhoehe - mehr wuerde ueberstehen. */
         const leiste = new Adw.SpinRow({
             title: 'In der Leiste',
-            subtitle: 'In Pixeln – die Leiste wächst ab 32 mit',
+            /* DIE ZAHL IST VOR DER SKALIERUNG GEMEINT.
+             *
+             * Gewuenscht von Stephan am 21.11.2026, nachdem ihn
+             * genau das verwirrt hatte: Er stellte 48 ein, hatte
+             * 200 % Skalierung an und bekam 96 echte Pixel.
+             *
+             * Ein Beispiel statt einer Erklaerung: "30 werden bei
+             * 150 % zu 45" sagt in sechs Woertern, was ein Satz
+             * ueber logische und physische Pixel nicht erreicht. */
+            subtitle: 'In Pixeln, vor der Bildschirmskalierung – '
+                + '30 werden bei 150 % zu 45. Die Leiste wächst ab 32 mit.',
             adjustment: new Gtk.Adjustment({
                 lower: 16, upper: 64, step_increment: 2, page_increment: 4,
             }),
@@ -635,7 +645,8 @@ export default class FensterleistePrefs extends ExtensionPreferences {
          * Platz die Leiste am Rand nimmt. */
         const hoehe = new Adw.SpinRow({
             title: 'Höhe der Leiste',
-            subtitle: '0 richtet sich nach den Symbolen',
+            subtitle: 'In Pixeln, vor der Bildschirmskalierung. '
+                + '0 richtet sich nach den Symbolen.',
             adjustment: new Gtk.Adjustment({
                 lower: 0, upper: 128, step_increment: 2, page_increment: 8,
             }),
