@@ -97,6 +97,22 @@ if command -v dpkg >/dev/null && dpkg -s fensterrahmen >/dev/null 2>&1; then
     exit 3
 fi
 
+# DASSELBE FUER ARCH. Dort heisst das Werkzeug pacman und das Paket
+# entsteht aus dem PKGBUILD - der Konflikt ist derselbe und faellt
+# genauso spaet auf: pacman bricht erst beim Einspielen ab, mit
+# einer Liste von Dateien, "die im Dateisystem existieren"
+# (gesehen am 21.11.2026 in der Arch-VM).
+if command -v pacman >/dev/null && pacman -Q fensterrahmen >/dev/null 2>&1; then
+    echo "FENSTERRahmen ist bereits als Paket installiert." >&2
+    echo >&2
+    echo "Zum Aktualisieren das Paket neu bauen und einspielen:" >&2
+    echo "    makepkg -fi" >&2
+    echo >&2
+    echo "Oder das Paket zuerst entfernen:" >&2
+    echo "    sudo pacman -R fensterrahmen" >&2
+    exit 3
+fi
+
 echo "FENSTERRahmen wird installiert."
 echo
 

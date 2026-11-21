@@ -1,0 +1,68 @@
+# Was pacman nach dem Entpacken noch tun muss.
+#
+# DAS SCHEMA MUSS UEBERSETZT WERDEN. Sobald metadata.json ein
+# settings-schema nennt, laedt die Erweiterung NUR mit uebersetztem
+# Schema - nicht "ohne Einstellungen", sondern gar nicht. Ein Paket
+# ohne diesen Schritt installierte eine Erweiterung, die stumm
+# fehlt.
+
+_uuid="fensterleiste@fensterrahmen.stephanlefty.de"
+
+_schema_bauen() {
+    if [ -d "/usr/share/gnome-shell/extensions/$_uuid/schemas" ]; then
+        glib-compile-schemas "/usr/share/gnome-shell/extensions/$_uuid/schemas" || true
+    fi
+}
+
+post_install() {
+    _schema_bauen
+
+    cat <<'HINWEIS'
+
+FENSTERRahmen ist installiert. Als Nächstes:
+
+    fensterrahmen bericht        zeigt, was geschehen würde
+    fensterrahmen anwenden --wirklich
+
+Danach einmal ab- und wieder anmelden – GNOME lädt eine neue
+Erweiterung nicht im laufenden Betrieb nach.
+
+HINWEIS
+}
+
+post_upgrade() {
+    _schema_bauen
+
+    echo
+    echo "Einmal ab- und wieder anmelden: Die Shell behält den Code der"
+    echo "Erweiterung bis dahin im Speicher."
+    echo
+}
+
+pre_remove() {
+    cat <<'HINWEIS'
+
+Hinweis: Die Einstellungen des Schreibtischs nimmt dieses Paket
+nicht zurück – sie stehen im dconf des jeweiligen Benutzers, und
+pacman läuft als root. Jeder Benutzer, der FENSTERRahmen benutzt
+hat, macht das einmal selbst:
+
+    fensterrahmen zurueck
+
+Am besten VOR dem Entfernen des Pakets.
+
+HINWEIS
+}
+
+post_remove() {
+    # WAS DAS PAKET SELBST ERZEUGT HAT, MUSS ES SELBST WEGRAEUMEN.
+    #
+    # gschemas.compiled entsteht erst im post_install - pacman kennt
+    # die Datei also nicht und laesst sie liegen. Und weil der Ordner
+    # damit nicht leer ist, bleibt auch er stehen. Eine Erweiterung
+    # mit Schema, aber ohne Code, meldet GNOME beim naechsten Start
+    # als fehlend.
+    rm -f "/usr/share/gnome-shell/extensions/$_uuid/schemas/gschemas.compiled"
+    rmdir "/usr/share/gnome-shell/extensions/$_uuid/schemas" 2>/dev/null || true
+    rmdir "/usr/share/gnome-shell/extensions/$_uuid" 2>/dev/null || true
+}
