@@ -623,6 +623,26 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         e.bind('deckkraft', sicht, 'value', Gio.SettingsBindFlags.DEFAULT);
         gruppe.add(sicht);
 
+        /* DIE HOEHE GEHOERT ZUR LEISTE, NICHT ZU DEN SYMBOLEN.
+         *
+         * Gewuenscht von Stephan am 21.11.2026: "Ich wuerde eher die
+         * Variante mit 150 % nehmen und dann noch die Leiste so
+         * gross machen wie bei 200 %."
+         *
+         * Bis dahin hing beides zusammen: Wer die Leiste hoeher
+         * wollte, musste die Symbole groesser machen. Es sind aber
+         * zwei Fragen - wie gross die Bilder sind, und wie viel
+         * Platz die Leiste am Rand nimmt. */
+        const hoehe = new Adw.SpinRow({
+            title: 'Höhe der Leiste',
+            subtitle: '0 richtet sich nach den Symbolen',
+            adjustment: new Gtk.Adjustment({
+                lower: 0, upper: 128, step_increment: 2, page_increment: 8,
+            }),
+        });
+        e.bind('leistenhoehe', hoehe, 'value', Gio.SettingsBindFlags.DEFAULT);
+        gruppe.add(hoehe);
+
         gruppe.add(this._farbe(e));
 
         /* Die Super-Taste. Sie gehoert hierher und nicht zu den

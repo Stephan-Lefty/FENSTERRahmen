@@ -81,10 +81,15 @@ const DICKE_SENKRECHT = 56;
  * (zweimal 3) plus der Laufstrich samt Abstand (4) plus zwei Pixel
  * Luft. Stehend kommt der Platz fuer die umbrechende Uhr dazu.
  */
-function leistendicke(symbolgroesse, senkrecht) {
-    return senkrecht
+function leistendicke(symbolgroesse, senkrecht, vorgabe = 0) {
+    /* Eine eigene Hoehe gewinnt - aber nie gegen den Inhalt. Eine
+     * Leiste, die ihre eigenen Symbole abschneidet, waere eine
+     * Einstellung, die gesetzt aussieht und das Gegenteil bewirkt. */
+    const noetig = senkrecht
         ? Math.max(DICKE_SENKRECHT, symbolgroesse + 24)
         : Math.max(DICKE_WAAGERECHT, symbolgroesse + 12);
+
+    return vorgabe > 0 ? Math.max(vorgabe, noetig) : noetig;
 }
 
 /* Die Werte aus dem Schema. Dieselben Woerter wie in backend.py -
@@ -709,7 +714,7 @@ export default class FensterleisteExtension extends Extension {
         this._umbauSignale = [
             'stil', 'leistenplatz', 'menuesymbol',
             'arbeitsflaechen', 'flaechenanzeige',
-            'symbolstil', 'symbolfarbe', 'symbolgroesse',
+            'symbolstil', 'symbolfarbe', 'symbolgroesse', 'leistenhoehe',
         ].map(schluessel => this._eigene.connect(
             `changed::${schluessel}`, () => this._neuBauen()));
 
@@ -1173,7 +1178,8 @@ export default class FensterleisteExtension extends Extension {
         const platz = this._eigene?.get_string('leistenplatz') ?? UNTEN;
         const dicke = leistendicke(
             this._eigene?.get_int('symbolgroesse') ?? 22,
-            this._leiste.senkrecht);
+            this._leiste.senkrecht,
+            this._eigene?.get_int('leistenhoehe') ?? 0);
 
         /* Links und rechts enden UNTER der oberen Leiste, wenn es sie
          * noch gibt. Hier gibt es sie nicht - die eigene Leiste

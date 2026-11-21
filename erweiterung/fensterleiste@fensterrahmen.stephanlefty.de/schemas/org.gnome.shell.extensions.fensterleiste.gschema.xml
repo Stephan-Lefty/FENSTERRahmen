@@ -196,6 +196,31 @@
       </description>
     </key>
 
+    <key name="leistenhoehe" type="i">
+      <default>0</default>
+      <range min="0" max="128"/>
+      <summary>Höhe der Leiste in Pixeln, 0 = automatisch</summary>
+      <description>
+        Gewünscht von Stephan am 21.11.2026: "Ich würde eher die
+        Variante mit 150 % nehmen und dann noch die Leiste so groß
+        machen wie bei 200 %."
+
+        Bis dahin hing die Höhe allein an der Symbolgröße. Das war
+        richtig, solange beides dasselbe wollte - aber es sind zwei
+        Dinge: Wie groß die Bilder sind, und wie viel Platz die
+        Leiste am Bildschirmrand nimmt. Wer die Leiste höher will,
+        ohne größere Symbole, hatte keinen Weg.
+
+        0 heißt automatisch: dann wie bisher, 44 Pixel liegend und
+        56 stehend, und darüber so viel, wie die Symbole brauchen.
+
+        Ein eingetragener Wert wird nie kleiner als nötig: Passen
+        die Symbole nicht hinein, gewinnen sie. Eine Leiste, die
+        ihren eigenen Inhalt abschneidet, wäre eine Einstellung, die
+        gesetzt aussieht und das Gegenteil bewirkt.
+      </description>
+    </key>
+
     <key name="symbolfarbe" type="s">
       <default>'#8a9aae'</default>
       <summary>Der Ton fuer symbolstil=farbe</summary>

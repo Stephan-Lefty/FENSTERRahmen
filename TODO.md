@@ -288,6 +288,34 @@ höher zu machen verschöbe jedes Fenster darüber.
 eines Fensters → *Auf andere Arbeitsfläche verschieben*. Das ist
 GNOMEs eigener Weg, er ist größer zu treffen und er funktioniert.
 
+### Entschieden: Systemordner behalten ihre Farbe
+
+Gefragt von Stephan am 21.11.2026: „Können wir den Papierkorb auch
+die Farbe verpassen, die ich für alle anderen Ordner auswähle?
+Oder warum haben wir das außen vor gelassen?"
+
+**Außen vor gelassen, weil die Farbe dort etwas sagt.** Wir
+erkennen Ordner an ihrer Farbe, nicht am Namen – Adwaitas Ordner
+sind blau (`#62a0ea`), der Papierkorb ist grün (`#2ec27e`), der
+Netzwerkrechner grau. Das Grün unterscheidet den Papierkorb auf
+einen Blick von allen Ordnern; unter Windows ist er ebenfalls
+nicht in der Ordnerfarbe.
+
+**Dazu ein technischer Haken**, der die Sache entschieden hat:
+
+```
+scalable/places/user-trash.svg        ← leerer Papierkorb
+scalable/status/user-trash-full.svg   ← voller, ANDERER Ordner
+```
+
+Unsere Suche durchkämmt nur `places`. Ein einfaches Mitdrehen der
+Grünfamilie hätte den leeren Papierkorb eingefärbt und den vollen
+grün gelassen – er hätte beim Füllen die Farbe gewechselt. Das
+wäre schlechter als beide reinen Varianten.
+
+Stephans Entscheidung: „Dann lassen wir die Systemordner so, wie
+sie vom Icon-Set angeboten werden."
+
 ### Dazugekommen am 19.11.2026
 
 - **Die rechte Maustaste auf dem Menüknopf frei wählen.** Heute tut
