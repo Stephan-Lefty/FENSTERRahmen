@@ -56,6 +56,66 @@ def erkenne_desktop(umgebungsvariablen: dict[str, str] | None = None) -> str | N
     return None
 
 
+#: Desktops, die FENSTERRahmen nicht einstellt - und warum.
+#:
+#: Geprueft am 21.11.2026 an GuideOS 1.1 (Debian 13 mit Cinnamon
+#: 6.4.13), nachdem Stephan gefragt hatte, ob unser Werkzeug dort
+#: sauber laeuft.
+#:
+#: WARUM DAS HIER STEHT UND NICHT NUR "nicht erkannt": Die alte
+#: Meldung schlug vor, es mit ``--desktop gnome`` zu versuchen. Auf
+#: Cinnamon ergibt das einen Bericht, der ueberzeugend aussieht -
+#: "4 umzustellen" - und GNOME-Schluessel in eine Sitzung schreibt,
+#: die ``org.cinnamon.*`` liest. Die Einstellungen stehen dann da
+#: und tun nichts. Genau der Fehlertyp, den dieses Programm sonst
+#: bekaempft, nur diesmal von ihm selbst erzeugt.
+#:
+#: Ein Vorschlag, der ins Leere fuehrt, ist schlimmer als keiner.
+BEKANNT_UNPASSEND = {
+    "x-cinnamon": (
+        "Cinnamon",
+        "Cinnamon bringt das Gewohnte schon mit: Leiste unten, Startmenü "
+        "mit Programmliste, Fensterknöpfe rechts, Alt+Tab für einzelne "
+        "Fenster, Symbole auf dem Schreibtisch. Nachgesehen an GuideOS 1.1 "
+        "– sechs von sieben Merkmalen stimmen ab Werk.",
+    ),
+    "cinnamon": ("Cinnamon", None),
+    "xfce": (
+        "Xfce",
+        "Xfce ist ebenfalls von Haus aus klassisch aufgebaut. "
+        "FENSTERRahmen kennt seine Einstellungen nicht.",
+    ),
+    "mate": (
+        "MATE",
+        "MATE ist ein Fork des klassischen GNOME 2 und bringt die "
+        "gewohnte Anordnung bereits mit.",
+    ),
+    "lxqt": ("LXQt", None),
+    "budgie": ("Budgie", None),
+}
+
+
+def unpassender_desktop(
+    umgebungsvariablen: dict[str, str] | None = None,
+) -> tuple[str, str | None] | None:
+    """Ein bekannter Desktop, den wir bewusst nicht einstellen.
+
+    Liefert (Name, Begruendung) oder None. Die Begruendung darf
+    fehlen - dann gilt der allgemeine Satz. Lieber ein Eintrag ohne
+    ausgefeilten Text als ein Desktop, dem wir ``--desktop gnome``
+    vorschlagen.
+    """
+    umgebungsvariablen = (
+        umgebungsvariablen if umgebungsvariablen is not None else dict(os.environ)
+    )
+    for quelle in ("XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP"):
+        roh = umgebungsvariablen.get(quelle, "")
+        for teil in (t.strip().lower() for t in roh.split(":") if t.strip()):
+            if teil in BEKANNT_UNPASSEND:
+                return BEKANNT_UNPASSEND[teil]
+    return None
+
+
 class EchteUmgebung:
     """Fragt das laufende System. Im Test durch Attrappe ersetzt."""
 

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from . import __version__
 from .backend import LEISTE_UNTEN, LEISTENPLAETZE, STIL_LINKS, STILE, Bericht, Stand
-from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht
+from .erkennung import BACKENDS, EchteUmgebung, erkenne_desktop, erstelle_bericht, unpassender_desktop
 from .merkmale import KATALOG, finde
 from .stand import (
     ORIGINAL,
@@ -59,13 +59,41 @@ def _desktop_bestimmen(gewuenscht: str | None) -> str:
         return gewuenscht
 
     erkannt = erkenne_desktop()
-    if erkannt is None:
-        raise SystemExit(
-            "Der Desktop ließ sich nicht erkennen (XDG_CURRENT_DESKTOP ist "
-            "leer oder unbekannt).\n"
-            "Bitte angeben, zum Beispiel:  fensterrahmen bericht --desktop gnome"
-        )
-    return erkannt
+    if erkannt is not None:
+        return erkannt
+
+    # EINEN BEKANNTEN DESKTOP BEIM NAMEN NENNEN.
+    #
+    # Hier stand nur "nicht erkannt" samt dem Vorschlag, es mit
+    # --desktop gnome zu versuchen. Auf Cinnamon ergibt das einen
+    # Bericht, der überzeugend aussieht – „4 umzustellen" – und
+    # GNOME-Schlüssel in eine Sitzung schreibt, die org.cinnamon.*
+    # liest. Die Einstellungen stehen dann da und tun nichts.
+    #
+    # Geprüft an GuideOS 1.1 am 21.11.2026. Ein Vorschlag, der ins
+    # Leere führt, ist schlimmer als keiner.
+    unpassend = unpassender_desktop()
+    if unpassend is not None:
+        name, begruendung = unpassend
+        text = [
+            f"Hier läuft {name}. FENSTERRahmen stellt GNOME und KDE Plasma "
+            "ein – sonst nichts.",
+        ]
+        if begruendung:
+            text += ["", begruendung]
+        text += [
+            "",
+            "Mit --desktop gnome ließe es sich erzwingen. Davon ist "
+            f"abzuraten: Die Schlüssel von GNOME bewirken unter {name} "
+            "nichts, und der Bericht sähe trotzdem nach getaner Arbeit aus.",
+        ]
+        raise SystemExit("\n".join(text))
+
+    raise SystemExit(
+        "Der Desktop ließ sich nicht erkennen (XDG_CURRENT_DESKTOP ist "
+        "leer oder unbekannt).\n"
+        "Bitte angeben, zum Beispiel:  fensterrahmen bericht --desktop gnome"
+    )
 
 
 def _zeige_bericht(bericht: Bericht) -> None:

@@ -86,3 +86,41 @@ def test_bericht_behaelt_die_katalogreihenfolge():
     """
     bericht = erstelle_bericht("gnome", gnome_vollstaendig())
     assert tuple(bericht.antworten) == SCHLUESSEL
+
+
+def test_cinnamon_wird_beim_namen_genannt():
+    """Geprüft an GuideOS 1.1 (Debian 13 mit Cinnamon 6.4.13).
+
+    Vorher meldete das Programm nur »nicht erkannt« und schlug vor,
+    es mit ``--desktop gnome`` zu versuchen. Das ergibt auf Cinnamon
+    einen überzeugend aussehenden Bericht – »4 umzustellen« – und
+    schriebe GNOME-Schlüssel in eine Sitzung, die ``org.cinnamon.*``
+    liest. Ein Vorschlag, der ins Leere führt, ist schlimmer als
+    keiner.
+    """
+    from fensterrahmen.erkennung import erkenne_desktop, unpassender_desktop
+
+    umgebung = {"XDG_CURRENT_DESKTOP": "X-Cinnamon"}
+
+    assert erkenne_desktop(umgebung) is None
+    name, begruendung = unpassender_desktop(umgebung)
+    assert name == "Cinnamon"
+    assert begruendung and "schon mit" in begruendung
+
+
+def test_unterstuetzte_desktops_gelten_nicht_als_unpassend():
+    """Sonst stünde der Hinweis dort, wo alles in Ordnung ist."""
+    from fensterrahmen.erkennung import unpassender_desktop
+
+    for wert in ("GNOME", "ubuntu:GNOME", "KDE", "plasma"):
+        assert unpassender_desktop({"XDG_CURRENT_DESKTOP": wert}) is None
+
+
+def test_auch_ohne_begruendung_wird_gewarnt():
+    """Lieber ein Eintrag ohne ausgefeilten Text als ein Desktop,
+    dem wir ``--desktop gnome`` vorschlagen."""
+    from fensterrahmen.erkennung import unpassender_desktop
+
+    name, begruendung = unpassender_desktop({"XDG_CURRENT_DESKTOP": "LXQt"})
+    assert name == "LXQt"
+    assert begruendung is None
