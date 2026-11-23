@@ -83,9 +83,42 @@ geprüft, aber noch nicht scharf gelaufen.
 - [x] `fensterrahmen anwenden --wirklich` auf der Arch-VM – 23.11.2026
       auf FW-Arch-GNOME (Shell 51.1): 17 von 17, Neustart, `zurueck`
       geprüft. **Das betrifft GNOME, nicht Plasma.**
-- [ ] Dasselbe auf FW-Arch-KDE – dort ist FENSTERRahmen noch gar nicht
-      installiert (Plasma 6.8.3, Wayland, sddm)
-- [ ] Zurückholen aus der Dateikopie prüfen (siehe unten)
+- [x] Dasselbe auf FW-Arch-KDE – 23.11.2026, Plasma 6.8.3 unter
+      Wayland: `bericht` 6 schon so / 3 umzustellen / 0 fehlendes Paket,
+      `anwenden --wirklich` 4 von 4, alle vier Werte in den Dateien
+      nachgewiesen (`SingleClick=false`, `ViewMode=2`,
+      `ShowFullPath=true`, `Meta+E → Dolphin`)
+- [x] Zurückholen aus der Dateikopie prüfen – 4 Dateien zurückgespielt,
+      0 entfernt; `Meta+E` ist wieder weg, `dolphinrc` wieder 3 Zeilen
+
+### Plasma meldet „umzustellen", auch wenn es schon so ist
+
+Gefunden am 23.11.2026, unmittelbar nach dem ersten scharfen Lauf.
+
+`dateimanager_liste()`, `doppelklick()` und die Tastenkürzel in
+`plasma.py` liefern **unbedingt** `Stand.UMSETZBAR` – sie lesen den
+jetzigen Wert gar nicht. Das GNOME-Backend tut es (über gsettings) und
+meldet dann `✓`.
+
+Die Folge: Nach `anwenden` sagt `bericht` weiterhin „3 umzustellen",
+obwohl `ViewMode=2` und `ShowFullPath=true` in `dolphinrc` stehen. Und
+`anwenden` meldet jedes Mal „4 von 4 erledigt", auch wenn es nichts
+geändert hat.
+
+Kaputt ist nichts – das Schreiben ist unschädlich, wenn der Wert schon
+stimmt. Aber der Benutzer bekommt nie zu sehen, dass sein System
+bereits so ist, wie er es haben will. Und wer prüfen will, ob ein Lauf
+etwas bewirkt hat, kann sich auf die Zahl nicht stützen.
+
+- [ ] `kreadconfig6` zum Lesen benutzen und `SCHON_SO` melden, wenn der
+      Wert bereits stimmt – wie es das GNOME-Backend hält
+
+### Noch offen für KDE
+
+- [ ] Eine Debian-VM mit Plasma – es gibt bisher nur `FW-Arch-KDE`.
+      Alles oben ist auf Arch belegt, auf Debian noch gar nicht.
+- [ ] Nach `anwenden` ab- und anmelden und am Bildschirm nachsehen;
+      Plasma übernimmt die Dateien erst dann
 
 ## Eigener Unterbau statt fremder Erweiterungen
 
