@@ -117,8 +117,41 @@ etwas bewirkt hat, kann sich auf die Zahl nicht stützen.
 
 - [ ] Eine Debian-VM mit Plasma – es gibt bisher nur `FW-Arch-KDE`.
       Alles oben ist auf Arch belegt, auf Debian noch gar nicht.
-- [ ] Nach `anwenden` ab- und anmelden und am Bildschirm nachsehen;
-      Plasma übernimmt die Dateien erst dann
+- [x] Nach `anwenden` ab- und anmelden und am Bildschirm nachsehen –
+      23.11.2026. Alle vier Werte haben den Neustart überlebt, Plasma
+      kommt sauber hoch. **Dabei ein Befund, siehe unten.**
+
+### Die Detailansicht in Dolphin kommt nicht an
+
+Gefunden am 23.11.2026 am Bildschirm, Plasma 6.8.3 / Dolphin aus
+Arch-aktuell.
+
+`anwenden` schreibt `ViewMode=2` nach `~/.config/dolphinrc`, meldet
+„erledigt" – und Dolphin öffnet trotzdem in der **Symbolansicht**. Die
+anderen drei Merkmale greifen: `ShowFullPath=true` zeigt den vollen
+Pfad in der Adressleiste, `SingleClick=false` und `Meta+E → Dolphin`
+stimmen.
+
+Zwei Vermutungen geprüft, beide falsch:
+
+1. `GlobalViewProps=true` in `dolphinrc` setzen – keine Wirkung.
+2. `~/.local/share/dolphin/view_properties/global/.directory` mit
+   `[Settings] ViewMode=2` schreiben – Dolphin **entfernt die Datei**
+   beim Start.
+
+Wo die heutige Dolphin-Fassung die Vorgabe-Ansicht führt, ist damit
+offen. Vermutlich hat sich der Ort geändert; der Schlüssel in
+`dolphinrc` stammt aus einer älteren Fassung.
+
+**Das betrifft nur die Anzeige, nichts geht kaputt** – aber das
+Programm meldet „erledigt" für etwas, das nicht geschieht, und das
+ist schlimmer als eine ehrliche Lücke.
+
+- [ ] Herausfinden, wo Dolphin 25.x die Vorgabe-Ansicht speichert, und
+      dorthin schreiben – oder das Merkmal als `BRAUCHT_PAKET`-artigen
+      Hinweis führen, solange es nicht geht
+- [ ] Gegenprobe auf Debian: dort ist Dolphin älter, möglicherweise
+      greift `dolphinrc` noch
 
 ## Eigener Unterbau statt fremder Erweiterungen
 
