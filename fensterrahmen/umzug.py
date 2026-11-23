@@ -37,6 +37,7 @@ ist keiner, wenn er gar nicht drinsteht.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -53,7 +54,39 @@ def _datenordner() -> Path:
     return Path(basis)
 
 
-def alte_spuren() -> list[str]:
+def _eingeschaltete(ausfuehren) -> list[str]:
+    """Die UUIDs aus org.gnome.shell enabled-extensions."""
+    try:
+        ergebnis = ausfuehren(
+            ["gsettings", "get", "org.gnome.shell", "enabled-extensions"],
+            capture_output=True, text=True,
+        )
+    except Exception:
+        return []
+    return re.findall(r"'([^']+)'", getattr(ergebnis, "stdout", "") or "")
+
+
+def _austragen(uuid: str, ausfuehren) -> bool:
+    """Eine UUID aus enabled-extensions streichen. True, wenn noetig war.
+
+    WARUM NICHT "gnome-extensions disable": Der Befehl verlangt, dass
+    es die Erweiterung gibt. Genau hier gibt es sie nicht mehr - nur
+    ihren Namen in der Liste. Er antwortet dann "existiert nicht" und
+    laesst den Eintrag stehen.
+    """
+    liste = _eingeschaltete(ausfuehren)
+    if uuid not in liste:
+        return False
+    rest = [u for u in liste if u != uuid]
+    wert = "[" + ", ".join(f"'{u}'" for u in rest) + "]"
+    ausfuehren(
+        ["gsettings", "set", "org.gnome.shell", "enabled-extensions", wert],
+        capture_output=True, text=True,
+    )
+    return True
+
+
+def alte_spuren(ausfuehren=subprocess.run) -> list[str]:
     """Was vom alten Namen noch herumliegt. Für den Bericht."""
     gefunden = []
     basis = _datenordner()
@@ -62,6 +95,14 @@ def alte_spuren() -> list[str]:
         gefunden.append(f"Symbolsatz {ALTER_SATZ}")
     if (basis / "gnome-shell" / "extensions" / ALTE_UUID).is_dir():
         gefunden.append(f"Erweiterung {ALTE_UUID}")
+    elif ALTE_UUID in _eingeschaltete(ausfuehren):
+        # DER ORDNER IST WEG, DER EINTRAG NICHT.
+        #
+        # Gefunden am 23.11.2026 in der Debian-VM: In
+        # enabled-extensions stand die alte UUID, den Ordner gab es
+        # langst nicht mehr. GNOME versucht sie bei jeder Anmeldung
+        # zu laden und meldet "existiert nicht".
+        gefunden.append(f"Eintrag {ALTE_UUID} (Ordner ist schon weg)")
 
     anwendungen = basis / "applications"
     if anwendungen.is_dir():
@@ -102,6 +143,13 @@ def raeume_auf(ausfuehren=subprocess.run) -> list[str]:
         getan.append(f"{ALTER_SATZ} entfernt")
 
     # 2. Erweiterung - erst ausschalten, dann loeschen.
+    #
+    # DAS AUSTRAGEN HAENGT NICHT AM ORDNER. Bis zum 23.11.2026 stand
+    # beides unter derselben Bedingung: Nur wenn der Ordner noch da
+    # war, wurde auch die Liste bereinigt. Wer den Ordner anders
+    # losgeworden ist - durch eine Neuinstallation etwa -, behielt
+    # den Eintrag fuer immer, und GNOME suchte bei jeder Anmeldung
+    # eine Erweiterung, die es nicht gibt.
     alte_erweiterung = basis / "gnome-shell" / "extensions" / ALTE_UUID
     if alte_erweiterung.is_dir():
         ausfuehren(
@@ -110,6 +158,8 @@ def raeume_auf(ausfuehren=subprocess.run) -> list[str]:
         )
         shutil.rmtree(alte_erweiterung, ignore_errors=True)
         getan.append("alte Erweiterung entfernt")
+    if _austragen(ALTE_UUID, ausfuehren):
+        getan.append("alten Eintrag aus enabled-extensions gestrichen")
 
     # 3. Menueeintraege.
     anwendungen = basis / "applications"

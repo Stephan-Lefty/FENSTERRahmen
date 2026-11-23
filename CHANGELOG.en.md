@@ -4,6 +4,44 @@
 
 The version number lives solely in `fensterrahmen/__init__.py`.
 
+## Unreleased
+
+Two findings from the first real run on Debian 13 (GNOME 48) and Arch
+(GNOME 51) on 23 Nov 2026. Both affect machines that previously ran
+FENSTERWechsel.
+
+### The old UUID stayed forever
+
+`enabled-extensions` still held
+`fensterleiste@fensterwechsel.stephanlefty.de` while its folder was
+long gone. GNOME looked for a missing extension at every login and
+reported "does not exist".
+
+The cleanup hung on the wrong condition: the entry was removed **only
+if the folder was still there**. Anyone who lost the folder another way
+– a fresh install, say – kept the entry. The list is now cleaned
+regardless of the folder.
+
+`gnome-extensions disable` is no help here: it requires the extension
+to exist and otherwise answers "does not exist" without doing anything.
+
+### "zurueck" brought it back
+
+The backup dates from before the first run – and the old UUID was still
+in it. So `fensterrahmen zurueck` dutifully restored it, right after
+`anwenden` had removed it. The cleanup now runs again after restoring.
+
+A backup should restore the state of that day – but not an entry that
+already pointed nowhere back then.
+
+### Also
+
+- `zurueck` now says that the wallpaper stays when it is one of ours.
+  It is only ever set where none was configured; restoring would mean
+  restoring *empty*. Why `/org/gnome/desktop/background/` is
+  deliberately absent from `GNOME_PFADE` is now explained in the source.
+- Three more tests (215).
+
 ## 0.3.0 – 20 November 2026
 
 **FENSTERRahmen now runs on GNOME 48 through 51** – from a single

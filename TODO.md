@@ -67,17 +67,24 @@ Das GNOME-Backend ist blind geschrieben – geprüft wurden die
 gsettings-Schlüssel gegen die Schemata, aber kein einziger Lauf auf
 einem echten GNOME. Sobald die Debian-13-VM steht:
 
-- [ ] `fensterrahmen bericht` auf GNOME 48
-- [ ] `fensterrahmen anwenden --wirklich`, danach ab- und anmelden
-- [ ] Prüfen, ob ArcMenu wirklich auf `Mint` steht (nicht still auf
-      `Default` zurückgefallen)
-- [ ] Prüfen, ob Alt+Tab tatsächlich einzelne Fenster schaltet
-- [ ] `fensterrahmen zurueck` – kommt der Ausgangszustand zurück?
+- [x] `fensterrahmen bericht` auf GNOME 48 – 23.11.2026
+- [x] `fensterrahmen anwenden --wirklich`, danach ab- und anmelden –
+      23.11.2026, 31 von 31 erledigt, Erweiterung nach dem Neustart aktiv
+- [x] ~~Prüfen, ob ArcMenu wirklich auf `Mint` steht~~ – gegenstandslos,
+      das Startmenü kommt seit 0.3.0 aus der eigenen Erweiterung
+- [x] Prüfen, ob Alt+Tab tatsächlich einzelne Fenster schaltet –
+      `switch-windows ['<Alt>Tab']`, `switch-applications ['<Super>Tab']`
+- [x] `fensterrahmen zurueck` – kommt der Ausgangszustand zurück? Ja;
+      dabei zwei Fehler gefunden, siehe Änderungsprotokoll
 
 Das Plasma-Backend ist auf Plasma 6.7.5 (Manjaro) im Trockenlauf
 geprüft, aber noch nicht scharf gelaufen.
 
-- [ ] `fensterrahmen anwenden --wirklich` auf der Arch-VM
+- [x] `fensterrahmen anwenden --wirklich` auf der Arch-VM – 23.11.2026
+      auf FW-Arch-GNOME (Shell 51.1): 17 von 17, Neustart, `zurueck`
+      geprüft. **Das betrifft GNOME, nicht Plasma.**
+- [ ] Dasselbe auf FW-Arch-KDE – dort ist FENSTERRahmen noch gar nicht
+      installiert (Plasma 6.8.3, Wayland, sddm)
 - [ ] Zurückholen aus der Dateikopie prüfen (siehe unten)
 
 ## Eigener Unterbau statt fremder Erweiterungen

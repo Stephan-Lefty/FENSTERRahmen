@@ -678,7 +678,38 @@ def _befehl_zurueck(args) -> int:
 
         _rette_den_hintergrund()
 
+        # NACH DEM EINSPIELEN NOCH EINMAL AUFRAEUMEN.
+        #
+        # Die Sicherung stammt aus der Zeit VOR dem ersten Lauf -
+        # und auf einem Rechner, auf dem damals noch FENSTERWechsel
+        # lief, stand die alte Kennung in enabled-extensions. Das
+        # Zurueckholen traegt sie getreulich wieder ein, und GNOME
+        # sucht beim naechsten Start wieder eine Erweiterung, die
+        # es nicht mehr gibt.
+        #
+        # Gefunden am 23.11.2026 in der Debian-VM, unmittelbar
+        # nachdem "anwenden" sie zum ersten Mal gestrichen hatte:
+        # ein "zurueck" genuegte, und sie war zurueck.
+        #
+        # Eine Sicherung soll den Zustand von damals herstellen -
+        # aber nicht einen Eintrag, der schon damals ins Leere
+        # zeigte.
+        _raeume_alten_namen_weg()
+
         print("Zurückgeholt - die Änderungen sind sofort sichtbar.")
+        # DAS HINTERGRUNDBILD BLEIBT - und das muss dastehen.
+        #
+        # Es wird nicht zurueckgeholt, weil es nur dort gesetzt
+        # wurde, wo vorher keines war (Begruendung bei GNOME_PFADE).
+        # Ohne diesen Satz sieht es aus, als haette "zurueck"
+        # etwas uebersehen. Gesagt wird es nur, wenn das Bild
+        # wirklich von uns ist - sonst waere es verwirrend.
+        if _hintergrund_ist_von_uns():
+            print(
+                "Das Hintergrundbild bleibt – es wurde nur gesetzt, weil "
+                "vorher keines eingestellt war. Ändern lässt es sich in "
+                "den Einstellungen."
+            )
         print(
             "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
             "jederzeit wieder zurück."
@@ -709,6 +740,22 @@ def _befehl_zurueck(args) -> int:
         "jederzeit wieder zurück."
     )
     return 0
+
+
+def _hintergrund_ist_von_uns() -> bool:
+    """Steht im Hintergrundbild eines unserer Motive?
+
+    Nur dann lohnt der Hinweis in "zurueck". Faellt die Abfrage
+    aus irgendeinem Grund aus, wird geschwiegen - ein Hinweis, der
+    nicht stimmt, ist schlechter als keiner.
+    """
+    try:
+        from .gnome import _von_uns, _dconf_wert
+
+        wert = _dconf_wert("/org/gnome/desktop/background/picture-uri")
+        return bool(wert) and _von_uns(wert)
+    except Exception:
+        return False
 
 
 def _rette_den_hintergrund() -> None:

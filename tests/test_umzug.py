@@ -168,3 +168,62 @@ def test_alte_dateimanager_erweiterung_weg(tmp_path, monkeypatch):
     assert not alt.exists()
     assert not list((ordner / "__pycache__").glob("*.pyc"))
     assert any("Dateimanager" in e for e in getan)
+
+
+def _mitschnitt_mit_liste(eingeschaltet):
+    """Ein Rechner, auf dem die genannten Erweiterungen eingeschaltet sind."""
+    aufrufe = []
+
+    def merken(befehl, **kwargs):
+        befehl = list(befehl)
+        aufrufe.append(befehl)
+        ausgabe = ""
+        if befehl[:2] == ["gsettings", "get"] and befehl[3] == "enabled-extensions":
+            ausgabe = "[" + ", ".join(f"'{u}'" for u in eingeschaltet) + "]"
+        return subprocess.CompletedProcess(befehl, 0, stdout=ausgabe, stderr="")
+
+    return aufrufe, merken
+
+
+def test_alter_eintrag_wird_auch_ohne_ordner_gestrichen(tmp_path, monkeypatch):
+    """Der Ordner kann weg sein - der Eintrag bleibt trotzdem stehen.
+
+    Gefunden am 23.11.2026 in der Debian-VM: In enabled-extensions
+    stand die alte UUID, den Ordner gab es längst nicht mehr. Bis
+    dahin hing das Austragen an der Existenz des Ordners, also
+    geschah es nie. GNOME suchte bei jeder Anmeldung eine
+    Erweiterung, die es nicht gibt, und meldete "existiert nicht".
+    """
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    aufrufe, merken = _mitschnitt_mit_liste([ALTE_UUID, "ding@rastersoft.com"])
+
+    getan = raeume_auf(ausfuehren=merken)
+
+    gesetzt = [a for a in aufrufe
+               if a[:2] == ["gsettings", "set"] and a[3] == "enabled-extensions"]
+    assert len(gesetzt) == 1, "genau einmal schreiben, nicht mehrfach"
+    assert ALTE_UUID not in gesetzt[0][4]
+    assert "ding@rastersoft.com" in gesetzt[0][4], "fremde Erweiterungen bleiben"
+    assert any("enabled-extensions" in zeile for zeile in getan)
+
+
+def test_ohne_alten_eintrag_wird_nichts_geschrieben(tmp_path, monkeypatch):
+    """Kein Schreibzugriff, wenn nichts zu streichen ist."""
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    aufrufe, merken = _mitschnitt_mit_liste(["ding@rastersoft.com"])
+
+    raeume_auf(ausfuehren=merken)
+
+    assert not [a for a in aufrufe
+                if a[:2] == ["gsettings", "set"] and a[3] == "enabled-extensions"]
+
+
+def test_bericht_nennt_den_eintrag_auch_ohne_ordner(tmp_path, monkeypatch):
+    """Was aufgeräumt wird, muss vorher auch im Bericht stehen."""
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    _, merken = _mitschnitt_mit_liste([ALTE_UUID])
+
+    gefunden = " ".join(alte_spuren(ausfuehren=merken))
+
+    assert ALTE_UUID in gefunden
+    assert "Ordner ist schon weg" in gefunden

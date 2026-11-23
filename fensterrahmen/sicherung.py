@@ -39,6 +39,22 @@ PLASMA_DATEIEN = ("kdeglobals", "dolphinrc", "kglobalshortcutsrc", "kwinrc")
 # Loeschen UND laden ergibt zusammen den Ausgangszustand: Was vorher
 # gesetzt war, steht im Abzug und kommt zurueck; was nicht drinsteht,
 # war vorher auf der Vorgabe und ist es danach wieder.
+#
+# /org/gnome/desktop/background/ FEHLT HIER MIT ABSICHT.
+#
+# "anwenden" setzt das Hintergrundbild nur in drei Faellen: Es gibt
+# keines, der Pfad zeigt ins Leere, oder es ist schon eines von uns
+# (siehe darf_setzen() in gnome.py). Wer sich ein eigenes Bild
+# ausgesucht hat, behaelt es ohnehin.
+#
+# Stuende der Pfad hier, hiesse "zurueck" fuer die uebrigen: zurueck
+# zu LEER oder zu einem Pfad, der ins Leere zeigt. GNOME zeigt dann
+# die Grundfarbe, meist Weiss, und sagt nicht warum - genau der
+# Fehler, der am 20.11.2026 gemeldet wurde.
+#
+# Ein funktionierendes Bild stehen zu lassen ist das kleinere Uebel.
+# Damit sich niemand wundert, sagt "zurueck" es auch (siehe
+# __main__.py).
 GNOME_PFADE = (
     "/org/gnome/shell/",
     "/org/gnome/desktop/wm/preferences/",

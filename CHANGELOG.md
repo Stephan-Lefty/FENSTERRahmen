@@ -4,6 +4,47 @@
 
 Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
+## Unveröffentlicht
+
+Zwei Funde aus dem ersten scharfen Lauf auf Debian 13 (GNOME 48) und
+Arch (GNOME 51) am 23.11.2026. Beide betreffen Rechner, auf denen
+vorher FENSTERWechsel lief.
+
+### Die alte Kennung blieb für immer stehen
+
+In `enabled-extensions` stand noch
+`fensterleiste@fensterwechsel.stephanlefty.de`, den zugehörigen
+Ordner gab es längst nicht mehr. GNOME suchte bei jeder Anmeldung
+eine Erweiterung, die es nicht gibt, und meldete »existiert nicht«.
+
+Das Aufräumen hing an der falschen Bedingung: Ausgetragen wurde nur,
+**wenn der Ordner noch da war**. Wer ihn anders losgeworden ist – durch
+eine Neuinstallation etwa –, behielt den Eintrag. Jetzt wird die Liste
+unabhängig vom Ordner bereinigt.
+
+`gnome-extensions disable` taugt dafür nicht: Der Befehl verlangt, dass
+es die Erweiterung gibt, und antwortet sonst »existiert nicht«, ohne
+etwas zu tun.
+
+### »zurueck« holte sie wieder zurück
+
+Die Sicherung stammt aus der Zeit vor dem ersten Lauf – und dort stand
+die alte Kennung noch drin. Ein `fensterrahmen zurueck` trug sie also
+getreulich wieder ein, unmittelbar nachdem `anwenden` sie gestrichen
+hatte. Nach dem Einspielen wird jetzt erneut aufgeräumt.
+
+Eine Sicherung soll den Zustand von damals herstellen – aber nicht
+einen Eintrag, der schon damals ins Leere zeigte.
+
+### Außerdem
+
+- `zurueck` sagt jetzt, dass das Hintergrundbild bleibt, wenn es eines
+  von uns ist. Es wird nur dort gesetzt, wo vorher keines eingestellt
+  war; zurückzuholen gäbe es dann nur *leer*. Warum
+  `/org/gnome/desktop/background/` bewusst nicht in `GNOME_PFADE`
+  steht, ist jetzt im Quelltext begründet.
+- Drei Tests mehr (215).
+
 ## 0.3.0 – 20.11.2026
 
 **FENSTERRahmen läuft jetzt auf GNOME 48 bis 51** – aus einer
