@@ -9,6 +9,7 @@ zurueckfallen - und wer den Bildschirm nicht sieht, merkt davon nichts.
 
 from __future__ import annotations
 
+import shutil
 import pytest
 
 from fensterrahmen import gnome
@@ -356,6 +357,10 @@ def test_leiste_ist_durchsichtig():
     assert 0.0 <= float(werte["trans-panel-opacity"]) <= 0.3
 
 
+@pytest.mark.skipif(
+    shutil.which("magick") is None,
+    reason="ImageMagick fehlt - der CI-Lauf installiert es,\nlokal ist der Test dann uebersprungen statt rot",
+)
 @pytest.mark.parametrize("hole", [gnome.startknopf_symbol, gnome.menuesymbol])
 def test_symbole_haben_durchsichtige_ecken(hole):
     """Sonst sitzt ein weißes Quadrat in der Leiste.

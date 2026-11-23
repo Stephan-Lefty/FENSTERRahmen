@@ -36,6 +36,29 @@ hatte. Nach dem Einspielen wird jetzt erneut aufgeräumt.
 Eine Sicherung soll den Zustand von damals herstellen – aber nicht
 einen Eintrag, der schon damals ins Leere zeigte.
 
+### Der CI-Lauf war seit dem 21.11.2026 rot
+
+Aufgefallen beim Push vom 23.11.2026. Vier Tests scheiterten – **keiner
+davon wegen eines Fehlers im Programm**, alle vier, weil sie
+stillschweigend voraussetzten, dass auf dem Rechner `magick`,
+`kwriteconfig6`, `gsettings` und `dconf` installiert sind. Auf dem
+Entwicklungsrechner sind sie es, auf dem CI-Rechner nicht: lokal grün,
+dort rot, zwei Tage lang unbemerkt.
+
+Die Ursache hinter der Ursache ist eine Python-Falle:
+
+```python
+def hole_gnome_zurueck(ordner, ausfuehren=subprocess.run):
+```
+
+Der Vorgabewert wird **beim Import** festgezurrt. Ein `monkeypatch` auf
+`subprocess.run` erreicht ihn danach nicht mehr – der Test patchte ins
+Leere und prüfte in Wirklichkeit den Rechner. Vier Funktionen waren so
+gebaut; sie binden jetzt spät.
+
+Dazu: Der Symboltest überspringt sich, wenn ImageMagick fehlt, und der
+CI-Lauf installiert es, damit er dort wirklich läuft.
+
 ### Außerdem
 
 - `zurueck` sagt jetzt, dass das Hintergrundbild bleibt, wenn es eines

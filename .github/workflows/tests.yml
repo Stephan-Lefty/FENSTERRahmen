@@ -54,6 +54,13 @@ jobs:
       - name: pytest installieren
         run: python -m pip install --upgrade pip pytest
 
+      # ImageMagick fuer test_symbole_haben_durchsichtige_ecken.
+      # Ohne das Paket ueberspringt sich der Test selbst - gruen,
+      # aber ungeprueft. Die Symbole sind das Erste, was ein
+      # Benutzer sieht; ein weisser Rand darum faellt sofort auf.
+      - name: ImageMagick installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+
       - name: Tests
         run: python -m pytest tests/ -v
 

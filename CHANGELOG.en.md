@@ -34,6 +34,28 @@ in it. So `fensterrahmen zurueck` dutifully restored it, right after
 A backup should restore the state of that day – but not an entry that
 already pointed nowhere back then.
 
+### CI had been red since 21 Nov 2026
+
+Noticed during the push on 23 Nov 2026. Four tests failed – **none of
+them because of a bug in the program**; all four because they silently
+assumed `magick`, `kwriteconfig6`, `gsettings` and `dconf` were
+installed. They are on the development machine, not on the CI runner:
+green locally, red there, unnoticed for two days.
+
+The cause behind the cause is a Python trap:
+
+```python
+def hole_gnome_zurueck(ordner, ausfuehren=subprocess.run):
+```
+
+The default is bound **at import time**. A later `monkeypatch` on
+`subprocess.run` never reaches it – the test patched nothing and
+actually tested the machine. Four functions were built that way; they
+now bind late.
+
+Also: the icon test skips itself when ImageMagick is missing, and the
+CI run installs it so that it really runs there.
+
 ### Also
 
 - `zurueck` now says that the wallpaper stays when it is one of ours.

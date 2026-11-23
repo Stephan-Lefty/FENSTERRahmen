@@ -61,6 +61,18 @@ def test_anwenden_ohne_wirklich_aendert_nichts(capsys, monkeypatch):
 
     monkeypatch.setattr("fensterrahmen.__main__.subprocess.run", niemals)
 
+    # OHNE DIESE ZEILE PRUEFT DER TEST DEN RECHNER, NICHT DAS
+    # PROGRAMM.
+    #
+    # Fehlt kwriteconfig6, meldet Plasma "braucht ein Paket" statt
+    # "umzustellen" - und wo nichts umzustellen ist, gibt es auch
+    # keinen Trockenlauf, sondern "Nichts zu tun." Auf Stephans
+    # Rechner ist KDE installiert, auf dem CI-Rechner nicht: lokal
+    # gruen, dort rot, seit dem 21.11.2026 unbemerkt.
+    monkeypatch.setattr(
+        "fensterrahmen.erkennung.shutil.which", lambda name: f"/usr/bin/{name}"
+    )
+
     assert main(["anwenden", "--desktop", "plasma"]) == 0
     ausgabe = capsys.readouterr().out
     assert "TROCKENLAUF" in ausgabe
@@ -117,6 +129,12 @@ def test_zurueck_laesst_die_menueeintraege_stehen(tmp_path, monkeypatch, capsys)
         return subprocess.CompletedProcess(befehl, 0, stdout="", stderr="")
 
     monkeypatch.setattr("fensterrahmen.sicherung.subprocess.run", harmlos)
+    # Auch __main__ ruft dconf auf (Abzug der App-Ordner, Leeren der
+    # Pfade). Fehlt es, bricht "zurueck" vorher ab - und genau die
+    # Menueeintraege, um die es hier geht, werden dann nie
+    # aufgefrischt. Derselbe Grund wie oben: Der Test soll das
+    # Programm pruefen, nicht die Paketliste des Rechners.
+    monkeypatch.setattr("fensterrahmen.__main__.subprocess.run", harmlos)
 
     main(["zurueck", "--desktop", "gnome"])
 

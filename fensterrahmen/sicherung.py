@@ -80,13 +80,17 @@ class Sicherung:
         return not self.dateien
 
 
-def sichere_gnome(ziel: Path, ausfuehren=subprocess.run) -> Sicherung:
+def sichere_gnome(ziel: Path, ausfuehren=None) -> Sicherung:
     """Schreibt die komplette dconf-Datenbank weg.
 
     'dconf dump /' statt einzelner Schluessel: Der Rueckweg soll auch
     dann noch funktionieren, wenn eine spaetere Fassung von
     FENSTERRahmen mehr Schluessel anfasst als diese hier.
     """
+    # Spaet binden, siehe hole_gnome_zurueck().
+    if ausfuehren is None:
+        ausfuehren = subprocess.run
+
     ziel.mkdir(parents=True, exist_ok=True)
     datei = ziel / "dconf-vorher.ini"
     ergebnis = ausfuehren(
@@ -154,7 +158,7 @@ def _schreib_eigene_einstellungen(abzug: str, ausfuehren) -> None:
 
 
 def hole_gnome_zurueck(
-    ordner: Path, ausfuehren=subprocess.run
+    ordner: Path, ausfuehren=None
 ) -> tuple[int, int]:
     """Spielt den dconf-Abzug zurueck. Liefert (geleert, geladen).
 
@@ -168,6 +172,16 @@ def hole_gnome_zurueck(
     die Einstellungen weg, die der Benutzer vor dem Lauf selbst
     gemacht hat.
     """
+    # ausfuehren wird SPAET gebunden, nicht als Vorgabewert.
+    #
+    # "def f(..., ausfuehren=subprocess.run)" zurrt die Funktion beim
+    # Import fest. Ein monkeypatch auf subprocess.run greift danach
+    # nicht mehr - der Test patcht ins Leere und prueft in
+    # Wirklichkeit den Rechner. Genau so war der CI-Lauf seit dem
+    # 21.11.2026 rot, ohne dass es lokal auffiel.
+    if ausfuehren is None:
+        ausfuehren = subprocess.run
+
     abzug = ordner / "dconf-vorher.ini"
 
     # OHNE ABZUG WIRD TROTZDEM ZURUECKGEHOLT - nur eben auf die

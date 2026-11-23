@@ -86,8 +86,18 @@ def _austragen(uuid: str, ausfuehren) -> bool:
     return True
 
 
-def alte_spuren(ausfuehren=subprocess.run) -> list[str]:
+def alte_spuren(ausfuehren=None) -> list[str]:
     """Was vom alten Namen noch herumliegt. Für den Bericht."""
+    # ausfuehren wird SPAET gebunden, nicht als Vorgabewert.
+    #
+    # "def f(..., ausfuehren=subprocess.run)" zurrt die Funktion beim
+    # Import fest. Ein monkeypatch auf subprocess.run greift danach
+    # nicht mehr - der Test patcht ins Leere und prueft in
+    # Wirklichkeit den Rechner. Genau so war der CI-Lauf seit dem
+    # 21.11.2026 rot, ohne dass es lokal auffiel.
+    if ausfuehren is None:
+        ausfuehren = subprocess.run
+
     gefunden = []
     basis = _datenordner()
 
@@ -116,7 +126,7 @@ def alte_spuren(ausfuehren=subprocess.run) -> list[str]:
     return gefunden
 
 
-def raeume_auf(ausfuehren=subprocess.run) -> list[str]:
+def raeume_auf(ausfuehren=None) -> list[str]:
     """Die Reste entfernen. Liefert, was getan wurde.
 
     DIE REIHENFOLGE IST NICHT BELIEBIG.
@@ -127,6 +137,16 @@ def raeume_auf(ausfuehren=subprocess.run) -> list[str]:
     fehlender Symbolsatz bedeutet nicht "Standardsymbole", sondern
     gar keine.
     """
+    # ausfuehren wird SPAET gebunden, nicht als Vorgabewert.
+    #
+    # "def f(..., ausfuehren=subprocess.run)" zurrt die Funktion beim
+    # Import fest. Ein monkeypatch auf subprocess.run greift danach
+    # nicht mehr - der Test patcht ins Leere und prueft in
+    # Wirklichkeit den Rechner. Genau so war der CI-Lauf seit dem
+    # 21.11.2026 rot, ohne dass es lokal auffiel.
+    if ausfuehren is None:
+        ausfuehren = subprocess.run
+
     getan = []
     basis = _datenordner()
 
