@@ -121,6 +121,49 @@ etwas bewirkt hat, kann sich auf die Zahl nicht stützen.
       23.11.2026. Alle vier Werte haben den Neustart überlebt, Plasma
       kommt sauber hoch. **Dabei ein Befund, siehe unten.**
 
+### Das Plasma-Backend schreibt an laufenden Diensten vorbei
+
+**Das ist der Kern, die beiden Punkte darunter sind nur die Symptome.**
+Gefunden am 23.11.2026, als Stephan in der Arch-KDE-VM saß und sagte:
+»nix geht«.
+
+Das Backend schreibt Konfigurationsdateien, als wäre niemand zu Hause.
+Bei zwei von vier Merkmalen stimmt das nicht:
+
+| Merkmal | Datei stimmt | wirkt |
+|---|---|---|
+| Doppelklick | `SingleClick=false` | ja |
+| Voller Pfad | `ShowFullPath=true` | ja |
+| Dolphin-Detailansicht | `ViewMode=2` | **nein** |
+| Super+E | `Meta+E,none,Dolphin` | **nein** |
+
+Beim Kürzel ist die Ursache belegt: **`kglobalaccel` läuft gar nicht.**
+Plasma startet den Dienst erst bei Bedarf über D-Bus; er hält die
+Kürzel im Speicher und schreibt die Datei selbst. Wer die Datei
+beschreibt, redet mit niemandem.
+
+Trotzdem meldet `anwenden` »4 von 4 erledigt«.
+
+- [ ] Kürzel über die D-Bus-Schnittstelle von `kglobalaccel` setzen,
+      nicht über die Datei
+- [ ] Den Zustand lesen statt annehmen – `SCHON_SO` melden, wenn es
+      schon so ist (siehe Abschnitt darüber)
+- [ ] Nur melden, was wirklich angekommen ist
+
+### Auf KDE sieht man fast nichts – und das Programm sagt es nicht
+
+Von neun Merkmalen bringt Plasma **sechs ab Werk** mit. FENSTERRahmen
+ändert dort nur vier Kleinigkeiten. Wer »FW: Klassisch« anklickt und
+die Verwandlung erwartet, die GNOME erfährt, sieht **nichts
+geschehen** – nicht weil es kaputt ist, sondern weil Plasma schon so
+aussieht.
+
+Das steht in dieser Datei, aber nirgends im Programm. Der Benutzer
+sitzt vor dem Bildschirm, nicht vor der Datei.
+
+- [ ] Vor dem Anwenden sagen, wie wenig sich auf Plasma ändert – und
+      warum das eine gute Nachricht ist
+
 ### Die Detailansicht in Dolphin kommt nicht an
 
 Gefunden am 23.11.2026 am Bildschirm, Plasma 6.8.3 / Dolphin aus
