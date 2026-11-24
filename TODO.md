@@ -204,10 +204,13 @@ FENSTERRahmen nie angeboten hat.
       „bleibt auch unten rechts so!"). Damit sind beide Achsen
       belegt – links/oben über die Spur, rechts/unten am Bildschirm.
 
-      - [ ] Noch offen: ob eine Hälfte, die man auf halber Höhe
-            loslässt, auch eine Hälfte bleibt. Der Test dafür steht
-            (`linke Haelfte + Zeiger mittig = bleibt Haelfte`), am
-            Gerät nachgesehen hat es noch niemand.
+      **Und die Gegenprobe sitzt auch** (Stephan, 24.11.2026):
+      „Hälfte auf halber Höhe losgelassen, bleibt Hälfte." Das ist
+      der Fall, der schiefginge, wenn die Regel zu gierig wäre –
+      dann könnte man eine Hälfte nie mehr bloß verschieben.
+
+      Damit ist der Ecken-Snap am Gerät vollständig belegt: beide
+      Achsen, beide Richtungen und die Abgrenzung dazwischen.
 
 ### Die Zielgestalt der Leiste
 

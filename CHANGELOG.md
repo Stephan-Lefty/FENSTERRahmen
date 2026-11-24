@@ -64,6 +64,11 @@ Grund war ein anderer:
    entscheidet jetzt nur noch die **Höhe** des Zeigers – die Seite
    steht ja fest.
 
+**Am Gerät vollständig belegt:** links oben und unten rechts
+rasten ein, und eine Hälfte, die man auf halber Höhe loslässt,
+bleibt eine Hälfte. Der letzte Punkt ist der wichtigere – wäre die
+Regel zu gierig, könnte man eine Hälfte nie mehr bloß verschieben.
+
 **Ohne Vorschau, und das steht so in der TODO.** Mutter zeigt beim
 Ziehen an den Rand einen halbdurchsichtigen Umriss; für die Ecken
 gibt es ihn nicht. Der Umriss gehört Mutter

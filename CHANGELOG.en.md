@@ -63,6 +63,11 @@ different one:
    the pointer's **height** decides now – the side is already
    settled.
 
+**Fully verified on the machine:** top-left and bottom-right snap,
+and a half released halfway down stays a half. The last point
+matters most – were the rule too eager, you could never just move a
+half again.
+
 **No preview, and the TODO says so.** Mutter shows a translucent
 outline when you drag to an edge; there is none for corners. The
 outline belongs to Mutter (`Main.wm._tilePreview`) – a private
