@@ -105,7 +105,12 @@ export class Ecken {
         if (!flaeche)
             return;
 
-        const ecke = welcheEcke(zeigerX, zeigerY, flaeche);
+        /* Das Fenster wird mitgegeben: Hat Mutter es schon auf eine
+         * Haelfte gelegt, entscheidet nur noch die Hoehe des
+         * Zeigers. Siehe die Begruendung in eckenrechnung.js. */
+        const ecke = welcheEcke(
+            zeigerX, zeigerY, flaeche, undefined, undefined,
+            fenster.get_frame_rect());
         if (ecke === null)
             return;
 
@@ -136,10 +141,23 @@ export class Ecken {
          * naechste Mal durchsetzt. Das Fenster sprang dann nach
          * einem Augenblick in die Haelfte zurueck.
          *
-         * unmaximize(BOTH) hebt beides auf, das Maximieren und das
-         * Einrasten. */
-        if (fenster.get_maximized() !== 0)
-            fenster.unmaximize(Meta.MaximizeFlags.BOTH);
+         * DIE METHODE HEISST NICHT AUF JEDER FASSUNG GLEICH.
+         *
+         * Hier stand get_maximized(). Unter GNOME 51 gibt es die
+         * nicht mehr, und die Shell meldete beim ersten Versuch am
+         * Gerät:
+         *
+         *     TypeError: fenster.get_maximized is not a function
+         *
+         * Das Fenster blieb daraufhin halb neben dem Bildschirm
+         * liegen (24.11.2026, Arch-VM, Spur: fenster=-218,0). Ein
+         * Absturz mitten im Einrasten sieht fuer den Benutzer
+         * genauso aus wie "tut nichts".
+         *
+         * Dieselbe Lage wie bei St.BoxLayout.vertical, das zwischen
+         * 48 und 49 verschwand: Eine Edition soll 48 bis 51 tragen,
+         * also wird gefragt statt angenommen. */
+        _hebeAuf(fenster);
 
         const platz = viertel(flaeche, ecke);
 
@@ -148,5 +166,34 @@ export class Ecken {
          * Breite seiner Dekoration daneben. */
         fenster.move_resize_frame(
             false, platz.x, platz.y, platz.width, platz.height);
+    }
+}
+
+/*
+ * Maximieren und Einrasten aufheben - auf jeder Fassung.
+ *
+ * GNOME 48 kennt get_maximized() und unmaximize(flags),
+ * GNOME 51 is_maximized() und unmaximize() ohne Angabe. Geprueft
+ * wird, was da ist; geraten wird nichts.
+ *
+ * Der letzte Versuch ohne Argument steht im catch und nicht in
+ * einem weiteren if: Welche Signatur unmaximize() auf einer
+ * kuenftigen Fassung hat, laesst sich von hier aus nicht sehen -
+ * wohl aber, ob der Aufruf durchging.
+ */
+function _hebeAuf(fenster) {
+    let maximiert = false;
+    if (typeof fenster.is_maximized === 'function')
+        maximiert = fenster.is_maximized();
+    else if (typeof fenster.get_maximized === 'function')
+        maximiert = fenster.get_maximized() !== 0;
+
+    if (!maximiert)
+        return;
+
+    try {
+        fenster.unmaximize(Meta.MaximizeFlags.BOTH);
+    } catch (e) {
+        fenster.unmaximize();
     }
 }

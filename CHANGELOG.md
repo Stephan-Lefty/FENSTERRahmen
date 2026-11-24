@@ -25,6 +25,45 @@ Liegt tiling-assistant noch auf dem Rechner, wird es ausgeschaltet –
 sonst reagieren beide auf dasselbe Ziehen, und welche zuletzt
 schreibt, entscheidet der Zufall.
 
+**Die Geste ist die aus Windows, in zwei Schritten:** erst an den
+Rand (das macht GNOME, halbe Fläche), dann die Hälfte noch einmal
+packen und nach oben oder unten ziehen – daraus wird das Viertel.
+Wer sie frei in eine Bildschirmecke zieht, bekommt es auch so.
+
+**Drei Fehler lagen dazwischen, alle erst am Gerät gefunden.** Die
+erste Fassung funktionierte in keinem einzigen Versuch, und jeder
+Grund war ein anderer:
+
+1. **Ein Absturz.** `get_maximized()` gibt es unter GNOME 51 nicht
+   mehr – `TypeError: fenster.get_maximized is not a function`. Die
+   Ecke wurde erkannt, dann warf die Shell, und das Fenster blieb
+   halb neben dem Bildschirm liegen. Für den Benutzer sieht das aus
+   wie „tut nichts". Jetzt wird gefragt statt angenommen, damit eine
+   Edition weiterhin 48 bis 51 trägt – dieselbe Lage wie bei
+   `St.BoxLayout.vertical` zwischen 48 und 49.
+
+2. **`edge-tiling` war aus.** Das Merkmal heißt „Fenster rasten am
+   Rand **und** in den Ecken ein", kümmerte sich aber nie um die
+   Ränder. In der Arch-VM stand der Schlüssel auf `false`, in der
+   GuideOS-VM ebenso – die halbe Zusage war nie eingelöst. Nicht
+   aufgefallen, weil tiling-assistant sein eigenes Einrasten
+   mitbrachte und Mutters gar nicht brauchte.
+
+3. **Am falschen Ort gemessen.** Die erste Fassung suchte den Zeiger
+   in einem Quadrat von 48×48 Pixeln in der Bildschirmecke. Auf
+   einem 4K-Schirm sind das 1,25 % der Breite – und der Benutzer
+   zielt ohnehin mit dem **Fenster**, nicht mit dem Zeiger. Die
+   Spur aus der VM zeigte es:
+
+   ```
+   zeiger=1921,31   fenster=0,0 1920x2116
+   ```
+
+   Mutter hatte längst links halbiert; der Zeiger stand in der Mitte
+   der Titelleiste. Liegt das Fenster schon auf einer Hälfte,
+   entscheidet jetzt nur noch die **Höhe** des Zeigers – die Seite
+   steht ja fest.
+
 **Ohne Vorschau, und das steht so in der TODO.** Mutter zeigt beim
 Ziehen an den Rand einen halbdurchsichtigen Umriss; für die Ecken
 gibt es ihn nicht. Der Umriss gehört Mutter

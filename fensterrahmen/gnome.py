@@ -1004,6 +1004,28 @@ def fenster_an_den_rand(umgebung: Umgebung) -> Antwort:
         )
 
     schritte.append(_aktiviere(EIGENE_LEISTE))
+
+    # DIE RAENDER GEHOEREN AUCH DAZU - und wurden nie eingeschaltet.
+    #
+    # Das Merkmal heisst "Fenster rasten am Rand UND in den Ecken
+    # ein". Um die Ecken kuemmert sich die eigene Erweiterung, um die
+    # Raender Mutter - aber nur, wenn edge-tiling an ist.
+    #
+    # Gefunden am 24.11.2026 in der Arch-VM: Der Schluessel stand auf
+    # false, und am Rand geschah gar nichts. In der GuideOS-VM
+    # ebenso. Die halbe Zusage des Merkmalsnamens war also nie
+    # eingeloest - und niemandem aufgefallen, weil tiling-assistant
+    # sein eigenes Einrasten mitbrachte und Mutters gar nicht
+    # brauchte.
+    schritte.append(
+        _setze(
+            "org.gnome.mutter",
+            "edge-tiling",
+            "true",
+            "Fenster rasten am Bildschirmrand ein (Hälften)",
+            umgebung,
+        )
+    )
     schritte.append(
         _setze(
             EIGENES_SCHEMA,

@@ -18,7 +18,7 @@
  *     gjs -m tests/ecken.test.js
  */
 
-import {welcheEcke, viertel, ECKE} from
+import {welcheEcke, viertel, halbeSeite} from
     '../erweiterung/fensterleiste@fensterrahmen.stephanlefty.de/eckenrechnung.js';
 
 let gelaufen = 0;
@@ -39,58 +39,116 @@ function gleich(was, ist, soll) {
         JSON.stringify(ist) === JSON.stringify(soll));
 }
 
-/* Ein Arbeitsbereich, der NICHT bei 0,0 beginnt und eine ungerade
- * Größe hat. Beides mit Absicht: Ein Fehler im Verrechnen des
- * Ursprungs fällt bei 0,0 nicht auf, und bei gerader Größe bliebe
- * das Abrunden unbemerkt. */
-const FLAECHE = {x: 100, y: 50, width: 1921, height: 1081};
+/* Der Arbeitsbereich aus der Arch-VM, 24.11.2026: 3840x2116, bei
+ * 0,0 beginnend. Genau der, auf dem die erste Fassung durchfiel -
+ * deshalb nicht erfunden, sondern abgeschrieben.
+ *
+ * Band und Spalte sind damit 529 bzw. 960 Pixel. */
+const FLAECHE = {x: 0, y: 0, width: 3840, height: 2116};
 
-print('Ecken erkennen');
+/* Und ein zweiter, der NICHT bei 0,0 beginnt und ungerade ist: Ein
+ * Fehler im Verrechnen des Ursprungs faellt bei 0,0 nicht auf. */
+const VERSETZT = {x: 100, y: 50, width: 1921, height: 1081};
 
-pruefe('links oben',
-    JSON.stringify(welcheEcke(110, 60, FLAECHE)) ===
+print('Ecken erkennen - senkrechter Rand entscheidet ueber das Band');
+
+pruefe('linker Rand, ganz oben',
+    JSON.stringify(welcheEcke(0, 0, FLAECHE)) ===
     JSON.stringify({links: true, oben: true}));
-pruefe('rechts oben',
-    JSON.stringify(welcheEcke(2010, 60, FLAECHE)) ===
-    JSON.stringify({links: false, oben: true}));
-pruefe('links unten',
-    JSON.stringify(welcheEcke(110, 1120, FLAECHE)) ===
-    JSON.stringify({links: true, oben: false}));
-pruefe('rechts unten',
-    JSON.stringify(welcheEcke(2010, 1120, FLAECHE)) ===
+pruefe('linker Rand, im oberen Band (400)',
+    JSON.stringify(welcheEcke(10, 400, FLAECHE)) ===
+    JSON.stringify({links: true, oben: true}));
+pruefe('rechter Rand, im unteren Band',
+    JSON.stringify(welcheEcke(3839, 2000, FLAECHE)) ===
     JSON.stringify({links: false, oben: false}));
 
-/* DAS IST DER WICHTIGSTE FALL. Am linken Rand in halber Höhe ist
- * keine Ecke, sondern Mutters Hälfte. Wer das nicht trennt, nimmt
- * Mutter das Rand-Snap weg. */
-pruefe('linker Rand, halbe Höhe: keine Ecke',
-    welcheEcke(110, 590, FLAECHE) === null);
-pruefe('oberer Rand, halbe Breite: keine Ecke',
-    welcheEcke(1060, 60, FLAECHE) === null);
+/* DER WICHTIGSTE FALL: Mitten am Rand bleibt es Mutters Haelfte. */
+pruefe('linker Rand, halbe Hoehe: keine Ecke',
+    welcheEcke(0, 1058, FLAECHE) === null);
+pruefe('rechter Rand, halbe Hoehe: keine Ecke',
+    welcheEcke(3839, 1058, FLAECHE) === null);
+
+print('');
+print('Ecken erkennen - waagerechter Rand entscheidet ueber die Spalte');
+
+/* GENAU DER FALL, DER AM 24.11.2026 DURCHFIEL.
+ * zeiger=2621,0 bei flaeche=0,0,3840,2116: oberer Rand, aber in der
+ * mittleren Haelfte der Breite. Das MUSS maximieren bleiben. */
+pruefe('oberer Rand bei x=2621: keine Ecke (der gemeldete Fall)',
+    welcheEcke(2621, 0, FLAECHE) === null);
+
+pruefe('oberer Rand, linke Spalte',
+    JSON.stringify(welcheEcke(500, 0, FLAECHE)) ===
+    JSON.stringify({links: true, oben: true}));
+pruefe('oberer Rand, rechte Spalte',
+    JSON.stringify(welcheEcke(3400, 0, FLAECHE)) ===
+    JSON.stringify({links: false, oben: true}));
+pruefe('unterer Rand, linke Spalte',
+    JSON.stringify(welcheEcke(500, 2115, FLAECHE)) ===
+    JSON.stringify({links: true, oben: false}));
+
+print('');
+print('Ecken erkennen - weder noch');
+
 pruefe('Bildschirmmitte: keine Ecke',
-    welcheEcke(1060, 590, FLAECHE) === null);
+    welcheEcke(1920, 1058, FLAECHE) === null);
+pruefe('weit oben, aber nicht am Rand: keine Ecke',
+    welcheEcke(500, 300, FLAECHE) === null);
 
-/* Genau auf der Grenze zählt noch als Ecke - <= und >=, nicht < und >. */
-pruefe('genau auf der Grenze links oben',
-    welcheEcke(100 + ECKE, 50 + ECKE, FLAECHE) !== null);
-pruefe('einen Pixel daneben nicht mehr',
-    welcheEcke(100 + ECKE + 1, 50 + ECKE + 1, FLAECHE) === null);
+print('');
+print('Ecken erkennen - versetzter Arbeitsbereich');
 
-/* Außerhalb der Fläche - kann vorkommen, wenn der Zeiger beim
- * Loslassen schon auf dem Nachbarschirm steht. */
-pruefe('links von der Fläche zählt als links',
-    welcheEcke(0, 0, FLAECHE) !== null);
+pruefe('linker Rand des versetzten Bereichs',
+    JSON.stringify(welcheEcke(100, 50, VERSETZT)) ===
+    JSON.stringify({links: true, oben: true}));
+pruefe('links von x=100 zaehlt noch als linker Rand',
+    welcheEcke(60, 60, VERSETZT) !== null);
+pruefe('Mitte des versetzten Bereichs: keine Ecke',
+    welcheEcke(1060, 590, VERSETZT) === null);
+
+print('');
+print('Schon halbiert - dann entscheidet nur die Hoehe');
+
+/* GENAU DIE SPUR VOM 24.11.2026, DIE DREIMAL DURCHFIEL:
+ *
+ *     zeiger=1921,31   fenster=0,0 1920x2116
+ *
+ * Mutter hatte links halbiert, der Zeiger stand in der Mitte der
+ * Titelleiste. Nach der alten Regel: keine Ecke. Gewollt: oben links. */
+const LINKE_HAELFTE = {x: 0, y: 0, width: 1920, height: 2116};
+const RECHTE_HAELFTE = {x: 1920, y: 0, width: 1920, height: 2116};
+
+pruefe('halbeSeite erkennt links', halbeSeite(LINKE_HAELFTE, FLAECHE) === 'links');
+pruefe('halbeSeite erkennt rechts', halbeSeite(RECHTE_HAELFTE, FLAECHE) === 'rechts');
+pruefe('ein gewoehnliches Fenster ist keine Haelfte',
+    halbeSeite({x: 380, y: 621, width: 890, height: 550}, FLAECHE) === null);
+pruefe('ohne Fenster kein Treffer', halbeSeite(null, FLAECHE) === null);
+
+pruefe('linke Haelfte + Zeiger oben = Viertel links oben (der gemeldete Fall)',
+    JSON.stringify(welcheEcke(1921, 31, FLAECHE, undefined, undefined,
+        LINKE_HAELFTE)) === JSON.stringify({links: true, oben: true}));
+pruefe('linke Haelfte + Zeiger unten = Viertel links unten',
+    JSON.stringify(welcheEcke(1921, 2000, FLAECHE, undefined, undefined,
+        LINKE_HAELFTE)) === JSON.stringify({links: true, oben: false}));
+pruefe('rechte Haelfte + Zeiger oben = Viertel rechts oben',
+    JSON.stringify(welcheEcke(2000, 31, FLAECHE, undefined, undefined,
+        RECHTE_HAELFTE)) === JSON.stringify({links: false, oben: true}));
+
+/* UND DIE GEGENPROBE: In der Mitte der Hoehe bleibt es die Haelfte.
+ * Sonst koennte man eine Haelfte nie mehr nur verschieben. */
+pruefe('linke Haelfte + Zeiger mittig = bleibt Haelfte',
+    welcheEcke(1921, 1058, FLAECHE, undefined, undefined, LINKE_HAELFTE) === null);
 
 print('');
 print('Viertel berechnen');
 
-gleich('links oben', viertel(FLAECHE, {links: true, oben: true}),
+gleich('links oben', viertel(VERSETZT, {links: true, oben: true}),
     {x: 100, y: 50, width: 960, height: 540});
-gleich('rechts oben', viertel(FLAECHE, {links: false, oben: true}),
+gleich('rechts oben', viertel(VERSETZT, {links: false, oben: true}),
     {x: 1061, y: 50, width: 960, height: 540});
-gleich('links unten', viertel(FLAECHE, {links: true, oben: false}),
+gleich('links unten', viertel(VERSETZT, {links: true, oben: false}),
     {x: 100, y: 591, width: 960, height: 540});
-gleich('rechts unten', viertel(FLAECHE, {links: false, oben: false}),
+gleich('rechts unten', viertel(VERSETZT, {links: false, oben: false}),
     {x: 1061, y: 591, width: 960, height: 540});
 
 /* KEIN VIERTEL DARF ÜBER DEN RAND RAGEN. Bei ungerader Breite wäre
@@ -98,18 +156,18 @@ gleich('rechts unten', viertel(FLAECHE, {links: false, oben: false}),
  * Fenster steht einen Pixel zu weit draußen. */
 for (const ecke of [{links: true, oben: true}, {links: false, oben: true},
                     {links: true, oben: false}, {links: false, oben: false}]) {
-    const v = viertel(FLAECHE, ecke);
+    const v = viertel(VERSETZT, ecke);
     pruefe(`bleibt im Arbeitsbereich ${JSON.stringify(ecke)}`,
-        v.x >= FLAECHE.x &&
-        v.y >= FLAECHE.y &&
-        v.x + v.width <= FLAECHE.x + FLAECHE.width &&
-        v.y + v.height <= FLAECHE.y + FLAECHE.height);
+        v.x >= VERSETZT.x &&
+        v.y >= VERSETZT.y &&
+        v.x + v.width <= VERSETZT.x + VERSETZT.width &&
+        v.y + v.height <= VERSETZT.y + VERSETZT.height);
 }
 
 /* Die beiden Hälften dürfen sich nicht überlappen - sonst läge ein
  * Fenster über dem anderen, und zwar um genau einen Pixel. */
-const linksOben = viertel(FLAECHE, {links: true, oben: true});
-const rechtsOben = viertel(FLAECHE, {links: false, oben: true});
+const linksOben = viertel(VERSETZT, {links: true, oben: true});
+const rechtsOben = viertel(VERSETZT, {links: false, oben: true});
 pruefe('linkes und rechtes Viertel überlappen nicht',
     linksOben.x + linksOben.width <= rechtsOben.x);
 

@@ -183,9 +183,31 @@ FENSTERRahmen nie angeboten hat.
       Schnittstelle, die zwischen zwei GNOME-Fassungen verschwinden
       kann. Man sieht also erst beim Loslassen, dass es klappt.
 
-      - [ ] Am Gerät prüfen: Fenster in jede der vier Ecken ziehen.
-            Mit der Maus – synthetische Ereignisse taugen dafür
-            nicht, siehe oben bei Super+D.
+      **Am Gerät geprüft, 24.11.2026** – und erst der vierte Anlauf
+      saß. Die Spur aus der VM:
+
+      ```
+      zeiger=2,262   → EINGERASTET 0,0 1920x1058
+      zeiger=3,665   → kein Treffer (unterhalb des oberen Bands)
+      zeiger=0,32    → EINGERASTET 0,0 1920x1058
+      ```
+
+      Drei Fehler lagen davor, und jeder sah für den Benutzer gleich
+      aus („tut nichts"): ein Absturz auf `get_maximized()`, das es
+      unter GNOME 51 nicht mehr gibt; `edge-tiling` stand auf
+      `false`, also kamen nicht einmal die Hälften; und die erste
+      Regel suchte den Zeiger in einem 48×48-Quadrat, während der
+      Benutzer mit dem **Fenster** zielt. Alle drei stehen im
+      Änderungsprotokoll.
+
+      **Unten rechts ebenfalls bestätigt** (Stephan, 24.11.2026:
+      „bleibt auch unten rechts so!"). Damit sind beide Achsen
+      belegt – links/oben über die Spur, rechts/unten am Bildschirm.
+
+      - [ ] Noch offen: ob eine Hälfte, die man auf halber Höhe
+            loslässt, auch eine Hälfte bleibt. Der Test dafür steht
+            (`linke Haelfte + Zeiger mittig = bleibt Haelfte`), am
+            Gerät nachgesehen hat es noch niemand.
 
 ### Die Zielgestalt der Leiste
 

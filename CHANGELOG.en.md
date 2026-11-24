@@ -25,6 +25,44 @@ If tiling-assistant is still installed it gets switched off –
 otherwise both react to the same drag, and whichever writes last is
 down to chance.
 
+**The gesture is the one from Windows, in two steps:** first to the
+edge (GNOME does that, half the screen), then grab the half again
+and drag it up or down – that turns it into the quarter. Dragging
+freely into a screen corner works too.
+
+**Three bugs stood in the way, all found on the machine.** The first
+version worked in not a single attempt, and each reason was a
+different one:
+
+1. **A crash.** `get_maximized()` is gone in GNOME 51 –
+   `TypeError: fenster.get_maximized is not a function`. The corner
+   was detected, then the Shell threw, and the window stayed half
+   off screen. To the user that looks like "does nothing". We now
+   ask instead of assume, so that one edition still covers 48
+   through 51 – the same situation as `St.BoxLayout.vertical`
+   between 48 and 49.
+
+2. **`edge-tiling` was off.** The feature is called "windows snap at
+   the edge **and** in the corners", yet it never touched the edges.
+   The key was `false` in the Arch VM and in the GuideOS VM alike –
+   half the promise had never been kept. Nobody noticed because
+   tiling-assistant brought its own snapping and never needed
+   Mutter's.
+
+3. **Measured in the wrong place.** The first version looked for the
+   pointer inside a 48×48 pixel square in the screen corner. On a 4K
+   display that is 1.25 % of the width – and the user aims with the
+   **window**, not with the pointer. The trace from the VM showed it:
+
+   ```
+   pointer=1921,31   window=0,0 1920x2116
+   ```
+
+   Mutter had long since tiled it left; the pointer sat in the
+   middle of the title bar. When the window is already a half, only
+   the pointer's **height** decides now – the side is already
+   settled.
+
 **No preview, and the TODO says so.** Mutter shows a translucent
 outline when you drag to an edge; there is none for corners. The
 outline belongs to Mutter (`Main.wm._tilePreview`) – a private
