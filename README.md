@@ -299,11 +299,13 @@ Leisten übereinander.
 ## Wie es aufgebaut ist
 
 Ein **Merkmalskatalog** beschreibt, *was* eine vertraute Oberfläche
-ausmacht – ohne ein Wort darüber, wie man es einstellt. Zwei
-**Backends** beantworten jedes Merkmal für ihren Desktop, auch mit „geht
-hier nicht".
+ausmacht – ohne ein Wort darüber, wie man es einstellt. Ein **Backend**
+beantwortet jedes Merkmal für seinen Desktop, auch mit „geht hier
+nicht". Es gab bis zum 24.11.2026 ein zweites für KDE Plasma; die
+Trennung bleibt trotzdem sinnvoll, denn sie ist der Grund, warum die
+Tests ohne Desktop laufen.
 
-Ein Backend führt dabei **nichts aus**. Es gibt zurück, welche Befehle
+Das Backend führt dabei **nichts aus**. Es gibt zurück, welche Befehle
 nötig wären. Das hat drei Folgen:
 
 - Der Trockenlauf ist nicht nachgebaut, sondern derselbe Code wie der

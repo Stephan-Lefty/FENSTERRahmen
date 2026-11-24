@@ -2,12 +2,15 @@
 
 # Offene Punkte
 
-## Belegen, nicht raten
+## ~~Belegen, nicht raten~~ – beide Punkte geklärt
 
-Drei Stellen, an denen ich bewusst nichts gesetzt habe, weil ich den
-Weg nicht belegen konnte. Ein geratener Konfigurationsschlüssel, der
-still nichts tut, ist schlimmer als eine offene Lücke – er sieht aus
-wie Erledigtes.
+Hier standen drei Stellen, an denen bewusst nichts gesetzt wurde, weil
+der Weg nicht zu belegen war. Ein geratener Konfigurationsschlüssel,
+der still nichts tut, ist schlimmer als eine offene Lücke – er sieht
+aus wie Erledigtes.
+
+Die dritte betraf Kickoff und ist mit dem Plasma-Backend entfallen
+(24.11.2026). Die beiden übrigen sind geklärt:
 
 - ~~**Strg+Alt+Entf auf die Systemüberwachung (GNOME).**~~ –
   **entschieden am 20.11.2026: bleibt bei GNOMEs Abmeldedialog.**
@@ -54,11 +57,12 @@ Unterschied, und er ließ sich überbrücken. Erst wenn eine Änderung
 kommt, die sich *nicht* überbrücken lässt, wird geteilt – und dann
 aus einem belegten Grund.
 
-## Am Zielsystem gegenprüfen
+## ~~Am Zielsystem gegenprüfen~~ – erledigt, 23.11.2026
 
-Das GNOME-Backend ist blind geschrieben – geprüft wurden die
+Das GNOME-Backend war blind geschrieben: geprüft waren die
 gsettings-Schlüssel gegen die Schemata, aber kein einziger Lauf auf
-einem echten GNOME. Sobald die Debian-13-VM steht:
+einem echten GNOME. Das ist nachgeholt – **auf beiden Systemen scharf
+durchlaufen**, nicht nur im Trockenlauf:
 
 - [x] `fensterrahmen bericht` auf GNOME 48 – 23.11.2026
 - [x] `fensterrahmen anwenden --wirklich`, danach ab- und anmelden –
@@ -160,7 +164,11 @@ FENSTERRahmen nie angeboten hat.
       - Rechtsklick-Menü je Fenster (schließen, maximieren)
       - Leistenplatz oben/links/rechts
       - Mehrschirm-Betrieb
-- [ ] Leistenplatz oben/links/rechts, Einstellungen aus gsettings
+- [x] Leistenplatz oben/links/rechts, Einstellungen aus gsettings –
+      erledigt: Schlüssel `leistenplatz` im Schema der Erweiterung
+      (`unten`/`oben`/`links`/`rechts`), bei links und rechts stehen
+      die Programme untereinander. Auch über
+      `fensterrahmen anwenden --leiste` erreichbar.
 - [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)
 - [ ] Ecken-Snap – GNOME kann die Hälften selbst, nur die Viertel
       fehlen

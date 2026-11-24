@@ -291,10 +291,12 @@ panels stacked on top of each other.
 ## How it is built
 
 A **feature catalogue** describes *what* makes a desktop familiar –
-without a word about how to configure it. Two **backends** answer every
-feature for their desktop, including with "not possible here".
+without a word about how to configure it. A **backend** answers every
+feature for its desktop, including with "not possible here". There was
+a second one for KDE Plasma until 24 Nov 2026; the separation still
+earns its keep – it is the reason the tests run without a desktop.
 
-A backend **executes nothing**. It returns which commands would be
+The backend **executes nothing**. It returns which commands would be
 needed. This has three consequences:
 
 - The dry run is not a reimplementation but the same code as the real
