@@ -102,11 +102,3 @@ def gnome_mit_eigener_leiste(**kwargs) -> Attrappe:
 def gnome_nackt() -> Attrappe:
     """Ein GNOME ohne jede Erweiterung - der haeufigere Ausgangsfall."""
     return Attrappe(befehle={"gsettings", "nautilus"}, schemata={})
-
-
-def plasma_vollstaendig() -> Attrappe:
-    return Attrappe(befehle={"kwriteconfig6", "kreadconfig6", "qdbus6"})
-
-
-def plasma_ohne_werkzeug() -> Attrappe:
-    return Attrappe(befehle=set())

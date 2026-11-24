@@ -2,8 +2,7 @@
 
 # FENSTERRahmen
 
-A familiar desktop for people switching over – on GNOME **and**
-KDE Plasma.
+A familiar desktop for people switching over – on **GNOME**.
 
 **For Debian 13 and Arch/Manjaro.** Both are intended targets from the
 start.
@@ -34,8 +33,7 @@ have three problems, and any one of them would be disqualifying:
 
 **They don't last.** A replaced stylesheet does not survive a GNOME
 upgrade. A dconf setting does. FENSTERRahmen only touches settings –
-which is why every improvement GNOME and Plasma ship later stays
-intact.
+which is why every improvement GNOME ships later stays intact.
 
 **They only work halfway.** Modern GNOME applications (Files, Settings)
 use libadwaita and ignore GTK themes entirely. The only lever would be
@@ -201,21 +199,24 @@ fensterrahmen erklaeren
 
 ## The nine features
 
-| | GNOME | Plasma |
-|---|---|---|
-| Taskbar at the bottom | **our own extension** | built in |
-| Start menu with app list | **our own extension** | built in |
-| Window buttons on the right | setting | built in |
-| Alt+Tab switches single windows | setting | built in |
-| Windows snap into corners | Tiling Assistant | built in |
-| Double-click in the file manager | setting | setting |
-| List view with columns | setting | setting |
-| Icons on the desktop | Desktop Icons NG | built in |
-| Familiar keyboard shortcuts | setting | setting |
+| | how |
+|---|---|
+| Taskbar at the bottom | **our own extension** |
+| Start menu with app list | **our own extension** |
+| Window buttons on the right | setting |
+| Alt+Tab switches single windows | setting |
+| Windows snap into corners | Tiling Assistant |
+| Double-click in the file manager | setting |
+| List view with columns | setting |
+| Icons on the desktop | Desktop Icons NG |
+| Familiar keyboard shortcuts | setting |
 
-Plasma already does six of the nine by itself. That is not a shortcoming
-of the program but the result – and the report says so, to stop anyone
-hunting for a fault that isn't there.
+**Why GNOME only?** There was a second backend for KDE Plasma until
+24 Nov 2026. Plasma brings six of these nine along out of the box –
+and of the remaining three, two never arrived at all, because they
+were written into files behind the back of running services. Half a
+backend is worse than none. Anyone starting FENSTERRahmen on Plasma
+now gets a sentence explaining that.
 
 On GNOME there is more: a wallpaper matching the style, a custom start
 button icon and a nearly transparent panel.
@@ -298,8 +299,8 @@ needed. This has three consequences:
 
 - The dry run is not a reimplementation but the same code as the real
   thing, minus the last step.
-- The tests run without GNOME and without Plasma – including on
-  GitHub's runner, which has no desktop.
+- The tests run without GNOME – including on GitHub's runner, which
+  has no desktop.
 - The user can read beforehand what is going to happen.
 
 ## A recurring class of bug
@@ -358,20 +359,17 @@ shows what is really running.
 
 ## Test environment
 
-`vm/` holds the recipes for three virtual machines to verify both
-backends against:
+`vm/` holds the recipes for two virtual machines:
 
 ```
 vm/vm-anlegen.sh debian      # Debian 13 with GNOME 48
 vm/vm-anlegen.sh arch-gnome  # Arch Linux with current GNOME
-vm/vm-anlegen.sh arch        # Arch Linux with KDE Plasma
 ```
 
 **Why GNOME twice:** Debian 13 ships GNOME 48 and will keep shipping
 it until the next stable. Arch has the current one. What breaks there
 will break on Debian in two years – but you can find it today, while
-the code is still fresh in your head. The third machine paid for
-itself on day one: three bugs that were invisible on Debian.
+the code is still fresh in your head.
 
 All install unattended. They are throwaway machines with an open
 password – none of that belongs on a real computer.
@@ -381,8 +379,9 @@ files in – both through the qemu guest agent, without SSH.
 
 ## Status
 
-Both backends run on real systems: GNOME 48 on Debian 13, Plasma 6.7.5
-on Arch. 209 tests that need no desktop.
+Verified on real systems: GNOME 48 on Debian 13 and GNOME 51 on Arch –
+both run for real, not just as a dry run. 198 tests that need no
+desktop.
 
 The extension supports **GNOME 48 through 51** – verified at both
 ends: Debian 13 with 48.7 and Arch with 51.1.
@@ -392,9 +391,7 @@ menu, search, both context menus, icon sizes, switching icon theme
 together with the folder colour, the workspace preview and the way
 back to GNOME.
 
-Open points are listed in [TODO.md](TODO.md). The biggest: the Plasma
-backend does not know the styles and panel positions yet – there the
-panel is still only "already correct".
+Open points are listed in [TODO.md](TODO.md).
 
 ## Contributing
 

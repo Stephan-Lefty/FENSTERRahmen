@@ -9,17 +9,15 @@ from __future__ import annotations
 
 import pytest
 
-from fensterrahmen import gnome, merkmale, plasma
+from fensterrahmen import gnome, merkmale
 from fensterrahmen.backend import Antwort, Schritt, Stand
 
 from .attrappe import (
     gnome_nackt,
     gnome_vollstaendig,
-    plasma_ohne_werkzeug,
-    plasma_vollstaendig,
 )
 
-BACKENDS = (gnome, plasma)
+BACKENDS = (gnome,)
 
 
 @pytest.mark.parametrize("backend", BACKENDS, ids=lambda b: b.NAME)
@@ -107,10 +105,8 @@ def test_schritt_ohne_befehl_ist_ein_fehler():
     [
         (gnome, gnome_vollstaendig()),
         (gnome, gnome_nackt()),
-        (plasma, plasma_vollstaendig()),
-        (plasma, plasma_ohne_werkzeug()),
     ],
-    ids=["gnome-vollständig", "gnome-nackt", "plasma-vollständig", "plasma-ohne-kconfig"],
+    ids=["gnome-vollständig", "gnome-nackt"],
 )
 def test_alle_antworten_sind_wohlgeformt(backend, umgebung):
     """Jeder Handler liefert eine gueltige Antwort, in jeder Lage.

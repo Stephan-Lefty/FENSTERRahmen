@@ -143,8 +143,7 @@ EINTRAEGE = (
     (
         "original",
         # {desktop} wird beim Anlegen ersetzt - der Eintrag heisst
-        # also "FW: GNOME zurück" oder "FW: Plasma zurück", je
-        # nachdem, was laeuft.
+        # also "FW: GNOME zurück".
         #
         # Vorher hiess er nur "FW: Original", und Stephan fragte zu
         # Recht, was das bedeuten soll und wo der GNOME-Befehl sei

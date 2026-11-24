@@ -9,13 +9,6 @@ Weg nicht belegen konnte. Ein geratener Konfigurationsschlüssel, der
 still nichts tut, ist schlimmer als eine offene Lücke – er sieht aus
 wie Erledigtes.
 
-- **Kickoff: „Alle Anwendungen" statt Favoriten beim Öffnen.**
-  Plasma 6 packt Kickoffs Vorgaben in eine Binärdatei; im Dateisystem
-  liegt keine `main.xml` mit den Schlüsselnamen. Zu klären: Welcher
-  Schlüssel in `plasma-org.kde.plasma.desktop-appletsrc` unter
-  `[Containments][N][Applets][M][Configuration][General]` das steuert.
-  Steht in `plasma.py` als `SCHON_SO` mit Hinweis.
-
 - ~~**Strg+Alt+Entf auf die Systemüberwachung (GNOME).**~~ –
   **entschieden am 20.11.2026: bleibt bei GNOMEs Abmeldedialog.**
 
@@ -77,133 +70,37 @@ einem echten GNOME. Sobald die Debian-13-VM steht:
 - [x] `fensterrahmen zurueck` – kommt der Ausgangszustand zurück? Ja;
       dabei zwei Fehler gefunden, siehe Änderungsprotokoll
 
-Das Plasma-Backend ist auf Plasma 6.7.5 (Manjaro) im Trockenlauf
-geprüft, aber noch nicht scharf gelaufen.
-
 - [x] `fensterrahmen anwenden --wirklich` auf der Arch-VM – 23.11.2026
       auf FW-Arch-GNOME (Shell 51.1): 17 von 17, Neustart, `zurueck`
-      geprüft. **Das betrifft GNOME, nicht Plasma.**
-- [x] Dasselbe auf FW-Arch-KDE – 23.11.2026, Plasma 6.8.3 unter
-      Wayland: `bericht` 6 schon so / 3 umzustellen / 0 fehlendes Paket,
-      `anwenden --wirklich` 4 von 4, alle vier Werte in den Dateien
-      nachgewiesen (`SingleClick=false`, `ViewMode=2`,
-      `ShowFullPath=true`, `Meta+E → Dolphin`)
-- [x] Zurückholen aus der Dateikopie prüfen – 4 Dateien zurückgespielt,
-      0 entfernt; `Meta+E` ist wieder weg, `dolphinrc` wieder 3 Zeilen
+      geprüft
 
-### Plasma meldet „umzustellen", auch wenn es schon so ist
+### ~~Alles zu KDE Plasma~~ – entfernt am 24.11.2026
 
-Gefunden am 23.11.2026, unmittelbar nach dem ersten scharfen Lauf.
+Hier standen fünf Abschnitte über das Plasma-Backend: dass es
+„umzustellen" meldet, auch wenn es schon so ist; dass Dolphins
+Detailansicht nicht ankommt; dass es an laufenden Diensten vorbei in
+Dateien schreibt; dass man auf KDE fast nichts sieht; und dass eine
+Debian-VM mit Plasma noch fehlt.
 
-`dateimanager_liste()`, `doppelklick()` und die Tastenkürzel in
-`plasma.py` liefern **unbedingt** `Stand.UMSETZBAR` – sie lesen den
-jetzigen Wert gar nicht. Das GNOME-Backend tut es (über gsettings) und
-meldet dann `✓`.
+**Das Backend ist entfernt.** Stephans Entscheidung vom 24.11.2026:
+FENSTERRahmen ist eine GNOME-Sache, für Debian und Arch.
 
-Die Folge: Nach `anwenden` sagt `bericht` weiterhin „3 umzustellen",
-obwohl `ViewMode=2` und `ShowFullPath=true` in `dolphinrc` stehen. Und
-`anwenden` meldet jedes Mal „4 von 4 erledigt", auch wenn es nichts
-geändert hat.
+Der Grund steht in den Befunden selbst. Plasma bringt sechs von neun
+Merkmalen ab Werk mit; von den drei übrigen kamen zwei gar nicht an.
+Ein halbes Backend, das „4 von 4 erledigt" meldet, während die Hälfte
+nicht ankommt, ist schlechter als keines.
 
-Kaputt ist nichts – das Schreiben ist unschädlich, wenn der Wert schon
-stimmt. Aber der Benutzer bekommt nie zu sehen, dass sein System
-bereits so ist, wie er es haben will. Und wer prüfen will, ob ein Lauf
-etwas bewirkt hat, kann sich auf die Zahl nicht stützen.
+Wer FENSTERRahmen jetzt auf KDE startet, bekommt einen Satz aus
+`BEKANNT_UNPASSEND` – so wie bei Cinnamon, Xfce, MATE, LXQt und
+Budgie. Das ist eine ehrliche Antwort statt vier Knöpfen, von denen
+zwei nichts tun.
 
-- [ ] `kreadconfig6` zum Lesen benutzen und `SCHON_SO` melden, wenn der
-      Wert bereits stimmt – wie es das GNOME-Backend hält
-
-### Noch offen für KDE
-
-- [ ] Eine Debian-VM mit Plasma – es gibt bisher nur `FW-Arch-KDE`.
-      Alles oben ist auf Arch belegt, auf Debian noch gar nicht.
-- [x] Nach `anwenden` ab- und anmelden und am Bildschirm nachsehen –
-      23.11.2026. Alle vier Werte haben den Neustart überlebt, Plasma
-      kommt sauber hoch. **Dabei ein Befund, siehe unten.**
-
-### Das Plasma-Backend schreibt an laufenden Diensten vorbei
-
-**Das ist der Kern, die beiden Punkte darunter sind nur die Symptome.**
-Gefunden am 23.11.2026, als Stephan in der Arch-KDE-VM saß und sagte:
-»nix geht«.
-
-Das Backend schreibt Konfigurationsdateien, als wäre niemand zu Hause.
-Bei zwei von vier Merkmalen stimmt das nicht:
-
-| Merkmal | Datei stimmt | wirkt |
-|---|---|---|
-| Doppelklick | `SingleClick=false` | ja |
-| Voller Pfad | `ShowFullPath=true` | ja |
-| Dolphin-Detailansicht | `ViewMode=2` | **nein** |
-| Super+E | `Meta+E,none,Dolphin` | **nein** |
-
-Beim Kürzel ist die Ursache belegt: **`kglobalaccel` läuft gar nicht.**
-Plasma startet den Dienst erst bei Bedarf über D-Bus; er hält die
-Kürzel im Speicher und schreibt die Datei selbst. Wer die Datei
-beschreibt, redet mit niemandem.
-
-Trotzdem meldet `anwenden` »4 von 4 erledigt«.
-
-- [ ] Kürzel über die D-Bus-Schnittstelle von `kglobalaccel` setzen,
-      nicht über die Datei
-- [ ] Den Zustand lesen statt annehmen – `SCHON_SO` melden, wenn es
-      schon so ist (siehe Abschnitt darüber)
-- [ ] Nur melden, was wirklich angekommen ist
-
-### Auf KDE sieht man fast nichts – und das Programm sagt es nicht
-
-Von neun Merkmalen bringt Plasma **sechs ab Werk** mit. FENSTERRahmen
-ändert dort nur vier Kleinigkeiten. Wer »FW: Klassisch« anklickt und
-die Verwandlung erwartet, die GNOME erfährt, sieht **nichts
-geschehen** – nicht weil es kaputt ist, sondern weil Plasma schon so
-aussieht.
-
-Das steht in dieser Datei, aber nirgends im Programm. Der Benutzer
-sitzt vor dem Bildschirm, nicht vor der Datei.
-
-- [ ] Vor dem Anwenden sagen, wie wenig sich auf Plasma ändert – und
-      warum das eine gute Nachricht ist
-
-### Die Detailansicht in Dolphin kommt nicht an
-
-Gefunden am 23.11.2026 am Bildschirm, Plasma 6.8.3 / Dolphin aus
-Arch-aktuell.
-
-`anwenden` schreibt `ViewMode=2` nach `~/.config/dolphinrc`, meldet
-„erledigt" – und Dolphin öffnet trotzdem in der **Symbolansicht**. Die
-anderen drei Merkmale greifen: `ShowFullPath=true` zeigt den vollen
-Pfad in der Adressleiste, `SingleClick=false` und `Meta+E → Dolphin`
-stimmen.
-
-Zwei Vermutungen geprüft, beide falsch:
-
-1. `GlobalViewProps=true` in `dolphinrc` setzen – keine Wirkung.
-2. `~/.local/share/dolphin/view_properties/global/.directory` mit
-   `[Settings] ViewMode=2` schreiben – Dolphin **entfernt die Datei**
-   beim Start.
-
-Wo die heutige Dolphin-Fassung die Vorgabe-Ansicht führt, ist damit
-offen. Vermutlich hat sich der Ort geändert; der Schlüssel in
-`dolphinrc` stammt aus einer älteren Fassung.
-
-**Das betrifft nur die Anzeige, nichts geht kaputt** – aber das
-Programm meldet „erledigt" für etwas, das nicht geschieht, und das
-ist schlimmer als eine ehrliche Lücke.
-
-- [ ] Herausfinden, wo Dolphin 25.x die Vorgabe-Ansicht speichert, und
-      dorthin schreiben – oder das Merkmal als `BRAUCHT_PAKET`-artigen
-      Hinweis führen, solange es nicht geht
-- [ ] Gegenprobe auf Debian: dort ist Dolphin älter, möglicherweise
-      greift `dolphinrc` noch
+Was einmal da war, steht in der Historie: `git log -- fensterrahmen/plasma.py`.
 
 ## Eigener Unterbau statt fremder Erweiterungen
 
 Entschieden am 19.11.2026: FENSTERRahmen soll ohne Erweiterungen
-Dritter auskommen und sauber auf Debian/GNOME und Arch/KDE laufen.
-
-**Für Plasma ist das Ziel bereits erreicht** – dort kommen sechs der
-neun Merkmale ab Werk, ohne eine einzige Erweiterung. Die Arbeit
-betrifft nur GNOME.
+Dritter auskommen – auf Debian/GNOME und Arch/GNOME.
 
 Vier Erweiterungen wären zu ersetzen. Der vorhandene Umfang sagt
 wenig darüber, was wir davon brauchen:
@@ -556,7 +453,3 @@ nur als Merkzettel:
   einer späteren Fassung behoben wird, kann die Suche über die
   Erweiterungsordner in `erkennung.py` entfallen.
 
-- **Plasma stellt Vorgaben um.** `SingleClick` steht inzwischen ab Werk
-  auf `false`. Der Test `test_plasma_kann_das_meiste_schon` schlägt
-  fehl, wenn sich daran etwas ändert. Dann gehört das geprüft, nicht
-  die Zahl angepasst.

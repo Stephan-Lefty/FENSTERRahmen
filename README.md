@@ -4,7 +4,7 @@
 
 # FENSTERRahmen
 
-Eine vertraute Oberfläche für Umsteiger – auf GNOME **und** KDE Plasma.
+Eine vertraute Oberfläche für Umsteiger – auf **GNOME**.
 
 **Für Debian 13 und Arch/Manjaro.** Beide Systeme sind von Anfang an
 gemeint.
@@ -36,8 +36,8 @@ haben drei Probleme, und jedes allein wäre ein Ausschlussgrund:
 
 **Sie halten nicht.** Ein ersetztes Stylesheet überlebt kein
 GNOME-Upgrade. Eine dconf-Einstellung schon. FENSTERRahmen fasst nur
-Einstellungen an – deshalb bleibt alles stehen, was GNOME und Plasma an
-Verbesserungen nachliefern.
+Einstellungen an – deshalb bleibt alles stehen, was GNOME an
+Verbesserungen nachliefert.
 
 **Sie gehen nur halb.** Moderne GNOME-Programme (Dateien, Einstellungen)
 nutzen libadwaita und ignorieren GTK-Themes grundsätzlich. Der einzige
@@ -206,21 +206,24 @@ fensterrahmen erklaeren
 
 ## Die neun Merkmale
 
-| | GNOME | Plasma |
-|---|---|---|
-| Taskleiste am unteren Rand | **eigene Erweiterung** | ab Werk |
-| Startmenü mit Programmliste | **eigene Erweiterung** | ab Werk |
-| Fensterknöpfe rechts | Einstellung | ab Werk |
-| Alt+Tab einzelne Fenster | Einstellung | ab Werk |
-| Fenster rasten in Ecken ein | Tiling Assistant | ab Werk |
-| Doppelklick im Dateimanager | Einstellung | Einstellung |
-| Liste mit Spalten | Einstellung | Einstellung |
-| Symbole auf dem Schreibtisch | Desktop Icons NG | ab Werk |
-| Gewohnte Tastenkürzel | Einstellung | Einstellung |
+| | wie |
+|---|---|
+| Taskleiste am unteren Rand | **eigene Erweiterung** |
+| Startmenü mit Programmliste | **eigene Erweiterung** |
+| Fensterknöpfe rechts | Einstellung |
+| Alt+Tab einzelne Fenster | Einstellung |
+| Fenster rasten in Ecken ein | Tiling Assistant |
+| Doppelklick im Dateimanager | Einstellung |
+| Liste mit Spalten | Einstellung |
+| Symbole auf dem Schreibtisch | Desktop Icons NG |
+| Gewohnte Tastenkürzel | Einstellung |
 
-Plasma kann sechs der neun Dinge schon von sich aus. Das ist kein Mangel
-des Programms, sondern das Ergebnis – und es steht so im Bericht, damit
-niemand nach einem Fehler sucht, den es nicht gibt.
+**Warum nur GNOME?** Es gab bis zum 24.11.2026 ein zweites Backend für
+KDE Plasma. Plasma bringt sechs dieser neun Dinge ab Werk mit – und von
+den drei übrigen kamen zwei gar nicht an, weil sie an laufenden
+Diensten vorbei in Dateien geschrieben wurden. Ein halbes Backend ist
+schlechter als keines. Wer FENSTERRahmen auf Plasma startet, bekommt
+jetzt einen Satz, der das erklärt.
 
 Unter GNOME kommt dazu: ein Hintergrundbild passend zum Stil, ein
 eigenes Startsymbol und eine fast durchsichtige Leiste.
@@ -305,7 +308,7 @@ nötig wären. Das hat drei Folgen:
 
 - Der Trockenlauf ist nicht nachgebaut, sondern derselbe Code wie der
   Ernstfall, nur ohne den letzten Schritt.
-- Die Tests laufen ohne GNOME und ohne Plasma – auch auf GitHubs Läufer,
+- Die Tests laufen ohne GNOME – auch auf GitHubs Läufer,
   der keinen Desktop hat.
 - Der Benutzer kann vorher lesen, was passieren wird.
 
@@ -369,21 +372,17 @@ neue Anmeldung zeigt, was wirklich läuft.
 
 ## Testumgebung
 
-Unter `vm/` liegen die Rezepte für drei virtuelle Maschinen, auf denen
-sich beide Backends gegenprüfen lassen:
+Unter `vm/` liegen die Rezepte für zwei virtuelle Maschinen:
 
 ```
 vm/vm-anlegen.sh debian      # Debian 13 mit GNOME 48
 vm/vm-anlegen.sh arch-gnome  # Arch Linux mit aktuellem GNOME
-vm/vm-anlegen.sh arch        # Arch Linux mit KDE Plasma
 ```
 
 **Warum zweimal GNOME:** Debian 13 liefert GNOME 48 und wird es bis
 zum nächsten Stable liefern. Arch hat die aktuelle Fassung. Was dort
 bricht, bricht in zwei Jahren auch auf Debian – nur findet man es
-heute noch, solange man den Code im Kopf hat. Die dritte Maschine hat
-sich am ersten Tag bezahlt gemacht: drei Fehler, die auf Debian
-unsichtbar waren.
+heute noch, solange man den Code im Kopf hat.
 
 Alle installieren unbeaufsichtigt. Es sind Wegwerf-Maschinen mit
 offenem Passwort – nichts davon gehört auf einen echten Rechner.
@@ -393,8 +392,9 @@ Dateien hinein – beides über den qemu-guest-agent, ohne SSH.
 
 ## Stand
 
-Beide Backends laufen auf echten Systemen: GNOME 48 unter Debian 13,
-Plasma 6.7.5 unter Arch. 209 Tests, die ohne Desktop auskommen.
+Geprüft auf echten Systemen: GNOME 48 unter Debian 13 und GNOME 51
+unter Arch – beide scharf durchlaufen, nicht nur im Trockenlauf.
+198 Tests, die ohne Desktop auskommen.
 
 Die eigene Erweiterung trägt **GNOME 48 bis 51** – auf beiden Enden
 nachgesehen: Debian 13 mit 48.7 und Arch mit 51.1.
@@ -404,9 +404,7 @@ Startmenü, Suche, beide Menüs der rechten Maustaste, Symbolgrößen,
 Symbolsatzwechsel samt Ordnerfarbe, die Flächenvorschau und der Weg
 zurück zu GNOME.
 
-Offene Punkte stehen in der [TODO.md](TODO.md). Der größte: Das
-Plasma-Backend kennt die Stile und Leistenplätze noch nicht – dort ist
-die Leiste bisher nur „ist schon richtig".
+Offene Punkte stehen in der [TODO.md](TODO.md).
 
 ## Mitmachen
 

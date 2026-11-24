@@ -34,9 +34,7 @@ from .stand import (
 )
 from .sicherung import (
     hole_gnome_zurueck,
-    hole_plasma_zurueck,
     sichere_gnome,
-    sichere_plasma,
     sicherungsordner,
 )
 
@@ -76,8 +74,8 @@ def _desktop_bestimmen(gewuenscht: str | None) -> str:
     if unpassend is not None:
         name, begruendung = unpassend
         text = [
-            f"Hier läuft {name}. FENSTERRahmen stellt GNOME und KDE Plasma "
-            "ein – sonst nichts.",
+            f"Hier läuft {name}. FENSTERRahmen stellt GNOME ein – "
+            "sonst nichts.",
         ]
         if begruendung:
             text += ["", begruendung]
@@ -282,10 +280,7 @@ def _befehl_anwenden(args) -> int:
     else:
         print(f"Sichere den jetzigen Zustand nach {ordner} ...")
         try:
-            if desktop == "gnome":
-                sichere_gnome(ordner)
-            else:
-                sichere_plasma(ordner)
+            sichere_gnome(ordner)
         except RuntimeError as fehler:
             print(f"Abbruch: {fehler}", file=sys.stderr)
             return 1
@@ -436,8 +431,8 @@ def _sorge_fuer_hintergruende(desktop: str) -> None:
     zu den GNOME/Debian-Wallpapers dazupacken, damit die am selben
     Ort sind."
 
-    Nur unter GNOME: Plasma führt seine Hintergründe anders, und ein
-    Eintrag, der dort nichts bewirkt, gehört nicht geschrieben.
+    Nur unter GNOME - das ist der einzige Desktop, den dieses
+    Programm einstellt.
     """
     if desktop != "gnome":
         return
@@ -716,30 +711,17 @@ def _befehl_zurueck(args) -> int:
         )
         return 0
 
-    if not ordner.is_dir():
-        print(f"Keine Sicherung unter {ordner}.", file=sys.stderr)
-        return 1
-
-    zurueck, geloescht = hole_plasma_zurueck(ordner)
-    if not zurueck and not geloescht:
-        print(f"In {ordner} liegt nichts zum Zurückholen.", file=sys.stderr)
-        return 1
-
-    print(f"{zurueck} Datei(en) zurückgespielt, {geloescht} entfernt.")
-    if geloescht:
-        # Erklaeren, warum geloescht wurde - sonst sieht es nach einem
-        # Fehler aus.
-        print(
-            "Entfernt wurden Dateien, die es vor dem Lauf nicht gab. "
-            "Plasma legt sie erst an, wenn etwas vom Standard abweicht."
-        )
-    _sorge_fuer_menueeintraege("plasma", ORIGINAL)
-    print("Damit Plasma es übernimmt: abmelden und wieder anmelden.")
+    # HIERHER KOMMT MAN NICHT MEHR.
+    #
+    # Bis zum 24.11.2026 stand hier der Plasma-Zweig. Seit es nur noch
+    # ein Backend gibt, ist "desktop" immer "gnome" und der Zweig
+    # darueber kehrt zurueck. Der Rest bleibt als ehrliche Antwort
+    # fuer den Fall, dass jemand ein Backend ergaenzt und das
+    # Zurueckholen vergisst.
     print(
-        "Die Einträge unter Systemwerkzeuge bleiben – darüber geht es "
-        "jederzeit wieder zurück."
+        f"Für {desktop} gibt es kein Zurückholen.", file=sys.stderr
     )
-    return 0
+    return 1
 
 
 def _hintergrund_ist_von_uns() -> bool:
@@ -1032,8 +1014,7 @@ def _befehl_einstellungen(args) -> int:
     if not shutil.which("gnome-extensions"):
         print(
             "Das Einstellungsfenster gehört zur GNOME-Erweiterung.\n"
-            "Unter Plasma gibt es sie nicht – dort bringt der Desktop\n"
-            "seine eigenen Einstellungen mit.",
+            "Ohne GNOME gibt es sie nicht.",
             file=sys.stderr,
         )
         return 1
@@ -1239,12 +1220,12 @@ def _ordnerfarbe_zuruecksetzen(entferne_satz) -> int:
 def main(argv: list[str] | None = None) -> int:
     zerleger = argparse.ArgumentParser(
         prog="fensterrahmen",
-        description="Eine vertraute Oberfläche für Umsteiger - auf GNOME und KDE Plasma.",
+        description="Eine vertraute Oberfläche für Umsteiger - auf GNOME.",
     )
     zerleger.add_argument("--version", action="version", version=__version__)
 
     # --desktop haengt an beiden Stellen, damit beide Reihenfolgen
-    # gehen: "--desktop plasma bericht" UND "bericht --desktop plasma".
+    # gehen: "--desktop gnome bericht" UND "bericht --desktop gnome".
     # Nur am Hauptparser waere die zweite - die naheliegendere - ein
     # Fehler mit unverstaendlicher Meldung.
     #
@@ -1252,7 +1233,7 @@ def main(argv: list[str] | None = None) -> int:
     # demselben dest ueberschreibt der Unterbefehl den Wert des
     # Hauptparsers mit None, sobald dort nichts angegeben wurde - und
     # dann greift die Erkennung des laufenden Systems. Der Benutzer
-    # tippt "--desktop gnome" und bekommt Plasma. Gefunden am
+    # tippt "--desktop gnome" und bekommt den erkannten. Gefunden am
     # 18.11.2026 durch test_desktop_vor_und_nach_dem_unterbefehl; von
     # Hand faellt so etwas nur auf, wenn man beide Reihenfolgen
     # ausprobiert.

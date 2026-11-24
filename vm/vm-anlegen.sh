@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Legt die beiden Testumgebungen fuer FENSTERRahmen an.
+# Legt die Testumgebungen fuer FENSTERRahmen an.
 #
-#     ./vm-anlegen.sh debian    Debian 13 mit GNOME
-#     ./vm-anlegen.sh arch      Arch Linux mit KDE Plasma
-#     ./vm-anlegen.sh arch-gnome  Arch Linux mit GNOME (aktuelle Fassung)
+#     ./vm-anlegen.sh debian      Debian 13 mit GNOME
+#     ./vm-anlegen.sh arch-gnome  Arch Linux mit GNOME
+#
+# Es gab bis zum 24.11.2026 ein drittes Ziel "arch" mit KDE Plasma.
+# Mit dem Plasma-Backend ist es entfallen.
 #
 # Beide installieren unbeaufsichtigt. Wegwerf-VMs: Passwort "fenster",
 # Benutzer "test", automatische Anmeldung. Nichts davon gehoert auf
@@ -81,61 +83,7 @@ debian() {
         --wait -1
 }
 
-arch() {
-    # Arch kennt kein Preseed. Der Weg fuehrt ueber cloud-init, das in
-    # der releng-ISO enthalten ist (geprueft am 18.11.2026 in
-    # arch/pkglist.x86_64.txt: cloud-init 26.2-1). Die Seed-ISO nach
-    # der NoCloud-Spezifikation wird als zweites Laufwerk angehaengt -
-    # das kommt ohne HTTP-Server aus.
-    local seed="${BEREIT}/arch-seed.iso"
-    local werkstatt
-    werkstatt="$(mktemp -d)"
-
-    printf 'instance-id: fensterrahmen\nlocal-hostname: arch-kde\n' \
-        > "${werkstatt}/meta-data"
-
-    # Das Setup-Skript wird in user-data eingebettet. runcmd laeuft,
-    # wenn cloud-init fertig ist - damit ist das Warten auf
-    # pacman-init, das .automated_script.sh ausdruecklich anmahnt,
-    # schon erledigt.
-    {
-        printf '#cloud-config\n'
-        printf 'write_files:\n'
-        printf '  - path: /root/arch-kde-setup.sh\n'
-        printf '    permissions: "0755"\n'
-        printf '    content: |\n'
-        sed 's/^/      /' "${HIER}/arch-kde-setup.sh"
-        printf 'runcmd:\n'
-        printf '  - /root/arch-kde-setup.sh\n'
-    } > "${werkstatt}/user-data"
-
-    xorriso -as mkisofs -output "$seed" -volid CIDATA -joliet -rock \
-        "${werkstatt}/meta-data" "${werkstatt}/user-data" >/dev/null 2>&1
-    rm -rf "$werkstatt"
-
-    # UEFI, weil das Setup-Skript systemd-boot benutzt - zwei Zeilen
-    # statt einer GRUB-Einrichtung auf BIOS.
-    virt-install \
-        --connect qemu:///system \
-        --name FW-Arch-KDE \
-        --memory 4096 --vcpus 2 \
-        --cpu host-passthrough \
-        --boot uefi \
-        --disk "path=${VM_ORDNER}/FW-Arch-KDE.qcow2,size=25,format=qcow2,bus=virtio" \
-        --disk "path=${ISO_ORDNER}/archlinux-2026.11.01-x86_64.iso,device=cdrom,readonly=on" \
-        --disk "path=${seed},device=cdrom,readonly=on" \
-        --os-variant archlinux \
-        --graphics spice \
-        --video virtio \
-        --network network=default,model=virtio \
-        --noautoconsole
-}
-
 # Arch mit GNOME - die Gegenprobe zu Debians GNOME 48.
-#
-# Gewuenscht von Stephan am 20.11.2026: "Bevor wir auf KDE
-# weitermachen, wuerde ich jetzt doch eher Arch + GNOME in der
-# aktuellen Version testen."
 #
 # Der Sinn dahinter: Debian 13 liefert GNOME 48 und wird es bis zum
 # naechsten Stable liefern. Arch hat die aktuelle Fassung. Was dort
@@ -186,7 +134,6 @@ arch_gnome() {
 
 case "${1:-}" in
     debian) debian ;;
-    arch)   arch ;;
     arch-gnome) arch_gnome ;;
-    *)      echo "Aufruf: $0 {debian|arch|arch-gnome}" >&2; exit 2 ;;
+    *)      echo "Aufruf: $0 {debian|arch-gnome}" >&2; exit 2 ;;
 esac

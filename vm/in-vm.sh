@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Fuehrt einen Befehl in einer Test-VM aus und gibt die Ausgabe zurueck.
 #
-#     ./in-vm.sh FW-Arch-KDE whoami
-#     ./in-vm.sh --als-benutzer FW-Arch-KDE 'echo $XDG_CURRENT_DESKTOP'
+#     ./in-vm.sh FW-Arch-GNOME whoami
+#     ./in-vm.sh --als-benutzer FW-Arch-GNOME 'echo $XDG_CURRENT_DESKTOP'
 #
 # Laeuft ueber den qemu-guest-agent, nicht ueber SSH. Grund: Die
 # Test-VMs haben keinen SSH-Dienst und sollen auch keinen bekommen -
@@ -40,18 +40,16 @@ if [ "$ALS_BENUTZER" = "1" ]; then
     #
     # "su - test -c ..." startet eine Anmeldesitzung ohne Bezug zur
     # grafischen. XDG_CURRENT_DESKTOP ist dort leer, und
-    # DBUS_SESSION_BUS_ADDRESS zeigt auf nichts. gsettings und
-    # kwriteconfig6 laufen dann fehlerfrei durch und schreiben ins
-    # Leere - der haeufigste Grund fuer "das Skript lief, geaendert
-    # hat sich nichts".
+    # DBUS_SESSION_BUS_ADDRESS zeigt auf nichts. gsettings laeuft
+    # dann fehlerfrei durch und schreibt ins Leere - der haeufigste
+    # Grund fuer "das Skript lief, geaendert hat sich nichts".
     #
     # /proc/<pid>/environ des Shell-Prozesses hat genau die Variablen
     # einer echten Sitzung. Das ist naeher am Ernstfall als jede
     # nachgebaute Liste.
     HUELLE=$(cat <<SKRIPT
 set -e
-P=\$(pgrep -u ${BENUTZER} -x plasmashell 2>/dev/null | head -1)
-[ -z "\$P" ] && P=\$(pgrep -u ${BENUTZER} -x gnome-shell 2>/dev/null | head -1)
+P=\$(pgrep -u ${BENUTZER} -x gnome-shell 2>/dev/null | head -1)
 if [ -z "\$P" ]; then
     echo "Keine grafische Sitzung von ${BENUTZER} gefunden." >&2
     exit 3

@@ -24,9 +24,9 @@ def test_version(capsys):
 
 def test_bericht_laeuft_ohne_desktop(capsys):
     """--desktop ersetzt die Erkennung - so laeuft es auch in der CI."""
-    assert main(["bericht", "--desktop", "plasma"]) == 0
+    assert main(["bericht", "--desktop", "gnome"]) == 0
     ausgabe = capsys.readouterr().out
-    assert "KDE Plasma" in ausgabe
+    assert "GNOME" in ausgabe
     assert "Taskleiste" in ausgabe
 
 
@@ -49,31 +49,48 @@ def test_unbekannter_desktop_wird_abgewiesen():
         main(["bericht", "--desktop", "windows"])
 
 
+#: Was einen Zustand VERAENDERT. Alles andere liest nur.
+SCHREIBENDE_BEFEHLE = (
+    ("gsettings", "set"),
+    ("gsettings", "reset"),
+    ("dconf", "write"),
+    ("dconf", "load"),
+    ("dconf", "reset"),
+    ("gnome-extensions", "enable"),
+    ("gnome-extensions", "disable"),
+)
+
+
 def test_anwenden_ohne_wirklich_aendert_nichts(capsys, monkeypatch):
-    """Der Trockenlauf darf keinen Unterprozess starten.
+    """Der Trockenlauf darf nichts verändern.
 
-    Geprüft wird das scharf: subprocess.run wird durch etwas ersetzt,
-    das bei Aufruf den Test zum Scheitern bringt.
+    Geprüft wird das scharf: subprocess.run wird ersetzt, und jeder
+    SCHREIBENDE Befehl bringt den Test zum Scheitern.
+
+    LESEN IST ERLAUBT, und das ist der Unterschied zur ersten
+    Fassung. Die verbot jeden Unterprozess - das ging nur, solange
+    der Test gegen Plasma lief, wo der Bericht sich mit shutil.which
+    begnügt. Das GNOME-Backend fragt gsettings, was eingestellt ist;
+    ohne diese Abfrage gäbe es gar keinen Bericht. Ein Verbot des
+    Lesens hätte also nicht den Trockenlauf geprüft, sondern ihn
+    unmöglich gemacht.
     """
+    import subprocess as sp
 
-    def niemals(*args, **kwargs):
-        raise AssertionError("Der Trockenlauf hat einen Befehl ausgeführt")
+    echt = sp.run
 
-    monkeypatch.setattr("fensterrahmen.__main__.subprocess.run", niemals)
+    def wachen(befehl, *args, **kwargs):
+        teile = list(befehl) if isinstance(befehl, (list, tuple)) else [str(befehl)]
+        for erstes, zweites in SCHREIBENDE_BEFEHLE:
+            if teile[:2] == [erstes, zweites]:
+                raise AssertionError(
+                    f"Der Trockenlauf hat geschrieben: {' '.join(teile)}"
+                )
+        return echt(befehl, *args, **kwargs)
 
-    # OHNE DIESE ZEILE PRUEFT DER TEST DEN RECHNER, NICHT DAS
-    # PROGRAMM.
-    #
-    # Fehlt kwriteconfig6, meldet Plasma "braucht ein Paket" statt
-    # "umzustellen" - und wo nichts umzustellen ist, gibt es auch
-    # keinen Trockenlauf, sondern "Nichts zu tun." Auf Stephans
-    # Rechner ist KDE installiert, auf dem CI-Rechner nicht: lokal
-    # gruen, dort rot, seit dem 21.11.2026 unbemerkt.
-    monkeypatch.setattr(
-        "fensterrahmen.erkennung.shutil.which", lambda name: f"/usr/bin/{name}"
-    )
+    monkeypatch.setattr("fensterrahmen.__main__.subprocess.run", wachen)
 
-    assert main(["anwenden", "--desktop", "plasma"]) == 0
+    assert main(["anwenden", "--desktop", "gnome"]) == 0
     ausgabe = capsys.readouterr().out
     assert "TROCKENLAUF" in ausgabe
     assert "--wirklich" in ausgabe
@@ -81,9 +98,9 @@ def test_anwenden_ohne_wirklich_aendert_nichts(capsys, monkeypatch):
 
 def test_trockenlauf_zeigt_die_vollstaendigen_befehle(capsys):
     """Zustimmen kann nur, wer sieht, wozu."""
-    main(["anwenden", "--desktop", "plasma"])
+    main(["anwenden", "--desktop", "gnome"])
     ausgabe = capsys.readouterr().out
-    assert "kwriteconfig6" in ausgabe
+    assert "gsettings" in ausgabe
 
 
 def test_erklaeren_nennt_jedes_merkmal(capsys):
@@ -211,7 +228,7 @@ def test_warten_haengt_an_allen_unterbefehlen(monkeypatch, capsys):
     eingaben = []
     monkeypatch.setattr("builtins.input", lambda *a: eingaben.append(a) or "")
 
-    main(["bericht", "--desktop", "plasma", "--warten"])
+    main(["bericht", "--desktop", "gnome", "--warten"])
     assert eingaben, "Es wurde nicht gewartet"
 
 
@@ -220,7 +237,7 @@ def test_ohne_warten_wird_nicht_gewartet(monkeypatch):
         raise AssertionError("Es wurde gewartet, obwohl --warten fehlt")
 
     monkeypatch.setattr("builtins.input", niemals)
-    main(["bericht", "--desktop", "plasma"])
+    main(["bericht", "--desktop", "gnome"])
 
 
 def test_zurueck_eintrag_nennt_den_desktop(tmp_path, monkeypatch):
@@ -405,10 +422,14 @@ def test_gruppe_nimmt_alle_eintraege_auf():
 
 
 def test_gruppe_nur_unter_gnome():
-    """Plasma hat keine app-folders - dort wäre es ein Fehlschlag."""
+    """app-folders gibt es nur unter GNOME.
+
+    Fuer jeden anderen Wert kommen keine Schritte heraus - sonst
+    liefe ein gsettings-Aufruf ins Leere.
+    """
     from fensterrahmen.stand import gruppe_schritte
 
-    assert gruppe_schritte("plasma") == []
+    assert gruppe_schritte("irgendwas-anderes") == []
 
 
 def test_gruppe_ueberschreibt_andere_nicht():

@@ -148,9 +148,7 @@ echo "     $(ls "$ZIEL_BILDER"/*.png | wc -l) Bilder nach $ZIEL_BILDER"
 
 # ------------------------------------------------ 3. Die Erweiterung
 #
-# Nur unter GNOME. Unter Plasma gibt es nichts zu installieren -
-# dort bringt der Desktop Leiste und Startmenue selbst mit, und
-# eine GNOME-Erweiterung laege nur herum.
+# Nur unter GNOME. Auf jedem anderen Desktop laege sie nur herum.
 echo "3/4  Die Erweiterung"
 if [ "${XDG_CURRENT_DESKTOP:-}" = "" ] || \
    echo "${XDG_CURRENT_DESKTOP:-}" | grep -qi gnome; then

@@ -8,7 +8,7 @@ name = "fensterrahmen"
 # hier zu wiederholen ging bei MailBurg schief: pyproject.toml blieb bei
 # 0.1.0 stehen, waehrend das Programm laengst etwas anderes meldete.
 dynamic = ["version"]
-description = "Eine vertraute Oberfläche für Umsteiger – auf GNOME und KDE Plasma"
+description = "Eine vertraute Oberfläche für Umsteiger – auf GNOME"
 readme = "README.md"
 # 3.11 als Untergrenze. Debian 13 bringt 3.13 mit, Arch und Manjaro
 # 3.14 - beide liegen darüber, und darunter wurde nichts erprobt.
@@ -16,7 +16,7 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Stephan Rösner" }]
-keywords = ["gnome", "kde", "plasma", "desktop", "linux", "debian", "arch"]
+keywords = ["gnome", "desktop", "linux", "debian", "arch"]
 
 classifiers = [
     # Nur, was tatsächlich im Betrieb erprobt ist.
@@ -31,7 +31,7 @@ classifiers = [
 
 # Keine Laufzeitabhängigkeiten aus PyPI. Was FENSTERRahmen braucht,
 # bringt Python selbst mit - und die Werkzeuge, die es aufruft
-# (gsettings, kwriteconfig6), gehören zum jeweiligen Desktop und nicht
+# (gsettings), gehören zum Desktop und nicht
 # in eine Paketliste.
 dependencies = []
 

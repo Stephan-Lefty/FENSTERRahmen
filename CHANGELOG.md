@@ -6,6 +6,37 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### KDE Plasma ist entfernt
+
+Entschieden von Stephan am 24.11.2026: **FENSTERRahmen ist eine
+GNOME-Sache** – für Debian und für Arch.
+
+Es gab seit dem Anfang ein zweites Backend für KDE Plasma. Der erste
+scharfe Lauf am 23.11.2026 hat gezeigt, warum es besser weg ist:
+
+- Plasma bringt **sechs von neun** Merkmalen ab Werk mit. Wer »FW:
+  Klassisch« anklickt, sieht nichts geschehen – und das Programm sagt
+  nicht, warum.
+- Von den drei übrigen kamen **zwei gar nicht an**: Dolphins
+  Detailansicht und Super+E. Beide wurden in Dateien geschrieben,
+  während der zuständige Dienst sie im Speicher hält und selbst
+  schreibt. `kglobalaccel` lief dabei nicht einmal.
+- Gemeldet wurde trotzdem »4 von 4 erledigt«.
+
+Ein halbes Backend, das Erledigtes meldet, ist schlechter als keines.
+
+**Wer FENSTERRahmen jetzt auf KDE startet**, bekommt einen Satz aus
+`BEKANNT_UNPASSEND` – wie bei Cinnamon, Xfce, MATE, LXQt und Budgie.
+Mit Begründung: sechs der neun Dinge kann Plasma selbst.
+
+Entfernt: `fensterrahmen/plasma.py`, `tests/test_plasma.py`,
+`vm/arch-kde-setup.sh`, das VM-Ziel `arch`, die Plasma-Zweige in
+`sicherung.py` und `__main__.py`. 198 Tests, grün – auch ohne
+installiertes GNOME.
+
+Was einmal da war, steht in der Historie:
+`git log -- fensterrahmen/plasma.py`.
+
 Zwei Funde aus dem ersten scharfen Lauf auf Debian 13 (GNOME 48) und
 Arch (GNOME 51) am 23.11.2026. Beide betreffen Rechner, auf denen
 vorher FENSTERWechsel lief.

@@ -7,7 +7,7 @@ import pytest
 from fensterrahmen.erkennung import EchteUmgebung, erkenne_desktop, erstelle_bericht
 from fensterrahmen.merkmale import SCHLUESSEL
 
-from .attrappe import gnome_vollstaendig, plasma_vollstaendig
+from .attrappe import gnome_vollstaendig
 
 
 @pytest.mark.parametrize(
@@ -15,13 +15,14 @@ from .attrappe import gnome_vollstaendig, plasma_vollstaendig
     [
         ({"XDG_CURRENT_DESKTOP": "GNOME"}, "gnome"),
         ({"XDG_CURRENT_DESKTOP": "ubuntu:GNOME"}, "gnome"),
-        ({"XDG_CURRENT_DESKTOP": "KDE"}, "plasma"),
-        ({"XDG_CURRENT_DESKTOP": "plasma"}, "plasma"),
         # Mehrteilige Werte: der zweite Teil zaehlt genauso.
-        ({"XDG_CURRENT_DESKTOP": "X-Generic:KDE"}, "plasma"),
+        ({"XDG_CURRENT_DESKTOP": "X-Generic:GNOME"}, "gnome"),
         # Zweiter Versuch ueber XDG_SESSION_DESKTOP.
-        ({"XDG_SESSION_DESKTOP": "plasmawayland"}, "plasma"),
         ({"XDG_SESSION_DESKTOP": "gnome-xorg"}, "gnome"),
+        # KDE wird NICHT mehr erkannt - es gibt kein Backend dafuer.
+        # Der Hinweis kommt stattdessen aus BEKANNT_UNPASSEND.
+        ({"XDG_CURRENT_DESKTOP": "KDE"}, None),
+        ({"XDG_SESSION_DESKTOP": "plasmawayland"}, None),
     ],
 )
 def test_erkennung_aus_der_umgebung(variablen, erwartet):
@@ -40,7 +41,7 @@ def test_erkennung_aus_der_umgebung(variablen, erwartet):
 def test_unbekannter_desktop_wird_nicht_geraten(variablen):
     """Lieber None als eine geratene Antwort.
 
-    Auf einem Rechner koennen GNOME und Plasma beide installiert sein.
+    Auf einem Rechner koennen mehrere Desktops installiert sein.
     Ein Rueckfall auf "ist gnome-shell da?" waere dort falsch - und
     zwar unbemerkt.
     """
@@ -71,7 +72,7 @@ def test_range_ausgabe_zerlegen(ausgabe, erwartet):
 
 @pytest.mark.parametrize(
     "desktop,umgebung",
-    [("gnome", gnome_vollstaendig()), ("plasma", plasma_vollstaendig())],
+    [("gnome", gnome_vollstaendig())],
 )
 def test_bericht_deckt_den_ganzen_katalog_ab(desktop, umgebung):
     bericht = erstelle_bericht(desktop, umgebung)
@@ -112,7 +113,7 @@ def test_unterstuetzte_desktops_gelten_nicht_als_unpassend():
     """Sonst stünde der Hinweis dort, wo alles in Ordnung ist."""
     from fensterrahmen.erkennung import unpassender_desktop
 
-    for wert in ("GNOME", "ubuntu:GNOME", "KDE", "plasma"):
+    for wert in ("GNOME", "ubuntu:GNOME"):
         assert unpassender_desktop({"XDG_CURRENT_DESKTOP": wert}) is None
 
 
@@ -124,3 +125,19 @@ def test_auch_ohne_begruendung_wird_gewarnt():
     name, begruendung = unpassender_desktop({"XDG_CURRENT_DESKTOP": "LXQt"})
     assert name == "LXQt"
     assert begruendung is None
+
+
+def test_kde_gilt_jetzt_als_unpassend():
+    """Seit dem 24.11.2026 gibt es kein Plasma-Backend mehr.
+
+    Wer FENSTERRahmen auf KDE startet, soll einen Satz bekommen und
+    nicht vier Knoepfe, von denen zwei nichts tun. Der Grund steht in
+    der Begruendung: Plasma bringt sechs von neun Merkmalen ab Werk
+    mit.
+    """
+    from fensterrahmen.erkennung import unpassender_desktop
+
+    for wert in ("KDE", "plasma", "X-Generic:KDE"):
+        treffer = unpassender_desktop({"XDG_CURRENT_DESKTOP": wert})
+        assert treffer is not None, wert
+        assert treffer[0] == "KDE Plasma"

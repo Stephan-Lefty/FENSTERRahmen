@@ -4,8 +4,8 @@ Gefragt von Stephan am 20.11.2026: "Ist die GNOME-Edition dann
 unabhängig von der Distribution?"
 
 Fast. Alles, was FENSTERRahmen *tut*, ist es längst: ``gsettings``
-und ``kwriteconfig6`` gibt es überall gleich, und die Schlüssel
-gehören GNOME und Plasma, nicht Debian.
+gibt es überall gleich, und die Schlüssel gehören GNOME, nicht
+Debian.
 
 Distributionsabhängig ist nur, was FENSTERRahmen *sagt* – die
 Hinweise auf fehlende Pakete. Ein Hinweis ``sudo apt install

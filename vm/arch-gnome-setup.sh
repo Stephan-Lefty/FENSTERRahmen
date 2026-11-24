@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unbeaufsichtigte Arch-Installation mit KDE GNOME - Testumgebung fuer
+# Unbeaufsichtigte Arch-Installation mit GNOME - Testumgebung fuer
 # FENSTERRahmen.
 #
 # WICHTIG: Wegwerf-VM. Das Passwort steht im Klartext darunter und ist
@@ -114,8 +114,7 @@ mount --mkdir "${PLATTE}1" /mnt/boot
 melde "Grundsystem und GNOME installieren"
 # EINZELPAKETE STATT DER GRUPPE "gnome". Bei einer Paketgruppe fragt
 # pacstrap interaktiv nach der Auswahl, und das haengt eine
-# unbeaufsichtigte Installation auf - derselbe Grund wie bei
-# gnome-meta im KDE-Rezept.
+# unbeaufsichtigte Installation auf.
 #
 # Bewusst knapp gehalten: Diese VM soll FENSTERRahmen pruefen, nicht
 # GNOME vollstaendig abbilden. Was fehlt, faellt beim Pruefen auf und

@@ -37,7 +37,7 @@ pkgname=fensterrahmen
 pkgver=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' \
     "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/fensterrahmen/__init__.py")
 pkgrel=1
-pkgdesc="Eine vertraute Oberfläche für Umsteiger – auf GNOME und KDE Plasma"
+pkgdesc="Eine vertraute Oberfläche für Umsteiger – auf GNOME"
 arch=('any')
 url="https://github.com/Stephan-Lefty/FENSTERRahmen"
 license=('MIT')
@@ -46,9 +46,11 @@ license=('MIT')
 # Zuruecknehmen, desktop-file-utils fuer den Anwendungsindex.
 depends=('python' 'python-gobject' 'dconf' 'desktop-file-utils')
 
-# gnome-shell ist kein depends: Das Programm laeuft auch unter
-# Plasma, und dort waere GNOME mitzuziehen eine Zumutung. Was
-# fehlt, meldet "fensterrahmen bericht" samt Installationsbefehl.
+# gnome-shell ist bewusst kein depends, obwohl FENSTERRahmen seit
+# dem 24.11.2026 nur noch GNOME einstellt: Das Paket laesst sich so
+# auch auf einem Rechner einspielen, auf dem GNOME erst noch
+# installiert wird. Was fehlt, meldet "fensterrahmen bericht" samt
+# Installationsbefehl - und zwar bevor etwas schiefgeht.
 optdepends=(
     'gnome-shell: für die eigene Leiste und das Startmenü'
     'python-nautilus: für die Ordnerfarbe im Kontextmenü'

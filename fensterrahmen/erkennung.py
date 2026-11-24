@@ -11,18 +11,28 @@ import os
 import shutil
 import subprocess
 
-from . import gnome, plasma
+from . import gnome
 from .backend import LEISTE_UNTEN, STIL_LINKS, Bericht, Umgebung
 from .merkmale import KATALOG
 
+#: FENSTERRahmen stellt GNOME ein - und sonst nichts.
+#:
+#: Es gab bis zum 24.11.2026 ein zweites Backend fuer KDE Plasma. Es
+#: ist entfernt worden, und der Grund steht in der Liste unten: Plasma
+#: bringt sechs von neun Merkmalen ab Werk mit, und von den
+#: verbleibenden drei kamen zwei gar nicht an, weil sie an laufenden
+#: Diensten vorbei in Dateien geschrieben wurden.
+#:
+#: Ein halbes Backend ist schlechter als keines. Wer Plasma benutzt,
+#: bekommt jetzt einen klaren Satz statt vier Knoepfe, von denen zwei
+#: nichts tun.
 BACKENDS = {
     "gnome": gnome,
-    "plasma": plasma,
 }
 
 
 def erkenne_desktop(umgebungsvariablen: dict[str, str] | None = None) -> str | None:
-    """Liefert 'gnome', 'plasma' oder None.
+    """Liefert 'gnome' oder None.
 
     XDG_CURRENT_DESKTOP ist die Variable, die alle Desktops setzen; sie
     kann mehrere durch Doppelpunkt getrennte Werte enthalten
@@ -42,16 +52,12 @@ def erkenne_desktop(umgebungsvariablen: dict[str, str] | None = None) -> str | N
     for teil in teile:
         if teil in ("gnome", "gnome-classic", "unity"):
             return "gnome"
-        if teil in ("kde", "plasma"):
-            return "plasma"
 
     # XDG_SESSION_DESKTOP als zweiter Versuch - manche Anmeldedienste
     # setzen nur diese.
     zweit = umgebungsvariablen.get("XDG_SESSION_DESKTOP", "").strip().lower()
     if zweit in ("gnome", "gnome-xorg"):
         return "gnome"
-    if zweit in ("kde", "plasma", "plasmax11", "plasmawayland"):
-        return "plasma"
 
     return None
 
@@ -92,6 +98,16 @@ BEKANNT_UNPASSEND = {
     ),
     "lxqt": ("LXQt", None),
     "budgie": ("Budgie", None),
+    "kde": (
+        "KDE Plasma",
+        "Plasma bringt sechs von neun Merkmalen ab Werk mit: Leiste "
+        "unten, Startmenü mit Kategorien, Fensterknöpfe rechts, Alt+Tab "
+        "für einzelne Fenster, Einrasten am Rand und Symbole auf dem "
+        "Schreibtisch. Nachgesehen an Plasma 6.8.3. Für die drei "
+        "übrigen gibt es die Systemeinstellungen – dort stehen sie an "
+        "einer Stelle, die Plasma auch wirklich liest.",
+    ),
+    "plasma": ("KDE Plasma", None),
 }
 
 

@@ -9,7 +9,7 @@ Das hat drei Folgen, und alle drei sind der Grund fuer den Aufwand:
 1. Der Trockenlauf ist nicht nachgebaut, sondern dasselbe wie der echte
    Lauf - nur ohne den letzten Schritt. Ein Trockenlauf, der einen
    eigenen Codeweg hat, zeigt irgendwann etwas anderes als der Ernstfall.
-2. Die Tests laufen ohne GNOME und ohne Plasma. GitHubs Ubuntu-Laeufer
+2. Die Tests laufen ohne GNOME. GitHubs Ubuntu-Laeufer
    hat keinen Desktop; ein Backend, das selbst gsettings aufruft, waere
    dort nicht pruefbar - und damit ungeprueft.
 3. Der Benutzer kann vorher lesen, was passieren wird. Bei einem
@@ -33,8 +33,8 @@ class Stand(Enum):
     SCHON_SO = "schon so"
     """Der Desktop macht das von Haus aus. Keine Schritte, kein Mangel.
 
-    Plasma trifft das oft. Das ist keine Luecke im Backend, sondern
-    der Grund, warum Plasma fuer Umsteiger der kuerzere Weg ist.
+    Keine Luecke im Backend, sondern eine gute Nachricht: ein
+    Handgriff weniger.
     """
 
     FEHLT = "fehlt"

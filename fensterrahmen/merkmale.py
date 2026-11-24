@@ -2,7 +2,7 @@
 
 Hier steht, WAS eine vertraute Oberflaeche ausmacht, und zwar ohne ein
 Wort darueber, wie man es einstellt. Das Wie steht in den Backends
-(gnome.py, plasma.py).
+(gnome.py).
 
 Warum diese Trennung: Ein einziges Skript mit "if desktop == gnome"
 haette an jeder Stelle zwei Zweige, und der zweite bleibt bei jeder

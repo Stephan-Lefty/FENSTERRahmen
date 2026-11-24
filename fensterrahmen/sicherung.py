@@ -16,11 +16,6 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-# Plasmas Einstellungen liegen in mehreren Dateien. Die hier fassen
-# alles an, was dieses Programm aendert - mehr zu sichern waere
-# Beruhigung, nicht Vorsorge.
-PLASMA_DATEIEN = ("kdeglobals", "dolphinrc", "kglobalshortcutsrc", "kwinrc")
-
 # Die dconf-Pfade, die das GNOME-Backend anfasst.
 #
 # Sie werden beim Zurueckholen ZUERST GELOESCHT und danach aus dem
@@ -33,8 +28,7 @@ PLASMA_DATEIEN = ("kdeglobals", "dolphinrc", "kglobalshortcutsrc", "kwinrc")
 # nicht, auch nicht mit ab- und anmelden"): org.gnome.shell
 # enabled-extensions war vor dem Lauf leer (Vorgabe), taucht deshalb
 # im Abzug nicht auf - und die vier Erweiterungen blieben nach dem
-# Zurueckholen eingeschaltet. Derselbe Fall wie bei Plasma mit
-# "dolphinrc gab es vorher nicht", nur in dconf statt in Dateien.
+# Zurueckholen eingeschaltet.
 #
 # Loeschen UND laden ergibt zusammen den Ausgangszustand: Was vorher
 # gesetzt war, steht im Abzug und kommt zurueck; was nicht drinsteht,
@@ -233,67 +227,3 @@ def hole_gnome_zurueck(
     _schreib_eigene_einstellungen(eigene, ausfuehren)
 
     return geleert, 1
-
-
-def hole_plasma_zurueck(ordner: Path, ziel: Path | None = None) -> tuple[int, int]:
-    """Spielt die Dateikopien zurueck.
-
-    Liefert (zurueckgespielt, geloescht).
-
-    Der zweite Wert ist der Grund, warum diese Funktion ueberhaupt
-    noetig ist und nicht einfach "cp -r" reicht: Plasma legt seine
-    Konfigurationsdateien erst an, wenn eine Einstellung vom Standard
-    abweicht. Eine Datei, die es vor dem Lauf NICHT gab, muss beim
-    Zurueckholen geloescht werden - nicht wiederhergestellt. Sonst
-    bleibt eine Datei zurueck, die FENSTERRahmen selbst erzeugt hat,
-    und der Zustand ist nicht der von vorher.
-
-    Diese Merkzettel legt sichere_plasma() als "<name>.gab-es-nicht" ab.
-    """
-    ziel = ziel or Path(
-        os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    )
-    zurueckgespielt = 0
-    geloescht = 0
-
-    for name in PLASMA_DATEIEN:
-        kopie = ordner / name
-        merkzettel = ordner / f"{name}.gab-es-nicht"
-        am_ziel = ziel / name
-
-        if kopie.is_file():
-            am_ziel.parent.mkdir(parents=True, exist_ok=True)
-            am_ziel.write_bytes(kopie.read_bytes())
-            zurueckgespielt += 1
-        elif merkzettel.is_file() and am_ziel.is_file():
-            am_ziel.unlink()
-            geloescht += 1
-
-    return zurueckgespielt, geloescht
-
-
-def sichere_plasma(ziel: Path, quelle: Path | None = None) -> Sicherung:
-    """Kopiert die Konfigurationsdateien, die wir anfassen.
-
-    Fehlende Dateien sind kein Fehler: Plasma legt sie erst an, wenn
-    eine Einstellung vom Standard abweicht. Eine Datei, die es nicht
-    gibt, wird beim Zurueckholen geloescht - das ist der richtige
-    Gegenwert zu "gab es vorher nicht".
-    """
-    quelle = quelle or Path(
-        os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    )
-    ziel.mkdir(parents=True, exist_ok=True)
-    gesichert: list[Path] = []
-
-    for name in PLASMA_DATEIEN:
-        herkunft = quelle / name
-        kopie = ziel / name
-        if herkunft.is_file():
-            kopie.write_bytes(herkunft.read_bytes())
-            gesichert.append(kopie)
-        else:
-            # Merkzettel: Diese Datei gab es vorher nicht.
-            (ziel / f"{name}.gab-es-nicht").write_text("", encoding="utf-8")
-
-    return Sicherung(ziel, tuple(gesichert))

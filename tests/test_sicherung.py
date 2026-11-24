@@ -17,10 +17,7 @@ from fensterrahmen.sicherung import (
     EIGENER_PFAD,
     GNOME_PFADE,
     hole_gnome_zurueck,
-    PLASMA_DATEIEN,
-    hole_plasma_zurueck,
     sichere_gnome,
-    sichere_plasma,
     sicherungsordner,
 )
 
@@ -51,80 +48,6 @@ def test_gnome_ohne_sicherung_wird_nichts_geaendert(tmp_path):
 
     with pytest.raises(RuntimeError, match="ohne Sicherung"):
         sichere_gnome(tmp_path, ausfuehren=scheitert)
-
-
-# ------------------------------------------------------------ Plasma
-
-
-def test_plasma_sichert_vorhandene_dateien(tmp_path):
-    quelle = tmp_path / "config"
-    quelle.mkdir()
-    (quelle / "kdeglobals").write_text("[KDE]\nSingleClick=true\n")
-
-    ziel = tmp_path / "sicherung"
-    sicherung = sichere_plasma(ziel, quelle=quelle)
-
-    assert len(sicherung.dateien) == 1
-    assert (ziel / "kdeglobals").read_text() == "[KDE]\nSingleClick=true\n"
-
-
-def test_plasma_merkt_sich_fehlende_dateien(tmp_path):
-    """Der Merkzettel ist der Kern des Rückwegs.
-
-    Plasma legt seine Dateien erst an, wenn etwas vom Standard
-    abweicht. Ohne Merkzettel bliebe nach dem Zurückholen eine Datei
-    stehen, die FENSTERRahmen selbst erzeugt hat.
-    """
-    quelle = tmp_path / "config"
-    quelle.mkdir()
-    ziel = tmp_path / "sicherung"
-
-    sichere_plasma(ziel, quelle=quelle)
-
-    for name in PLASMA_DATEIEN:
-        assert (ziel / f"{name}.gab-es-nicht").is_file()
-
-
-def test_zurueckholen_stellt_den_inhalt_wieder_her(tmp_path):
-    quelle = tmp_path / "config"
-    quelle.mkdir()
-    (quelle / "kdeglobals").write_text("vorher\n")
-
-    ordner = tmp_path / "sicherung"
-    sichere_plasma(ordner, quelle=quelle)
-
-    # Jetzt verändern, so wie es ein Lauf täte.
-    (quelle / "kdeglobals").write_text("nachher\n")
-
-    zurueck, geloescht = hole_plasma_zurueck(ordner, ziel=quelle)
-    assert zurueck == 1
-    assert geloescht == 0
-    assert (quelle / "kdeglobals").read_text() == "vorher\n"
-
-
-def test_zurueckholen_entfernt_neu_entstandene_dateien(tmp_path):
-    """Der wichtigste Fall - und der, den ein simples Kopieren verfehlt."""
-    quelle = tmp_path / "config"
-    quelle.mkdir()
-    # dolphinrc gibt es vorher NICHT.
-    ordner = tmp_path / "sicherung"
-    sichere_plasma(ordner, quelle=quelle)
-
-    # Der Lauf legt sie an.
-    (quelle / "dolphinrc").write_text("[General]\nViewMode=2\n")
-
-    zurueck, geloescht = hole_plasma_zurueck(ordner, ziel=quelle)
-    assert zurueck == 0
-    assert geloescht == 1
-    assert not (quelle / "dolphinrc").exists()
-
-
-def test_zurueckholen_ohne_sicherung_meldet_null(tmp_path):
-    leer = tmp_path / "leer"
-    leer.mkdir()
-    ziel = tmp_path / "config"
-    ziel.mkdir()
-    assert hole_plasma_zurueck(leer, ziel=ziel) == (0, 0)
 
 
 # ------------------------------------------- GNOME zurückholen

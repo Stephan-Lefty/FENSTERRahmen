@@ -6,6 +6,36 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### KDE Plasma has been removed
+
+Stephan's decision on 24 Nov 2026: **FENSTERRahmen is a GNOME tool** –
+for Debian and for Arch.
+
+There had been a second backend for KDE Plasma from the start. The
+first real run on 23 Nov 2026 showed why it is better gone:
+
+- Plasma brings **six of the nine** features out of the box. Click
+  "FW: Classic" and nothing happens – and the program does not say why.
+- Of the remaining three, **two never arrived**: Dolphin's details view
+  and Super+E. Both were written into files while the responsible
+  service keeps them in memory and writes the file itself.
+  `kglobalaccel` was not even running.
+- It still reported "4 of 4 done".
+
+Half a backend that reports success is worse than none.
+
+**Anyone starting FENSTERRahmen on KDE now** gets a sentence from
+`BEKANNT_UNPASSEND` – as with Cinnamon, Xfce, MATE, LXQt and Budgie,
+with a reason: Plasma can do six of the nine itself.
+
+Removed: `fensterrahmen/plasma.py`, `tests/test_plasma.py`,
+`vm/arch-kde-setup.sh`, the `arch` VM target, and the Plasma branches
+in `sicherung.py` and `__main__.py`. 198 tests, green – even without
+GNOME installed.
+
+What was once there lives in the history:
+`git log -- fensterrahmen/plasma.py`.
+
 Two findings from the first real run on Debian 13 (GNOME 48) and Arch
 (GNOME 51) on 23 Nov 2026. Both affect machines that previously ran
 FENSTERWechsel.
