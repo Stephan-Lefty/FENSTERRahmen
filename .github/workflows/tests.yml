@@ -14,8 +14,8 @@ name: Tests
 #
 # Dazu 3.11 als Untergrenze.
 #
-# Der Läufer hat weder GNOME noch Plasma - und braucht beides auch
-# nicht. Die Backends geben Befehle zurück, statt sie auszuführen;
+# Der Läufer hat kein GNOME - und braucht auch keines. Das Backend
+# gibt Befehle zurück, statt sie auszuführen;
 # deshalb ist jeder Test hier ohne Desktop lauffähig. Das war der
 # Grund für diesen Entwurf, nicht ein Nebeneffekt davon.
 
@@ -72,10 +72,9 @@ jobs:
         run: |
           python -m fensterrahmen --version
           python -m fensterrahmen bericht --desktop gnome
-          python -m fensterrahmen bericht --desktop plasma
           python -m fensterrahmen erklaeren
 
       # Der Trockenlauf darf auf einem Läufer ohne Desktop nichts
       # kaputtmachen - und nichts ausführen.
       - name: Trockenlauf
-        run: python -m fensterrahmen anwenden --desktop plasma
+        run: python -m fensterrahmen anwenden --desktop gnome
