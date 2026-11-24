@@ -6,6 +6,50 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Snapping into corners – without a third-party extension
+
+Stephan on 24 Nov 2026: "I want as few third-party products in here
+as possible!"
+
+Corner snapping used to require
+`tiling-assistant@leleat-on-github` – 671 lines, of which
+FENSTERRahmen needed exactly **one idea**: drag a window into a
+corner and it should get a quarter. That now lives in `ecken.js` and
+costs about 90 lines.
+
+**GNOME still does the halves.** Rebuilding them would mean two
+mechanisms for the same thing, getting in each other's way. We only
+touch what Mutter leaves alone.
+
+If tiling-assistant is still installed it gets switched off –
+otherwise both react to the same drag, and whichever writes last is
+down to chance.
+
+**No preview, and the TODO says so.** Mutter shows a translucent
+outline when you drag to an edge; there is none for corners. The
+outline belongs to Mutter (`Main.wm._tilePreview`) – a private
+interface that can vanish between two GNOME releases. So you only
+see it worked once you let go.
+
+That leaves **one** third-party extension: Desktop Icons NG for the
+desktop icons.
+
+### The first tests for the extension
+
+The extension was roughly 3,800 lines of GJS and **completely
+untested**. Every bug in it only showed up in a VM – and mouse
+gestures not even there.
+
+The arithmetic behind corner snapping therefore lives in its own
+file without `gi://` imports (`eckenrechnung.js`), and
+`tests/ecken.test.js` checks it with gjs: 19 assertions, including
+the most important case – at the left edge halfway down there is
+**no** corner, that is GNOME's half.
+
+The CI run now also syntax-checks all ten modules. A typo otherwise
+stops the extension from loading at all, and GNOME reports that only
+in the user's journal – that is, nowhere anyone looks.
+
 ### KDE Plasma has been removed
 
 Stephan's decision on 24 Nov 2026: **FENSTERRahmen is a GNOME tool** –

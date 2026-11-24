@@ -6,6 +6,52 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Einrasten in den Ecken – ohne fremde Erweiterung
+
+Stephan am 24.11.2026: „Ich will so wenig wie nötig Fremdprodukte
+drin haben!"
+
+Für das Einrasten in den Ecken stand bisher
+`tiling-assistant@leleat-on-github` im Rezept – 671 Zeilen, von denen
+FENSTERRahmen genau **einen Gedanken** brauchte: Zieht man ein
+Fenster in eine Ecke, soll es ein Viertel bekommen. Das steht jetzt
+in `ecken.js` und kostet dort rund 90 Zeilen.
+
+**Die Hälften macht weiterhin GNOME.** Sie nachzubauen wären zwei
+Mechaniken für dieselbe Sache, die sich gegenseitig ins Gehege
+kommen. Angefasst wird nur, was Mutter liegen lässt.
+
+Liegt tiling-assistant noch auf dem Rechner, wird es ausgeschaltet –
+sonst reagieren beide auf dasselbe Ziehen, und welche zuletzt
+schreibt, entscheidet der Zufall.
+
+**Ohne Vorschau, und das steht so in der TODO.** Mutter zeigt beim
+Ziehen an den Rand einen halbdurchsichtigen Umriss; für die Ecken
+gibt es ihn nicht. Der Umriss gehört Mutter
+(`Main.wm._tilePreview`) – eine private Schnittstelle, die zwischen
+zwei GNOME-Fassungen verschwinden kann. Man sieht also erst beim
+Loslassen, dass es klappt.
+
+Damit bleibt **eine** fremde Erweiterung übrig: Desktop Icons NG für
+die Schreibtischsymbole.
+
+### Die ersten Tests für die Erweiterung
+
+Die Erweiterung war mit rund 3.800 Zeilen GJS **vollständig
+ungeprüft**. Jeder Fehler darin fiel erst in einer VM auf – und
+Mausgesten nicht einmal dort.
+
+Die Arithmetik hinter dem Ecken-Snap steht deshalb in einer eigenen
+Datei ohne `gi://`-Importe (`eckenrechnung.js`), und
+`tests/ecken.test.js` prüft sie mit gjs: 19 Prüfungen, darunter der
+wichtigste Fall – am linken Rand in halber Höhe ist **keine** Ecke,
+sondern GNOMEs Hälfte.
+
+Dazu prüft der CI-Lauf jetzt die Syntax aller zehn Module. Ein
+Tippfehler lädt die Erweiterung sonst gar nicht erst, und GNOME
+meldet das nur im Journal des Benutzers – also nirgends, wo es
+jemand sieht.
+
 ### KDE Plasma ist entfernt
 
 Entschieden von Stephan am 24.11.2026: **FENSTERRahmen ist eine

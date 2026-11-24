@@ -214,6 +214,11 @@ def menuesymbol() -> str:
 # nicht einzuschalten genuegt nicht - sie war ja schon an.
 EIGENE_LEISTE = "fensterleiste@fensterrahmen.stephanlefty.de"
 
+#: Das Schema der eigenen Erweiterung. Es liegt in ihrem Ordner und
+#: nicht im systemweiten Zwischenspeicher - _setze() findet es ueber
+#: umgebung.schemadir_fuer(), genau wie bei ArcMenu.
+EIGENES_SCHEMA = "org.gnome.shell.extensions.fensterleiste"
+
 # Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
 # Debians Paketquellen - deshalb werden sie installiert und nicht
 # mitgeliefert. Das haelt FENSTERRahmen frei von fremdem Code und damit
@@ -228,9 +233,14 @@ PAKETE = {
 # Das Schema zu jeder fremden Erweiterung. Daran laesst sich erkennen,
 # ob sie ueberhaupt installiert ist - eine nicht installierte
 # abschalten zu wollen, gaebe nur eine Fehlermeldung.
+#: Fremde Erweiterungen und ihr Schema. Gebraucht wird das an zwei
+#: Stellen: um zu erkennen, ob eine davon ueberhaupt installiert ist,
+#: und um sie abzuschalten, sobald die eigene dieselbe Aufgabe
+#: uebernimmt.
 PAKETE_SCHEMA = {
     "dash-to-panel@jderose9.github.com": "org.gnome.shell.extensions.dash-to-panel",
     "arcmenu@arcmenu.com": "org.gnome.shell.extensions.arcmenu",
+    "tiling-assistant@leleat-on-github": "org.gnome.shell.extensions.tiling-assistant",
 }
 
 # ArcMenus Layout-Namen sind NICHT stabil. Geprueft am 18.11.2026:
@@ -950,29 +960,60 @@ def alt_tab_einzelne_fenster(umgebung: Umgebung) -> Antwort:
 
 
 def fenster_an_den_rand(umgebung: Umgebung) -> Antwort:
-    uuid = "tiling-assistant@leleat-on-github"
-    schema = "org.gnome.shell.extensions.tiling-assistant"
-    if not _schema_bekannt(umgebung, schema):
+    """Die Viertel - die Haelften kann GNOME selbst.
+
+    SEIT DEM 24.11.2026 OHNE FREMDE ERWEITERUNG.
+
+    Hier stand tiling-assistant@leleat-on-github. Von seinen 671
+    Zeilen brauchte FENSTERRahmen genau einen Gedanken: Zieht man ein
+    Fenster in eine Ecke, soll es ein Viertel bekommen. Das steht
+    jetzt in der eigenen Erweiterung, in ecken.js, und kostet dort
+    rund 90 Zeilen.
+
+    Das Einrasten an den RAENDERN kommt weiterhin von Mutter. Es
+    nachzubauen waere zwei Mechaniken fuer dieselbe Sache - siehe die
+    Begruendung in ecken.js.
+    """
+    if not eigene_leiste_da(umgebung):
         # Kein harter Mangel: GNOME kann die Haelften selbst, nur die
         # Viertel fehlen. Das gehoert in den Hinweis, sonst sucht der
         # Benutzer einen Fehler, den es nicht gibt.
         return Antwort(
             Stand.FEHLT,
             hinweis=(
-                f"{_fehlt_hinweis(uuid)} - ohne die Erweiterung rasten Fenster "
-                "nur an den Rändern ein (halbe Fläche), nicht in den Ecken "
-                "(Viertel)."
+                "Die eigene Erweiterung ist nicht installiert - ohne sie "
+                "rasten Fenster nur an den Rändern ein (halbe Fläche), "
+                "nicht in den Ecken (Viertel). "
+                "Nachinstallieren mit: erweiterung/installieren.sh"
             ),
         )
-    return Antwort(
-        Stand.UMSETZBAR,
-        (
-            _erweiterungen_zulassen(),
-            _aktiviere(uuid),
-            _setze(schema, "enable-tiling-popup", "false", "Kein Nachfragefenster beim Einrasten", umgebung),
-            _setze(schema, "maximize-with-gap", "false", "Maximieren ohne Rand", umgebung),
-        ),
+    schritte = [_erweiterungen_zulassen()]
+
+    # LIEGT TILING-ASSISTANT NOCH DA, WIRD ES AUSGESCHALTET.
+    #
+    # Dieselbe Ueberlegung wie bei dash-to-panel und ArcMenu: Wer
+    # FENSTERRahmen frueher mit der fremden Erweiterung benutzt hat,
+    # hat sie in enabled-extensions stehen. Beide reagieren dann auf
+    # dasselbe Ziehen, und welche zuletzt schreibt, entscheidet der
+    # Zufall - ein Fenster, das mal ein Viertel wird und mal nicht,
+    # ist schlimmer als eines, das es nie wird.
+    fremd = "tiling-assistant@leleat-on-github"
+    if _schema_bekannt(umgebung, PAKETE_SCHEMA[fremd]):
+        schritte.append(
+            _abschalten(fremd, "Fremdes Einrasten abschalten (die eigene übernimmt)")
+        )
+
+    schritte.append(_aktiviere(EIGENE_LEISTE))
+    schritte.append(
+        _setze(
+            EIGENES_SCHEMA,
+            "eckensnap",
+            "true",
+            "Fenster rasten in den Ecken ein (Viertel)",
+            umgebung,
+        )
     )
+    return Antwort(Stand.UMSETZBAR, tuple(schritte))
 
 
 def dateimanager_doppelklick(umgebung: Umgebung) -> Antwort:

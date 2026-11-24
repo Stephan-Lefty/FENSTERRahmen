@@ -170,8 +170,22 @@ FENSTERRahmen nie angeboten hat.
       die Programme untereinander. Auch über
       `fensterrahmen anwenden --leiste` erreichbar.
 - [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)
-- [ ] Ecken-Snap – GNOME kann die Hälften selbst, nur die Viertel
-      fehlen
+- [x] Ecken-Snap – erledigt am 24.11.2026 in `ecken.js`, rund 90
+      Zeilen statt der 671 von tiling-assistant. Zieht man ein
+      Fenster in eine Ecke, bekommt es ein Viertel. Die Hälften
+      macht weiterhin Mutter; sie nachzubauen wären zwei Mechaniken
+      für dieselbe Sache.
+
+      **Ohne Vorschau, und das ist eine Lücke.** Mutter zeigt beim
+      Ziehen an den Rand einen halbdurchsichtigen Umriss. Für die
+      Ecken gibt es den nicht – der Umriss gehört Mutter
+      (`Main.wm._tilePreview`), und das ist eine private
+      Schnittstelle, die zwischen zwei GNOME-Fassungen verschwinden
+      kann. Man sieht also erst beim Loslassen, dass es klappt.
+
+      - [ ] Am Gerät prüfen: Fenster in jede der vier Ecken ziehen.
+            Mit der Maus – synthetische Ereignisse taugen dafür
+            nicht, siehe oben bei Super+D.
 
 ### Die Zielgestalt der Leiste
 

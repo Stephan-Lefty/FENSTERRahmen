@@ -51,6 +51,7 @@ import {Programmmenue} from './programmmenue.js';
 import {Flaechenwaehler} from './arbeitsflaechen.js';
 import {zeigbar} from './fenster.js';
 import {faerbe} from './faerbung.js';
+import {Ecken} from './ecken.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -697,6 +698,23 @@ export default class FensterleisteExtension extends Extension {
         this._leisteAufbauen();
         this._superTasteUebernehmen();
 
+        /* ECKEN-SNAP. Ersetzt die fremde Erweiterung
+         * tiling-assistant, von der wir nur die Viertel brauchten.
+         * Siehe ecken.js - die Haelften macht GNOME selbst.
+         *
+         * Der Schalter wird beim Umlegen sofort wirksam; ein
+         * Neustart der Shell waere fuer einen Haken zu viel
+         * verlangt. */
+        this._ecken = new Ecken();
+        if (this._eigene.get_boolean('eckensnap'))
+            this._ecken.einschalten();
+        this._eckenSignal = this._eigene.connect('changed::eckensnap', () => {
+            if (this._eigene.get_boolean('eckensnap'))
+                this._ecken.einschalten();
+            else
+                this._ecken.ausschalten();
+        });
+
         /*
          * Stil und Leistenplatz aendern den AUFBAU, nicht nur Werte:
          * waagerecht oder senkrecht, mit Titeln oder ohne, Gruppe am
@@ -1128,6 +1146,16 @@ export default class FensterleisteExtension extends Extension {
 
     disable() {
         this._superTasteZurueckgeben();
+
+        /* Vor dem Abbau der Leiste: Das Signal haengt an
+         * global.display und ueberlebt sie sonst. */
+        this._ecken?.ausschalten();
+        this._ecken = null;
+        if (this._eckenSignal) {
+            this._eigene?.disconnect(this._eckenSignal);
+            this._eckenSignal = null;
+        }
+
         this._leisteAbbauen();
 
         for (const {quelle, kennung} of this._signale ?? [])

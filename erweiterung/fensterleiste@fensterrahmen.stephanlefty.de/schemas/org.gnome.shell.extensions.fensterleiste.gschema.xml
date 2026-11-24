@@ -252,5 +252,22 @@
       </description>
     </key>
 
+    <key name="eckensnap" type="b">
+      <default>true</default>
+      <summary>Fenster rasten in den Ecken ein</summary>
+      <description>
+        Zieht man ein Fenster in eine Ecke des Bildschirms, bekommt
+        es ein Viertel der Fläche. Unter Windows ist das seit Jahren
+        so, und es war der Grund, warum hier bisher die fremde
+        Erweiterung tiling-assistant im Rezept stand.
+
+        Die Hälften macht GNOME selbst. Dieser Schalter fasst nur
+        an, was dort fehlt - die Ecken.
+
+        Wer ihn ausschaltet, bekommt wieder GNOMEs Verhalten: Ziehen
+        in die Ecke legt das Fenster auf die halbe Fläche.
+      </description>
+    </key>
+
   </schema>
 </schemalist>

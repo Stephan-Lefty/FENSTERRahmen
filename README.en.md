@@ -205,7 +205,7 @@ fensterrahmen erklaeren
 | Start menu with app list | **our own extension** |
 | Window buttons on the right | setting |
 | Alt+Tab switches single windows | setting |
-| Windows snap into corners | Tiling Assistant |
+| Windows snap into corners | **our own extension** |
 | Double-click in the file manager | setting |
 | List view with columns | setting |
 | Icons on the desktop | Desktop Icons NG |
@@ -257,14 +257,18 @@ and `quickSettings`, and it keeps working when you put them
 elsewhere. Same for the app menu: GNOME's `AppMenu` does more than a
 rebuild would, and it is identical everywhere in the system.
 
-## Two extensions from the package sources
+## One extension from the package sources
 
-Two of the nine features still need third-party extensions:
+One of the nine features still needs a third-party extension:
 
 ```
-sudo apt install gnome-shell-extension-tiling-assistant \
-                 gnome-shell-extension-desktop-icons-ng
+sudo apt install gnome-shell-extension-desktop-icons-ng
 ```
+
+There were two. Snapping into corners has come from our own
+extension since 24 Nov 2026 – of tiling-assistant's 671 lines
+FENSTERRahmen needed exactly one idea, and it now lives in
+`ecken.js`.
 
 Also recommended, because GNOME 48 dropped the category icons from
 Adwaita:

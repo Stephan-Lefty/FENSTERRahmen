@@ -58,11 +58,38 @@ jobs:
       # Ohne das Paket ueberspringt sich der Test selbst - gruen,
       # aber ungeprueft. Die Symbole sind das Erste, was ein
       # Benutzer sieht; ein weisser Rand darum faellt sofort auf.
-      - name: ImageMagick installieren
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+      - name: ImageMagick und gjs installieren
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick gjs
 
       - name: Tests
         run: python -m pytest tests/ -v
+
+      # Die Erweiterung ist rund 3.800 Zeilen GJS und war bis zum
+      # 24.11.2026 vollstaendig ungeprueft. Geprueft wird, was ohne
+      # laufende Shell pruefbar ist: die Arithmetik hinter dem
+      # Ecken-Snap. Der Rest braucht GNOME und faellt in der VM auf.
+      - name: Erweiterung - Rechnung pruefen
+        run: gjs -m tests/ecken.test.js
+
+      # Syntax aller Module. Ein Tippfehler laedt die Erweiterung
+      # gar nicht erst, und GNOME meldet das nur im Journal des
+      # Benutzers - also nirgends, wo es jemand sieht.
+      #
+      # Umweg ueber .mjs: "node --check" liest eine .js-Datei als
+      # CommonJS und stolpert dann ueber jedes "import". Mit der
+      # Endung .mjs liest es sie als Modul, und genau das sind sie.
+      - name: Erweiterung - Syntax aller Module
+        run: |
+          set -e
+          anzahl=0
+          for f in erweiterung/*/*.js; do
+            cp -f "$f" "/tmp/pruefung.mjs"
+            node --check "/tmp/pruefung.mjs" || { echo "Syntaxfehler in $f"; exit 1; }
+            anzahl=$((anzahl + 1))
+          done
+          echo "geprueft: $anzahl Module"
 
       # Eine Probe, dass das Programm überhaupt startet. Ein Testlauf,
       # der grün ist, während "fensterrahmen bericht" mit einem

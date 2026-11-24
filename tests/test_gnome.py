@@ -270,19 +270,39 @@ def test_jede_erweiterung_wird_auch_eingeschaltet():
     Dieser Test prüft, dass jedes Merkmal, das auf einer Erweiterung
     beruht, sie auch aktiviert, und zwar als ERSTEN Schritt.
     """
+    # ZWEI UMGEBUNGEN, WEIL ES ZWEI WEGE GIBT.
+    #
+    # Ohne die eigene Erweiterung greift FENSTERRahmen zu den
+    # fremden; mit ihr zu sich selbst. Beide Wege müssen die
+    # Erweiterung auch einschalten - genau das war der Fund vom
+    # 19.11.2026.
+    #
+    # Das Startmenü fehlt in der zweiten Liste: Mit der eigenen
+    # Erweiterung ist es SCHON_SO, weil die Leiste sie bereits
+    # einschaltet. Zweimal dieselbe Erweiterung einzuschalten wäre
+    # ein Schritt, der nichts tut.
     auf_erweiterung = {
         "taskleiste_unten": "dash-to-panel@jderose9.github.com",
         "startmenue_mit_programmliste": "arcmenu@arcmenu.com",
-        "fenster_an_den_rand": "tiling-assistant@leleat-on-github",
         "schreibtisch_symbole": "ding@rastersoft.com",
     }
-    for schluessel, uuid in auf_erweiterung.items():
-        antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
-        assert antwort.stand is Stand.UMSETZBAR, schluessel
-        # Schritt 0 ist der Hauptschalter, Schritt 1 das Einschalten.
-        einschalten = [s for s in antwort.schritte if s.befehl[0] == "gnome-extensions"]
-        assert einschalten, f"{schluessel}: {uuid} wird nicht eingeschaltet"
-        assert einschalten[0].befehl == ("gnome-extensions", "enable", uuid), schluessel
+    mit_eigener = {
+        "taskleiste_unten": gnome.EIGENE_LEISTE,
+        "fenster_an_den_rand": gnome.EIGENE_LEISTE,
+        "schreibtisch_symbole": "ding@rastersoft.com",
+    }
+    for umgebung, liste in ((gnome_vollstaendig(), auf_erweiterung),
+                            (gnome_mit_eigener_leiste(), mit_eigener)):
+        for schluessel, uuid in liste.items():
+            antwort = gnome.HANDLER[schluessel](umgebung)
+            assert antwort.stand is Stand.UMSETZBAR, schluessel
+            # Nur das EINSCHALTEN zaehlt. Die Leiste schaltet vorher
+            # zwei fremde Erweiterungen ab, damit nicht zwei Leisten
+            # uebereinanderliegen - das ist ein anderer Schritt.
+            einschalten = [s.befehl for s in antwort.schritte
+                           if s.befehl[:2] == ("gnome-extensions", "enable")]
+            assert einschalten, f"{schluessel}: {uuid} wird nicht eingeschaltet"
+            assert einschalten[0] == ("gnome-extensions", "enable", uuid), schluessel
 
 
 def test_merkmale_ohne_erweiterung_schalten_nichts_ein():
@@ -478,18 +498,25 @@ def test_hauptschalter_kommt_vor_dem_einschalten():
 
     Er muss VOR dem Einschalten der einzelnen Erweiterungen kommen.
     """
-    for schluessel in ("taskleiste_unten", "startmenue_mit_programmliste",
-                       "fenster_an_den_rand", "schreibtisch_symbole"):
-        antwort = gnome.HANDLER[schluessel](gnome_vollstaendig())
-        befehle = [s.befehl for s in antwort.schritte]
-        hauptschalter = [i for i, b in enumerate(befehle)
-                         if "disable-user-extensions" in b]
-        einschalten = [i for i, b in enumerate(befehle)
-                       if b[0] == "gnome-extensions"]
-        assert hauptschalter, f"{schluessel}: Hauptschalter fehlt"
-        assert einschalten, f"{schluessel}: Einschalten fehlt"
-        assert hauptschalter[0] < einschalten[0], schluessel
-        assert befehle[hauptschalter[0]][-1] == "false"
+    # Jedes Merkmal in beiden Umgebungen - geprüft wird nur dort, wo
+    # überhaupt eine Erweiterung angefasst wird. So bleibt der Test
+    # richtig, wenn ein Merkmal den Weg wechselt: Genau das ist am
+    # 24.11.2026 mit fenster_an_den_rand geschehen.
+    geprueft = 0
+    for umgebung in (gnome_vollstaendig(), gnome_mit_eigener_leiste()):
+        for schluessel in gnome.HANDLER:
+            befehle = [s.befehl for s in gnome.HANDLER[schluessel](umgebung).schritte]
+            einschalten = [i for i, b in enumerate(befehle)
+                           if b[0] == "gnome-extensions"]
+            if not einschalten:
+                continue
+            hauptschalter = [i for i, b in enumerate(befehle)
+                             if "disable-user-extensions" in b]
+            assert hauptschalter, f"{schluessel}: Hauptschalter fehlt"
+            assert hauptschalter[0] < einschalten[0], schluessel
+            assert befehle[hauptschalter[0]][-1] == "false"
+            geprueft += 1
+    assert geprueft >= 4, f"nur {geprueft} Merkmale geprüft - zu wenig"
 
 
 def test_hintergrund_haengt_am_stil():

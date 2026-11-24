@@ -212,7 +212,7 @@ fensterrahmen erklaeren
 | Startmenü mit Programmliste | **eigene Erweiterung** |
 | Fensterknöpfe rechts | Einstellung |
 | Alt+Tab einzelne Fenster | Einstellung |
-| Fenster rasten in Ecken ein | Tiling Assistant |
+| Fenster rasten in Ecken ein | **eigene Erweiterung** |
 | Doppelklick im Dateimanager | Einstellung |
 | Liste mit Spalten | Einstellung |
 | Symbole auf dem Schreibtisch | Desktop Icons NG |
@@ -265,14 +265,18 @@ Abmeldedialog nicht. Alles das hängt an GNOMEs `dateMenu` und
 anderen Ort stellt. Dasselbe beim App-Menü: GNOMEs `AppMenu` kann
 mehr als ein Nachbau, und es ist überall im System gleich.
 
-## Zwei Erweiterungen aus den Paketquellen
+## Eine Erweiterung aus den Paketquellen
 
-Für zwei der neun Merkmale braucht es weiterhin fremde Erweiterungen:
+Für eines der neun Merkmale braucht es noch eine fremde Erweiterung:
 
 ```
-sudo apt install gnome-shell-extension-tiling-assistant \
-                 gnome-shell-extension-desktop-icons-ng
+sudo apt install gnome-shell-extension-desktop-icons-ng
 ```
+
+Es waren zwei. Das Einrasten in den Ecken kommt seit dem 24.11.2026
+aus der eigenen Erweiterung – von tiling-assistants 671 Zeilen
+brauchte FENSTERRahmen genau einen Gedanken, und der steht jetzt in
+`ecken.js`.
 
 Dazu empfohlen, weil GNOME 48 die Kategorie-Symbole aus Adwaita
 entfernt hat:
