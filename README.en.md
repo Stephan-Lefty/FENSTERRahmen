@@ -7,6 +7,18 @@ A familiar desktop for people switching over – on **GNOME**.
 **For Debian 13 and Arch/Manjaro.** Both are intended targets from the
 start.
 
+![Desktop with a centred panel](docs/bilder/leiste-mittig.jpg)
+
+The same setup with the panel aligned left – `--stil rand` instead of
+`--stil zentriert`:
+
+![Desktop with a left-aligned panel](docs/bilder/leiste-links.jpg)
+
+What you see is the panel, start button, desktop icons and wallpaper
+from FENSTERRahmen. The pinned applications are the system's own –
+the panel reads GNOME's favourites list rather than keeping one of
+its own.
+
 ## What it does
 
 FENSTERRahmen configures the desktop so that people coming from

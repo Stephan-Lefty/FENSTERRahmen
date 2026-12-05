@@ -9,6 +9,18 @@ Eine vertraute Oberfläche für Umsteiger – auf **GNOME**.
 **Für Debian 13 und Arch/Manjaro.** Beide Systeme sind von Anfang an
 gemeint.
 
+![Schreibtisch mit mittiger Leiste](docs/bilder/leiste-mittig.jpg)
+
+Dieselbe Einrichtung mit linksbündiger Leiste – `--stil rand` statt
+`--stil zentriert`:
+
+![Schreibtisch mit linksbündiger Leiste](docs/bilder/leiste-links.jpg)
+
+Zu sehen sind Leiste, Startknopf, Schreibtischsymbole und
+Hintergrundbild aus FENSTERRahmen. Die angehefteten Programme sind
+die des Systems – die Leiste liest GNOMEs eigene Favoritenliste und
+schreibt keine eigene.
+
 ## Was es tut
 
 FENSTERRahmen stellt den Schreibtisch so ein, dass Leute, die von
