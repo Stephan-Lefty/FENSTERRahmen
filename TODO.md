@@ -212,10 +212,17 @@ FENSTERRahmen nie angeboten hat.
       umbaut, bleibt der Schreibtisch leer** – dann zuerst hier
       nachsehen.
 
-- [ ] **Zwei Bilder fehlen in 4K** – `hintergrund-gnome.png` und
-      `hintergrund-vertraut.png` liegen mit **1672 × 941** da, also
-      einem knappen Viertel von 4K. Auf Stephans Schirm werden sie
-      um das 2,3-fache hochgerechnet.
+- [ ] **Zwei Bilder fehlen in 4K** – **zurückgestellt am 05.12.2026**
+      (Stephan: „Die beiden Bilder übergehen wir jetzt").
+
+      `hintergrund-gnome.png` und `hintergrund-vertraut.png` liegen
+      mit **1672 × 941** da, also einem knappen Viertel von 4K. Auf
+      Stephans Schirm werden sie um das 2,3-fache hochgerechnet.
+
+      Dass es wartet, ist vertretbar: Beide sind Nebenwege. Der
+      Rückfall greift nur ohne installierte Paare, und den Stil
+      „original" wählt, wer gerade **nicht** die vertraute
+      Oberfläche will.
 
       Die zwölf Motive in `wallpaper/` sind seit dem 05.12.2026
       genau 3840 × 2160; diese beiden nicht, und hochrechnen hilft
