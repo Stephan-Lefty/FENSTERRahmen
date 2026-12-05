@@ -66,12 +66,33 @@ jobs:
       - name: Tests
         run: python -m pytest tests/ -v
 
-      # Die Erweiterung ist rund 3.800 Zeilen GJS und war bis zum
+      # Die Erweiterung ist rund 4.800 Zeilen GJS und war bis zum
       # 24.11.2026 vollstaendig ungeprueft. Geprueft wird, was ohne
       # laufende Shell pruefbar ist: die Arithmetik hinter dem
-      # Ecken-Snap. Der Rest braucht GNOME und faellt in der VM auf.
+      # Ecken-Snap und hinter den Schreibtischsymbolen. Der Rest
+      # braucht GNOME und faellt in der VM auf.
+      #
+      # EINE SCHLEIFE UEBER tests/*.test.js, KEINE LISTE VON HAND.
+      # Am 05.12.2026 lief hier nur ecken.test.js, obwohl
+      # schreibtisch.test.js seit zehn Tagen daneben lag: Eine neue
+      # Testdatei muss man dieser Datei eigens beibringen, und genau
+      # das wird vergessen. Auffallen kann es nicht - die CI bleibt
+      # gruen, sie prueft nur weniger.
       - name: Erweiterung - Rechnung pruefen
-        run: gjs -m tests/ecken.test.js
+        run: |
+          set -e
+          anzahl=0
+          for t in tests/*.test.js; do
+            echo "::group::$t"
+            gjs -m "$t"
+            echo "::endgroup::"
+            anzahl=$((anzahl + 1))
+          done
+          if [ "$anzahl" -lt 2 ]; then
+            echo "Nur $anzahl Testdatei gefunden - das kann nicht stimmen."
+            exit 1
+          fi
+          echo "gelaufen: $anzahl Testdateien"
 
       # Syntax aller Module. Ein Tippfehler laedt die Erweiterung
       # gar nicht erst, und GNOME meldet das nur im Journal des
