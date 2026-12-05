@@ -26,11 +26,11 @@ on:
       - "**.md"
       - "docs/**"
       - "LICENSE"
-    # TAGS LÖSEN KEINEN LAUF AUS.
+    # ZWEIGE JA, TAGS NEIN.
     #
     # Ein Tag zeigt auf einen Commit, der auf main längst geprüft
-    # wurde - ein zweiter Lauf prüft dieselbe Sache ein zweites Mal
-    # und kostet eine weitere Minute.
+    # wurde - ein zweiter Lauf prüft dieselbe Sache noch einmal und
+    # kostet eine weitere Minute.
     #
     # Dazugelernt am 05.12.2026: Nach dem Umschreiben der Historie
     # mussten v0.2.0 und v0.3.0 neu gesetzt werden. Das löste zwei
@@ -39,7 +39,17 @@ on:
     # 24.11.2026 behoben worden (Tests, die magick und kwriteconfig6
     # stillschweigend voraussetzten). Auf der Startseite eines
     # öffentlichen Repos sieht das aus, als sei etwas kaputt.
-    tags-ignore:
+    #
+    # HIER STAND ZUERST "tags-ignore: **", UND DAS WAR EIN FEHLER.
+    # GitHub sagt dazu: Wer nur tags/tags-ignore angibt, bekommt für
+    # Zweige gar keinen Lauf mehr. Der nächste Push nach main löste
+    # prompt nichts mehr aus - lautlos, denn eine CI, die nicht
+    # läuft, meldet sich nicht. Aufgefallen ist es nur, weil nach
+    # dem Push die Liste der Läufe nachgesehen wurde.
+    #
+    # Deshalb andersherum: Zweige nennen. Wer nur branches angibt,
+    # bekommt für Tags keinen Lauf - dasselbe Ziel, ohne die Falle.
+    branches:
       - "**"
   pull_request:
   workflow_dispatch:
