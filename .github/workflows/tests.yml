@@ -26,6 +26,21 @@ on:
       - "**.md"
       - "docs/**"
       - "LICENSE"
+    # TAGS LÖSEN KEINEN LAUF AUS.
+    #
+    # Ein Tag zeigt auf einen Commit, der auf main längst geprüft
+    # wurde - ein zweiter Lauf prüft dieselbe Sache ein zweites Mal
+    # und kostet eine weitere Minute.
+    #
+    # Dazugelernt am 05.12.2026: Nach dem Umschreiben der Historie
+    # mussten v0.2.0 und v0.3.0 neu gesetzt werden. Das löste zwei
+    # Läufe auf den Ständen vom 20. und 21.11.2026 aus, und beide
+    # wurden rot - zu Recht, denn die Fehler darin sind am
+    # 24.11.2026 behoben worden (Tests, die magick und kwriteconfig6
+    # stillschweigend voraussetzten). Auf der Startseite eines
+    # öffentlichen Repos sieht das aus, als sei etwas kaputt.
+    tags-ignore:
+      - "**"
   pull_request:
   workflow_dispatch:
 
