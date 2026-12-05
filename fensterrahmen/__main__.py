@@ -634,16 +634,24 @@ def _befehl_zurueck(args) -> int:
         _sorge_fuer_menueeintraege()
 
         if not geladen:
-            # Ohne Abzug steht jetzt die Werkseinstellung - also auch
-            # GNOMEs Standardhintergrund. Stephans GNOME-Bild ist
-            # hier die freundlichere Antwort als ein nacktes Blau.
-            from .gnome import hintergrund
-
-            pfad = hintergrund("original")
+            # OHNE SICHERUNG WIRD ZURÜCKGESETZT, NICHT GESETZT.
+            #
+            # Hier stand bis zum 05.12.2026 ein eigenes Bild
+            # (hintergrund-gnome.png) mit der Begründung, es sei
+            # "freundlicher als ein nacktes Blau". Das Bild ist
+            # verworfen worden – es hatte 1672×941 und war auf
+            # einem 4K-Schirm sichtbar weich.
+            #
+            # Der Ersatz ist kein anderes Bild, sondern `reset`:
+            # Dann nimmt GNOME sein eigenes Standardbild, und das
+            # ist kein nacktes Blau, sondern genau das, was auf
+            # einer frischen Installation stünde. Wer »zurueck«
+            # ruft, will diesen Zustand – nicht unseren Geschmack
+            # davon.
             for schluessel in ("picture-uri", "picture-uri-dark"):
                 subprocess.run(
-                    ["gsettings", "set", "org.gnome.desktop.background",
-                     schluessel, f"file://{pfad}"],
+                    ["gsettings", "reset", "org.gnome.desktop.background",
+                     schluessel],
                     capture_output=True, text=True,
                 )
 

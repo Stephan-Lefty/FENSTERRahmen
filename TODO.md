@@ -212,24 +212,30 @@ FENSTERRahmen nie angeboten hat.
       umbaut, bleibt der Schreibtisch leer** – dann zuerst hier
       nachsehen.
 
-- [ ] **Zwei Bilder fehlen in 4K** – **zurückgestellt am 05.12.2026**
-      (Stephan: „Die beiden Bilder übergehen wir jetzt").
+- [x] ~~**Zwei Bilder fehlen in 4K**~~ – **entschieden am 05.12.2026:
+      sie sind weg** (Stephan: „Die beiden kleinen Hintergrundbilder
+      können weg!").
 
-      `hintergrund-gnome.png` und `hintergrund-vertraut.png` liegen
-      mit **1672 × 941** da, also einem knappen Viertel von 4K. Auf
-      Stephans Schirm werden sie um das 2,3-fache hochgerechnet.
+      `hintergrund-gnome.png` und `hintergrund-vertraut.png` lagen
+      mit **1672 × 941** im Paket, also einem knappen Viertel von
+      4K – auf einem 4K-Schirm um das 2,3-fache hochgerechnet und
+      sichtbar weich. Hochrechnen half nicht: Fehlende Bildpunkte
+      erfindet kein Algorithmus, und neue Vorlagen waren es nicht
+      wert.
 
-      Dass es wartet, ist vertretbar: Beide sind Nebenwege. Der
-      Rückfall greift nur ohne installierte Paare, und den Stil
-      „original" wählt, wer gerade **nicht** die vertraute
-      Oberfläche will.
+      **An ihre Stelle tritt kein anderes Bild, sondern keines** –
+      und das trifft die Sache besser als der Rückfall vorher:
 
-      Die zwölf Motive in `wallpaper/` sind seit dem 05.12.2026
-      genau 3840 × 2160; diese beiden nicht, und hochrechnen hilft
-      nicht – fehlende Bildpunkte erfindet kein Algorithmus.
-      **Gebraucht werden die Vorlagen in 4K**, dann gehen sie
-      denselben Weg (zuschneiden, JPEG q92, 4:4:4) und fallen unter
-      denselben Test.
+      | Fall | vorher | jetzt |
+      |---|---|---|
+      | Stil „original" | eigenes Bild | GNOMEs eigenes (nichts setzen) |
+      | Motive nicht installiert | Rückfallbild | stehen lassen, was da ist |
+      | `zurueck` ohne Sicherung | eigenes Bild setzen | `gsettings reset` |
+
+      Der Fallstrick dabei hat einen eigenen Test bekommen: Wer das
+      `None` nicht abfängt, schreibt **`file://None`** in dconf.
+      GNOME nimmt das klaglos an und zeigt die Grundfarbe – ein
+      weißer Schreibtisch ohne eine einzige Fehlermeldung.
 
       Gebraucht werden sie an zwei Stellen: als Rückfall, wenn die
       Paare nicht installiert sind, und als Bild zum Stil

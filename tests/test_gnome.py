@@ -543,7 +543,15 @@ def test_hintergrund_haengt_am_stil():
     assert hintergrund("zentriert").endswith(HELL)
     assert hintergrund("rand", dunkel=True).endswith(DUNKEL)
 
-    assert hintergrund("original").endswith("hintergrund-gnome.png")
+    # KEIN BILD FÜR DEN STIL "ORIGINAL", seit dem 05.12.2026.
+    #
+    # Hier lag ein eigenes Bild im Paket. Es hatte 1672×941 und war
+    # auf einem 4K-Schirm sichtbar weich; Stephan hat es verworfen.
+    # „original" heißt „so wie GNOME es meint" – dann ist GNOMEs
+    # eigenes Bild die richtige Antwort, und das bekommt man, indem
+    # man nichts setzt.
+    assert hintergrund("original") is None
+    assert hintergrund("original", dunkel=True) is None
 
 
 def test_eigene_wahl_wird_nicht_ueberschrieben():
@@ -577,12 +585,44 @@ def test_eigene_wahl_wird_nicht_ueberschrieben():
 
 
 def test_hintergrundbilder_liegen_im_paket():
+    """Was hintergrund() nennt, muss es auch geben.
+
+    Geprüft werden nur die Stile, die überhaupt ein Bild liefern.
+    „original" gehört seit dem 05.12.2026 nicht dazu – dort kommt
+    bewusst None, siehe test_hintergrund_haengt_am_stil.
+    """
     from pathlib import Path
 
     from fensterrahmen.gnome import hintergrund
 
-    for stil in ("rand", "original"):
-        assert Path(hintergrund(stil)).is_file(), stil
+    geprueft = 0
+    for stil in ("rand", "zentriert"):
+        for dunkel in (False, True):
+            pfad = hintergrund(stil, dunkel=dunkel)
+            assert pfad is not None, stil
+            assert Path(pfad).is_file(), f"{stil}, dunkel={dunkel}"
+            geprueft += 1
+    assert geprueft == 4
+
+
+def test_ohne_bild_wird_der_hintergrund_nicht_angefasst():
+    """»file://None« ist der Fehler, der hier lauert.
+
+    hintergrund() darf None liefern – für den Stil „original" und
+    wenn die Motive nicht installiert sind. Wer das nicht abfängt,
+    schreibt die Zeichenkette »file://None« in dconf. GNOME nimmt
+    sie klaglos an und zeigt die Grundfarbe: ein weißer oder
+    schwarzer Schreibtisch, ohne eine einzige Fehlermeldung.
+
+    Deshalb wird hier nicht geprüft, dass der richtige Pfad gesetzt
+    wird, sondern dass GAR NICHTS gesetzt wird.
+    """
+    from fensterrahmen import gnome as g
+
+    umgebung = gnome_vollstaendig()
+    umgebung.stil = g.ORIGINAL_STIL
+
+    assert g._hintergrundschritte(umgebung) == ()
 
 
 def test_hintergrund_wird_hell_und_dunkel_gesetzt():

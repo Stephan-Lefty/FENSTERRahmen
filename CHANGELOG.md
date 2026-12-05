@@ -39,11 +39,23 @@ es eine Stelle, die es ablehnt. Die Maße liest der Test aus dem
 JPEG-Kopf, ohne Bibliothek – zwanzig Zeilen, die auf jedem Läufer
 laufen.
 
-**Noch nicht 4K sind zwei Bilder:** `hintergrund-gnome.png` und
-`hintergrund-vertraut.png` mit 1672 × 941. Sie sind der Rückfall,
-wenn die Paare nicht installiert sind, und das Bild zum Stil
-„original". Hochrechnen hilft dort nicht – fehlende Bildpunkte
-erfindet kein Algorithmus. Dafür braucht es die Vorlagen in 4K.
+**Zwei weitere Bilder sind ganz entfallen.** `hintergrund-gnome.png`
+und `hintergrund-vertraut.png` lagen mit 1672 × 941 im Paket – ein
+knappes Viertel von 4K. Hochrechnen hilft dort nicht, und Stephan
+hat sie verworfen statt sie neu erzeugen zu lassen.
+
+An ihre Stelle tritt **kein anderes Bild, sondern keines**, und das
+trifft die Sache besser: „original" heißt „so wie GNOME es meint" –
+dann ist GNOMEs eigenes Bild die richtige Antwort. Fehlen die
+Motive, bleibt stehen, was der Benutzer hat. Und `zurueck` ohne
+Sicherung setzt die beiden Schlüssel jetzt **zurück**, statt ein
+eigenes Bild einzutragen.
+
+**Der Fallstrick dabei hat einen eigenen Test bekommen:**
+`hintergrund()` darf jetzt `None` liefern. Wer das nicht abfängt,
+schreibt `file://None` in dconf – GNOME nimmt das klaglos an und
+zeigt die Grundfarbe. Ein weißer Schreibtisch, ohne eine einzige
+Fehlermeldung.
 
 ### Symbole auf dem Schreibtisch – die letzte fremde Erweiterung entfällt
 

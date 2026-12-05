@@ -38,11 +38,21 @@ there needs to be a place that rejects it. The test reads the
 dimensions out of the JPEG header, without a library – twenty lines
 that run on any runner.
 
-**Two images are not 4K yet:** `hintergrund-gnome.png` and
-`hintergrund-vertraut.png` at 1672 × 941. They are the fallback when
-the pairs are not installed, and the image for the "original" style.
-Upscaling does not help there – no algorithm invents missing pixels.
-That needs the originals in 4K.
+**Two further images are gone entirely.** `hintergrund-gnome.png`
+and `hintergrund-vertraut.png` sat in the package at 1672 × 941 – a
+bare quarter of 4K. Upscaling does not help there, and Stephan
+scrapped them rather than have them regenerated.
+
+What takes their place is **not another image but none at all**, and
+that fits better: "original" means "the way GNOME means it" – so
+GNOME's own image is the right answer. If the motifs are missing,
+whatever the user has stays. And `zurueck` without a backup now
+**resets** the two keys instead of writing an image of ours.
+
+**The trap in that has its own test:** `hintergrund()` may now
+return `None`. Fail to catch it and you write `file://None` into
+dconf – GNOME accepts that without a murmur and shows the base
+colour. A white desktop, without a single error message.
 
 ### Icons on the desktop – the last third-party extension falls away
 

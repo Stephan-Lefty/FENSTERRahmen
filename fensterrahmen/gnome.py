@@ -45,8 +45,8 @@ def bild(name: str) -> str:
     return str(Path(__file__).parent / "bilder" / name)
 
 
-def hintergrund(stil: str, dunkel: bool = False) -> str:
-    """Das Hintergrundbild zum Stil.
+def hintergrund(stil: str, dunkel: bool = False) -> str | None:
+    """Das Hintergrundbild zum Stil - oder None fuer "keines".
 
     Es gehoert zum Stil wie die Leiste, nicht zur Optik im Sinne
     eines Themes: Ein Hintergrundbild ueberschreibt nichts und
@@ -56,12 +56,31 @@ def hintergrund(stil: str, dunkel: bool = False) -> str:
     beiden Feldern dasselbe - kein Fehler, aber eine verschenkte
     Haelfte, seit es die Motive als Paare gibt.
 
-    Gibt es das Paar nicht (etwa im Quellverzeichnis ohne
-    Installation), bleibt es beim alten Einzelbild. Ein Pfad ins
-    Leere waere ein schwarzer Schreibtisch.
+    ZWEI FAELLE LIEFERN SEIT DEM 05.12.2026 None, UND DAS IST EINE
+    ENTSCHEIDUNG, KEINE LUECKE.
+
+    Hier lagen zwei weitere Bilder im Paket: hintergrund-gnome.png
+    fuer den Stil "original" und hintergrund-vertraut.png als
+    Rueckfall. Beide hatten 1672x941 - ein knappes Viertel von 4K,
+    auf einem 4K-Schirm also um das 2,3-fache hochgerechnet und
+    sichtbar weich. Stephan hat sie verworfen, statt sie neu
+    erzeugen zu lassen.
+
+    Was an ihre Stelle tritt, ist nicht ein anderes Bild, sondern
+    GAR KEINES - und das trifft die Sache besser:
+
+      "original"  heisst "so wie GNOME es meint". Dann ist GNOMEs
+                  eigenes Bild die richtige Antwort und nicht unseres.
+      Rueckfall   greift, wenn die Motive nicht installiert sind.
+                  Ein Pfad ins Leere waere ein schwarzer Schreibtisch;
+                  nichts zu setzen laesst stehen, was da ist.
+
+    Wer None bekommt, setzt den Schluessel NICHT - weder auf einen
+    Pfad noch auf eine leere Zeichenkette. Siehe
+    _hintergrundschritte().
     """
     if stil == ORIGINAL_STIL:
-        return bild("hintergrund-gnome.png")
+        return None
 
     from .hintergruende import BILDER, DUNKEL, HELL, wallpaperordner
 
@@ -71,7 +90,7 @@ def hintergrund(stil: str, dunkel: bool = False) -> str:
     if datei.is_file():
         return str(datei)
 
-    return bild("hintergrund-vertraut.png")
+    return None
 
 
 def _dconf_wert(pfad: str) -> str:
@@ -675,18 +694,33 @@ def _hintergrundschritte(umgebung: Umgebung) -> tuple[Schritt, ...]:
     if jetzt and not darf_setzen(jetzt):
         return ()
 
+    # KEIN BILD HEISST KEIN SCHRITT.
+    #
+    # hintergrund() liefert None fuer den Stil "original" und wenn
+    # die Motive nicht installiert sind. Frueher kam dort ein
+    # Rueckfallbild aus dem Paket; seit es das nicht mehr gibt
+    # (05.12.2026), bleibt stehen, was der Benutzer hat.
+    #
+    # Ohne diese Pruefung stuende hier "file://None" - ein Pfad, den
+    # GNOME klaglos annimmt und als Grundfarbe zeigt. Also ein
+    # weisser oder schwarzer Schreibtisch, ohne Fehlermeldung.
+    hell = hintergrund(umgebung.stil)
+    dunkel = hintergrund(umgebung.stil, dunkel=True)
+    if hell is None or dunkel is None:
+        return ()
+
     return (
         _setze(
             "org.gnome.desktop.background",
             "picture-uri",
-            f"'file://{hintergrund(umgebung.stil)}'",
+            f"'file://{hell}'",
             "Hintergrundbild",
             umgebung,
         ),
         _setze(
             "org.gnome.desktop.background",
             "picture-uri-dark",
-            f"'file://{hintergrund(umgebung.stil, dunkel=True)}'",
+            f"'file://{dunkel}'",
             "Hintergrundbild (Dunkelmodus)",
             umgebung,
         ),
