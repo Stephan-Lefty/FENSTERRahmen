@@ -50,3 +50,111 @@ def test_erste_sicherung_wird_angelegt(tmp_path, monkeypatch, capsys):
     fehler = capsys.readouterr().err
 
     assert "bereits umgestellt" not in fehler
+
+
+# ------------------------------------------- Abmelden oder nicht
+
+
+class _Lauf:
+    """Eine Antwort von "gnome-extensions info"."""
+
+    def __init__(self, stdout: str, returncode: int = 0) -> None:
+        self.stdout = stdout
+        self.returncode = returncode
+
+
+def _mit_zustaenden(monkeypatch, zustaende: dict[str, str]):
+    """Lässt "gnome-extensions info" die genannten Zustände melden.
+
+    Was nicht in der Tabelle steht, gilt als nicht installiert –
+    returncode 1, so wie es der echte Befehl hält.
+    """
+    from fensterrahmen import __main__ as m
+
+    def gefragt(befehl, **_):
+        uuid = befehl[-1]
+        if uuid not in zustaende:
+            return _Lauf("", returncode=1)
+        return _Lauf(f"{uuid}\n  State: {zustaende[uuid]}\n")
+
+    monkeypatch.setattr(m.subprocess, "run", gefragt)
+    return m
+
+
+def test_abgeschaltete_fremde_erweiterung_fordert_kein_abmelden(monkeypatch, capsys):
+    """Was FENSTERRahmen selbst abschaltet, darf es nicht einfordern.
+
+    Der Fehler ist mit den eigenen Erweiterungen entstanden und war
+    vorher keiner: Liegt tiling-assistant oder Desktop Icons NG noch
+    auf dem Rechner, schaltet FENSTERRahmen sie ab – die eigene
+    Erweiterung macht beides. Danach melden sie "State: DISABLED".
+
+    Die alte Prüfung fragte, ob der Zustand NICHT "ACTIVE" ist. Für
+    eine abgeschaltete Erweiterung trifft das zu, und so stand unter
+    einem völlig geglückten Lauf die Aufforderung, sich für zwei
+    Erweiterungen neu anzumelden, die man gar nicht mehr braucht.
+
+    Eine falsche Aufforderung ist schlimmer als keine: Der Umsteiger
+    meldet sich ab, kommt zurück, und es steht wieder da.
+    """
+    from fensterrahmen.gnome import EIGENE_LEISTE
+
+    m = _mit_zustaenden(
+        monkeypatch,
+        {
+            EIGENE_LEISTE: "ACTIVE",
+            "tiling-assistant@leleat-on-github": "DISABLED",
+            "ding@rastersoft.com": "DISABLED",
+        },
+    )
+
+    m._melde_ob_neustart_noetig()
+    ausgabe = capsys.readouterr().out
+
+    assert "sofort sichtbar" in ausgabe
+    assert "abmelden" not in ausgabe
+
+
+def test_frisch_installierte_erweiterung_fordert_abmelden(monkeypatch, capsys):
+    """Und der Fall, für den die Meldung da ist, muss bleiben.
+
+    "INITIALIZED" heißt: Die Shell hat die Erweiterung noch nie
+    geladen. Das kommt direkt nach dem Installieren vor, und dann
+    hilft tatsächlich nur eine neue Anmeldung – der Grund, warum es
+    diese Meldung überhaupt gibt.
+    """
+    from fensterrahmen.gnome import EIGENE_LEISTE
+
+    m = _mit_zustaenden(monkeypatch, {EIGENE_LEISTE: "INITIALIZED"})
+
+    m._melde_ob_neustart_noetig()
+    ausgabe = capsys.readouterr().out
+
+    assert "abmelden" in ausgabe
+    assert EIGENE_LEISTE in ausgabe
+
+
+def test_die_eigene_erweiterung_wird_ueberhaupt_gefragt(monkeypatch, capsys):
+    """Gefragt wurde bis zum 05.12.2026 nur nach den fremden vier.
+
+    Das war von Anfang an die falsche Liste und fiel nur nicht auf,
+    weil FENSTERRahmen damals auf ihnen aufbaute. Seit Leiste und
+    Startmenü aus dem eigenen Haus kommen, ist die eigene
+    Erweiterung die einzige, deren Fehlen den Schreibtisch leer
+    lässt – und genau die stand nicht in der Liste.
+    """
+    from fensterrahmen.gnome import EIGENE_LEISTE
+
+    gefragt: list[str] = []
+
+    from fensterrahmen import __main__ as m
+
+    def mitschnitt(befehl, **_):
+        gefragt.append(befehl[-1])
+        return _Lauf("", returncode=1)
+
+    monkeypatch.setattr(m.subprocess, "run", mitschnitt)
+    m._melde_ob_neustart_noetig()
+    capsys.readouterr()
+
+    assert EIGENE_LEISTE in gefragt

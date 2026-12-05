@@ -117,7 +117,7 @@ Installed-Size: $GROESSE
 Maintainer: Stephan Lefty <stephan-lefty@protonmail.com>
 Depends: python3 (>= 3.11), dconf-cli, desktop-file-utils
 Recommends: gnome-shell (>= 45), python3-nautilus
-Suggests: gnome-shell-extension-tiling-assistant, gnome-shell-extension-desktop-icons-ng, adwaita-icon-theme-legacy, papirus-icon-theme
+Suggests: adwaita-icon-theme-legacy, papirus-icon-theme
 Homepage: https://github.com/Stephan-Lefty/FENSTERRahmen
 Description: Eine vertraute Oberflaeche fuer Umsteiger
  FENSTERRahmen richtet den Linux-Schreibtisch so ein, dass sich

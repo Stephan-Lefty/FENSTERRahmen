@@ -269,5 +269,20 @@
       </description>
     </key>
 
+    <key name="schreibtischsymbole" type="b">
+      <default>true</default>
+      <summary>Symbole auf dem Schreibtisch</summary>
+      <description>
+        Zeigt den Inhalt des Schreibtisch-Ordners, dazu Papierkorb
+        und persönlichen Ordner. Ein Doppelklick öffnet: bei einer
+        .desktop-Datei startet er das Programm, bei einem Ordner den
+        Dateimanager.
+
+        Ersetzt die fremde Erweiterung Desktop Icons NG. Was sie
+        kann und dies nicht: Ziehen, Umbenennen, Auswahlrahmen und
+        Kontextmenü. Wer das braucht, öffnet den Dateimanager.
+      </description>
+    </key>
+
   </schema>
 </schemalist>

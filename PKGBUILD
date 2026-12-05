@@ -51,11 +51,16 @@ depends=('python' 'python-gobject' 'dconf' 'desktop-file-utils')
 # auch auf einem Rechner einspielen, auf dem GNOME erst noch
 # installiert wird. Was fehlt, meldet "fensterrahmen bericht" samt
 # Installationsbefehl - und zwar bevor etwas schiefgeht.
+# Hier standen bis zum 25.11.2026 zwei fremde Erweiterungen:
+# tiling-assistant fuer die Ecken, desktop-icons-ng fuer die
+# Schreibtischsymbole. Beides kommt jetzt aus der eigenen
+# Erweiterung. Ein Vorschlag, der nichts mehr bewirkt, ist kein
+# harmloser Rest, sondern ein falscher Hinweis - er laesst den
+# Benutzer etwas installieren, das FENSTERRahmen anschliessend
+# ausschaltet.
 optdepends=(
     'gnome-shell: für die eigene Leiste und das Startmenü'
     'python-nautilus: für die Ordnerfarbe im Kontextmenü'
-    'gnome-shell-extension-tiling-assistant: Fenster rasten in Ecken ein'
-    'gnome-shell-extension-desktop-icons-ng: Symbole auf dem Schreibtisch'
     'papirus-icon-theme: ein farbiger Symbolsatz zur Auswahl'
 )
 

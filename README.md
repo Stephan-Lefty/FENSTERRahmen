@@ -215,7 +215,7 @@ fensterrahmen erklaeren
 | Fenster rasten in Ecken ein | **eigene Erweiterung** |
 | Doppelklick im Dateimanager | Einstellung |
 | Liste mit Spalten | Einstellung |
-| Symbole auf dem Schreibtisch | Desktop Icons NG |
+| Symbole auf dem Schreibtisch | **eigene Erweiterung** |
 | Gewohnte Tastenkürzel | Einstellung |
 
 **Warum nur GNOME?** Es gab bis zum 24.11.2026 ein zweites Backend für
@@ -250,6 +250,9 @@ Was die Erweiterung mitbringt:
 - Startmenü mit Kategorien, Suche und Programmliste
 - Uhr und Systemsymbole, aus GNOMEs oberer Leiste **umgehängt**
 - Arbeitsflächen, abschaltbar, als Zahlen oder als Grundriss
+- Symbole auf dem Schreibtisch: persönlicher Ordner, Papierkorb und
+  alles aus `~/Schreibtisch`, spaltenweise wie unter Windows
+- Fenster rasten in den Ecken ein – die Hälften macht GNOME selbst
 - Symbolgröße für Leiste, Schreibtisch und Dateimanager an einer
   Stelle – Menüknopf und Arbeitsflächen wachsen mit
 - Symbolsatz wählen, aus dem, was installiert ist
@@ -265,21 +268,30 @@ Abmeldedialog nicht. Alles das hängt an GNOMEs `dateMenu` und
 anderen Ort stellt. Dasselbe beim App-Menü: GNOMEs `AppMenu` kann
 mehr als ein Nachbau, und es ist überall im System gleich.
 
-## Eine Erweiterung aus den Paketquellen
+## Keine fremde Erweiterung
 
-Für eines der neun Merkmale braucht es noch eine fremde Erweiterung:
+Alle neun Merkmale kommen ohne eine einzige fremde
+Shell-Erweiterung aus. Es waren vier, und sie sind der Reihe nach
+entfallen:
 
-```
-sudo apt install gnome-shell-extension-desktop-icons-ng
-```
+| war | seit | ist jetzt |
+|---|---|---|
+| dash-to-panel | 20.11.2026 | `leiste.js` |
+| ArcMenu | 20.11.2026 | `startmenue.js` |
+| tiling-assistant | 24.11.2026 | `ecken.js` |
+| Desktop Icons NG | 25.11.2026 | `schreibtisch.js` |
 
-Es waren zwei. Das Einrasten in den Ecken kommt seit dem 24.11.2026
-aus der eigenen Erweiterung – von tiling-assistants 671 Zeilen
-brauchte FENSTERRahmen genau einen Gedanken, und der steht jetzt in
-`ecken.js`.
+Der Grund ist Stephans Satz vom 24.11.2026: „Ich will so wenig wie
+nötig Fremdprodukte drin haben!" Dahinter steht kein Stolz, sondern
+eine Rechnung – von tiling-assistants 671 Zeilen brauchte
+FENSTERRahmen genau **einen Gedanken**, von Desktop Icons NGs 1.337
+Zeilen einen **Bruchteil**. Wer eine fremde Erweiterung mitschleppt,
+erbt aber deren ganze Pflege: ihre Einstellungen, ihre Fehler und
+ihren Ausfall an dem Tag, an dem GNOME eine Schnittstelle ändert.
 
-Dazu empfohlen, weil GNOME 48 die Kategorie-Symbole aus Adwaita
-entfernt hat:
+Empfohlen bleiben zwei Pakete – beides keine Erweiterungen. Das
+erste, weil GNOME 48 die Kategorie-Symbole aus Adwaita entfernt
+hat:
 
 ```
 sudo apt install adwaita-icon-theme-legacy
@@ -295,10 +307,11 @@ FENSTERRahmen enthält keine Zeile fremden Codes. Es installiert
 nichts und stellt nur ein, was vorhanden ist – was fehlt, steht als
 Hinweis im Bericht, mit dem Befehl zum Nachinstallieren.
 
-**Liegt die eigene Erweiterung vor, gewinnt sie.** dash-to-panel und
-ArcMenu werden dann ausgeschaltet, nicht übergangen: Wer
+**Liegt die eigene Erweiterung vor, gewinnt sie.** Alle vier aus der
+Tabelle werden dann ausgeschaltet, nicht übergangen: Wer
 FENSTERRahmen schon einmal mit ihnen benutzt hat, hätte sonst zwei
-Leisten übereinander.
+Leisten übereinander – oder zwei Sätze Schreibtischsymbole, einer
+davon von einer Erweiterung gezeichnet, die unseren nicht kennt.
 
 ## Wie es aufgebaut ist
 

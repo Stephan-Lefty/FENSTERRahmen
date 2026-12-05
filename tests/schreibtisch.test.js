@@ -1,0 +1,136 @@
+#!/usr/bin/env gjs -m
+/*
+ * Tests für die Rechnung hinter den Schreibtischsymbolen.
+ *
+ * Geprüft wird nur schreibtischrechnung.js – die Datei ohne
+ * `gi://`-Importe. Das Zeichnen und Anklicken braucht eine laufende
+ * Shell und fällt in der VM auf; die Anordnung und die Einordnung
+ * der Einträge fallen dort gerade *nicht* auf, weil ein falsch
+ * sortierter Schreibtisch immer noch wie ein Schreibtisch aussieht.
+ *
+ * Aufruf:
+ *
+ *     gjs -m tests/schreibtisch.test.js
+ */
+
+import {zelleFuer, zeilen, platz, artVon, zeigbar, sortiert} from
+    '../erweiterung/fensterleiste@fensterrahmen.stephanlefty.de/schreibtischrechnung.js';
+
+let gelaufen = 0;
+let gescheitert = 0;
+
+function pruefe(was, bedingung) {
+    gelaufen++;
+    if (bedingung)
+        print(`  ok    ${was}`);
+    else {
+        print(`  FEHLT ${was}`);
+        gescheitert++;
+    }
+}
+
+function gleich(was, ist, soll) {
+    pruefe(`${was}: ${JSON.stringify(ist)}`,
+        JSON.stringify(ist) === JSON.stringify(soll));
+}
+
+/* Der Arbeitsbereich aus der Arch-VM, abgeschrieben statt erfunden. */
+const FLAECHE = {x: 0, y: 0, width: 3840, height: 2116};
+
+print('Zellengröße folgt der Symbolgröße');
+
+pruefe('kleine Symbole bekommen trotzdem Platz für zwei Zeilen Text',
+    zelleFuer(16).hoehe >= 84);
+pruefe('große Symbole machen die Zelle größer',
+    zelleFuer(64).hoehe > zelleFuer(22).hoehe);
+pruefe('die Zelle ist höher als das Symbol - Beschriftung braucht Platz',
+    zelleFuer(48).hoehe > 48);
+
+print('');
+print('Anordnung - spaltenweise, wie bei Windows');
+
+const ZELLE = zelleFuer(22);
+
+gleich('das erste Symbol sitzt links oben', platz(0, FLAECHE, ZELLE),
+    {x: 0, y: 0});
+
+const proSpalte = zeilen(FLAECHE, ZELLE);
+pruefe(`auf 2116 Pixel Höhe passen ${proSpalte} Zeilen`, proSpalte >= 10);
+
+/* DER ENTSCHEIDENDE TEST: Das zweite Symbol steht UNTER dem ersten,
+ * nicht daneben. Zeilenweise gefüllt stünde nach zwölf Einträgen
+ * eine Reihe quer über den Bildschirm. */
+pruefe('das zweite Symbol steht unter dem ersten',
+    platz(1, FLAECHE, ZELLE).x === platz(0, FLAECHE, ZELLE).x &&
+    platz(1, FLAECHE, ZELLE).y > platz(0, FLAECHE, ZELLE).y);
+
+pruefe('nach einer vollen Spalte geht es rechts weiter',
+    platz(proSpalte, FLAECHE, ZELLE).x > platz(0, FLAECHE, ZELLE).x &&
+    platz(proSpalte, FLAECHE, ZELLE).y === FLAECHE.y);
+
+/* Ein versetzter Arbeitsbereich - die Leiste sitzt ja unten, und
+ * bei einer Leiste oben beginnt die Fläche nicht bei y=0. */
+const VERSETZT = {x: 0, y: 44, width: 3840, height: 2072};
+pruefe('der Ursprung wird mitgerechnet',
+    platz(0, VERSETZT, ZELLE).y === 44);
+
+/* Eine absurd flache Fläche darf nicht durch null teilen. */
+pruefe('eine flache Fläche ergibt mindestens eine Zeile',
+    zeilen({x: 0, y: 0, width: 800, height: 10}, ZELLE) === 1);
+
+print('');
+print('Einordnung der Einträge');
+
+pruefe('ein Ordner ist ein Ordner', artVon('Gaming', true) === 'ordner');
+pruefe('eine .desktop-Datei ist ein Starter',
+    artVon('guideos-vm.desktop', false) === 'starter');
+pruefe('Großschreibung zählt nicht',
+    artVon('Starter.DESKTOP', false) === 'starter');
+pruefe('alles andere ist eine Datei',
+    artVon('MAIL EML → PDF', false) === 'datei');
+
+/* WARUM DAS WICHTIG IST: Ein Doppelklick auf eine .desktop-Datei,
+ * die als Datei behandelt wird, öffnet einen Texteditor mit dem
+ * Starter darin - statt das Programm zu starten. */
+pruefe('ein Ordner namens x.desktop bleibt ein Ordner',
+    artVon('x.desktop', true) === 'ordner');
+
+print('');
+print('Was nicht auf den Schreibtisch gehört');
+
+pruefe('versteckte Dateien nicht', zeigbar('.bashrc') === false);
+pruefe('.directory schon gar nicht', zeigbar('.directory') === false);
+pruefe('gewöhnliche Namen schon', zeigbar('Gaming') === true);
+
+print('');
+print('Reihenfolge');
+
+/* Stephans echter Schreibtisch vom 25.11.2026, gekürzt. */
+const EINTRAEGE = [
+    {anzeige: 'Thunderbird-Hauptprofil', art: 'starter'},
+    {anzeige: 'offen.digital', art: 'ordner'},
+    {anzeige: 'arch-gnome-vm', art: 'starter'},
+    {anzeige: 'Gaming', art: 'ordner'},
+    {anzeige: 'Ärger', art: 'datei'},
+    {anzeige: 'Zettel', art: 'datei'},
+];
+const reihe = sortiert(EINTRAEGE).map(e => e.anzeige);
+
+pruefe('Ordner stehen vorn',
+    reihe.indexOf('Gaming') < reihe.indexOf('arch-gnome-vm') &&
+    reihe.indexOf('offen.digital') < reihe.indexOf('arch-gnome-vm'));
+gleich('Ordner alphabetisch', reihe.slice(0, 2), ['Gaming', 'offen.digital']);
+
+/* MIT UMLAUTEN. Ein schlichtes "<" setzt "Ärger" hinter "Zettel",
+ * weil Ä einen höheren Codepunkt hat als Z. Auf einem deutschen
+ * Schreibtisch fällt das sofort auf. */
+pruefe('Ärger steht vor Zettel, nicht dahinter',
+    reihe.indexOf('Ärger') < reihe.indexOf('Zettel'));
+
+pruefe('sortiert verändert die Eingabe nicht',
+    EINTRAEGE[0].anzeige === 'Thunderbird-Hauptprofil');
+
+print('');
+print(`${gelaufen - gescheitert} von ${gelaufen} in Ordnung`);
+if (gescheitert > 0)
+    imports.system.exit(1);

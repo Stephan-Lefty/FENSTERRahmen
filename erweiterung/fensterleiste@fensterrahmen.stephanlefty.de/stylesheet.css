@@ -517,3 +517,28 @@
 .fw-menue-fussknopf {
     padding: 6px 10px;
 }
+
+/* ------------------------------------------- Schreibtischsymbole
+ *
+ * Der Schreibtisch zeigt oft ein helles Hintergrundbild, oft ein
+ * dunkles - und oft beides an verschiedenen Stellen desselben
+ * Bildes. Weisse Schrift mit Schatten ist der einzige Anstrich,
+ * der auf beidem lesbar bleibt; so halten es Windows und DING.
+ */
+.fensterrahmen-schreibtischsymbol {
+    padding: 4px;
+    border-radius: 8px;
+}
+
+.fensterrahmen-schreibtischsymbol:hover,
+.fensterrahmen-schreibtischsymbol:focus {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+.fensterrahmen-schreibtischname {
+    color: #ffffff;
+    font-size: 11px;
+    text-align: center;
+    padding-top: 4px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}

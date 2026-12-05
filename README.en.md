@@ -208,7 +208,7 @@ fensterrahmen erklaeren
 | Windows snap into corners | **our own extension** |
 | Double-click in the file manager | setting |
 | List view with columns | setting |
-| Icons on the desktop | Desktop Icons NG |
+| Icons on the desktop | **our own extension** |
 | Familiar keyboard shortcuts | setting |
 
 **Why GNOME only?** There was a second backend for KDE Plasma until
@@ -243,6 +243,9 @@ What the extension brings:
 - a start menu with categories, search and an application list
 - clock and system icons **moved** out of GNOME's top bar
 - workspaces, switchable off, as numbers or as a floor plan
+- icons on the desktop: home folder, trash and everything in
+  `~/Desktop`, filled column by column as on Windows
+- windows snap into the corners – the halves are GNOME's own
 - icon size for panel, desktop and file manager in one place –
   start button and workspaces grow along
 - choose an icon theme, from what is installed
@@ -257,21 +260,28 @@ and `quickSettings`, and it keeps working when you put them
 elsewhere. Same for the app menu: GNOME's `AppMenu` does more than a
 rebuild would, and it is identical everywhere in the system.
 
-## One extension from the package sources
+## No third-party extension
 
-One of the nine features still needs a third-party extension:
+All nine features work without a single third-party shell
+extension. There were four, and they fell away one after another:
 
-```
-sudo apt install gnome-shell-extension-desktop-icons-ng
-```
+| was | since | is now |
+|---|---|---|
+| dash-to-panel | 20 Nov 2026 | `leiste.js` |
+| ArcMenu | 20 Nov 2026 | `startmenue.js` |
+| tiling-assistant | 24 Nov 2026 | `ecken.js` |
+| Desktop Icons NG | 25 Nov 2026 | `schreibtisch.js` |
 
-There were two. Snapping into corners has come from our own
-extension since 24 Nov 2026 – of tiling-assistant's 671 lines
-FENSTERRahmen needed exactly one idea, and it now lives in
-`ecken.js`.
+The reason is Stephan's sentence from 24 Nov 2026: "I want as few
+third-party products in there as possible!" Behind it is not pride
+but arithmetic – of tiling-assistant's 671 lines FENSTERRahmen
+needed exactly **one idea**, of Desktop Icons NG's 1,337 lines a
+**fraction**. Carry a third-party extension and you inherit its
+entire upkeep: its settings, its bugs, and its failure on the day
+GNOME changes an interface.
 
-Also recommended, because GNOME 48 dropped the category icons from
-Adwaita:
+Two packages remain recommended – neither of them an extension. The
+first because GNOME 48 dropped the category icons from Adwaita:
 
 ```
 sudo apt install adwaita-icon-theme-legacy
@@ -287,10 +297,11 @@ FENSTERRahmen contains no third-party code. It installs nothing and
 only configures what is present – anything missing appears in the
 report as a note, together with the command to install it.
 
-**Where our own extension is present, it wins.** dash-to-panel and
-ArcMenu are then switched off, not bypassed: anyone who has used
+**Where our own extension is present, it wins.** All four from the
+table are then switched off, not bypassed: anyone who has used
 FENSTERRahmen with them before would otherwise end up with two
-panels stacked on top of each other.
+panels stacked on top of each other – or two sets of desktop icons,
+one of them drawn by an extension that knows nothing about ours.
 
 ## How it is built
 

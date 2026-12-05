@@ -6,6 +6,76 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Icons on the desktop – the last third-party extension falls away
+
+FENSTERRahmen now works **without a single third-party shell
+extension**. There were four: dash-to-panel and ArcMenu (20 Nov
+2026), tiling-assistant (24 Nov 2026) and now Desktop Icons NG.
+
+Of its **1,337 lines** FENSTERRahmen needed a fraction. What decided
+the scope was a look at a real desktop – Stephan's, on 25 Nov 2026:
+**7 application launchers and 5 folders.** A version along the lines
+of "trash and home folder will do" would have made those twelve
+entries disappear, and that is worse than no desktop icons at all.
+
+What `schreibtisch.js` draws:
+
+- **home folder and trash** first, always in the same place
+- then everything in `~/Desktop` – **folders before files**, both
+  alphabetically
+- filled **column by column**, down first, then the next column. That
+  is how Windows and DING do it, and it is the right choice because
+  space downwards is scarce and space to the right is plentiful
+- `.desktop` files show their **`Name=`**, not the file name, and a
+  double-click **runs** them instead of opening them
+- labels in white with a shadow – legible on any wallpaper, light or
+  dark
+
+**The sort order is not cosmetic.** With a plain `<`, "Ärger" would
+end up after "Zettel", because Ä has a higher code point than Z. On a
+German desktop that stands out immediately; in the VM it does not,
+because a wrongly sorted desktop still looks like a desktop. Which is
+why the arithmetic lives in `schreibtischrechnung.js` – without a
+single `gi://` import – and `tests/schreibtisch.test.js` checks it
+with 21 assertions on a runner with no desktop.
+
+**A deliberate decision that went the other way than with the corner
+snap:** drawing happens in `Main.layoutManager._backgroundGroup` – a
+private interface. DING uses a separate process with its own window
+for this, and that is exactly what forced two workarounds in
+`fenster.js` and `faerbung.js` so its window would not show up as a
+button in the panel. For the corner snap I left `_tilePreview` alone
+and went without the preview; here there is no public route that does
+the same job, and the alternative would be a second process with all
+that follows from it.
+
+**The size comes from the same setting as the panel's.** The "On the
+desktop" row in the preferences window is therefore gone – it set
+Desktop Icons NG's schema and would have had no effect after the
+rewrite. Two sliders for the same feeling would be one slider too
+many.
+
+### Fixed: "log out once" for something FENSTERRahmen switched off itself
+
+A bug that only came into being with our own extensions. After a
+completely successful run, the program asked the user to log out and
+back in for tiling-assistant and Desktop Icons NG – that is, for
+precisely the extensions FENSTERRahmen had switched off a line
+earlier, because it takes over their job.
+
+The check asked whether the state was **not** `ACTIVE`. For a
+switched-off extension that is true. What was meant was
+`INITIALIZED` – "the shell has never loaded it", the only case where
+logging out helps. `DISABLED` is a decision, `INITIALIZED` an open
+step.
+
+On top of that: only the four **third-party** extensions were
+queried. Our own – the only one whose absence leaves the desktop
+empty – was not on the list. It is now first on it.
+
+A wrong instruction is worse than none: anyone who logs out, comes
+back and reads it again will look for the fault in themselves.
+
 ### Snapping into corners – without a third-party extension
 
 Stephan on 24 Nov 2026: "I want as few third-party products in here

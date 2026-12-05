@@ -6,6 +6,81 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Symbole auf dem Schreibtisch – die letzte fremde Erweiterung entfällt
+
+Damit kommt FENSTERRahmen **ohne eine einzige fremde
+Shell-Erweiterung** aus. Es waren vier: dash-to-panel und ArcMenu
+(20.11.2026), tiling-assistant (24.11.2026) und jetzt Desktop Icons
+NG.
+
+Von dessen **1.337 Zeilen** brauchte FENSTERRahmen einen Bruchteil.
+Entschieden hat das ein Blick auf einen echten Schreibtisch –
+Stephans, am 25.11.2026: **7 Programmstarter und 5 Ordner.** Eine
+Fassung mit „Papierkorb und persönlicher Ordner genügen" hätte diese
+zwölf Einträge verschwinden lassen, und das wäre schlechter als gar
+keine Schreibtischsymbole.
+
+Was `schreibtisch.js` zeichnet:
+
+- **Persönlicher Ordner und Papierkorb** zuerst, immer an derselben
+  Stelle
+- danach alles aus `~/Schreibtisch` – **Ordner vor Dateien**, beides
+  alphabetisch
+- **spaltenweise** gefüllt, erst nach unten, dann die nächste Spalte.
+  So halten es Windows und DING, und es ist die richtige Wahl, weil
+  der Platz nach unten knapp ist und nach rechts reichlich
+- `.desktop`-Dateien zeigen ihren **`Name=`**, nicht den Dateinamen,
+  und werden beim Doppelklick **gestartet** statt geöffnet
+- die Beschriftung weiß mit Schatten – lesbar auf jedem
+  Hintergrundbild, hell oder dunkel
+
+**Die Sortierung ist nicht kosmetisch.** Mit einem schlichten `<`
+stünde „Ärger" hinter „Zettel", weil Ä einen höheren Codepunkt hat
+als Z. Auf einem deutschen Schreibtisch fällt das sofort auf, in der
+VM dagegen nicht: Ein falsch sortierter Schreibtisch sieht immer noch
+wie ein Schreibtisch aus. Deshalb liegt die Rechnung in
+`schreibtischrechnung.js` – ohne einen einzigen `gi://`-Import – und
+`tests/schreibtisch.test.js` prüft sie mit 21 Behauptungen auf einem
+Läufer ohne Desktop.
+
+**Eine bewusste Entscheidung, die anders ausfiel als beim
+Ecken-Snap:** Gezeichnet wird in `Main.layoutManager._backgroundGroup`
+– eine private Schnittstelle. DING nimmt dafür einen eigenen Prozess
+mit einem eigenen Fenster, und genau das war der Grund für zwei
+Umwege in `fenster.js` und `faerbung.js`, damit sein Fenster nicht als
+Knopf in der Leiste erscheint. Beim Ecken-Snap habe ich `_tilePreview`
+nicht angefasst und dafür auf die Vorschau verzichtet; hier gibt es
+keinen öffentlichen Weg, der dasselbe leistet, und die Alternative
+wäre ein zweiter Prozess mit allen Folgen.
+
+**Die Größe kommt aus derselben Einstellung wie die der Leiste.** Die
+Zeile „Auf dem Schreibtisch" im Einstellungsfenster ist deshalb
+weggefallen – sie stellte an Desktop Icons NGs Schema und hätte nach
+dem Umbau nichts mehr bewirkt. Zwei Regler für dasselbe Gefühl wären
+zwei Regler zu viel.
+
+### Behoben: „einmal abmelden" für etwas, das FENSTERRahmen selbst abgeschaltet hat
+
+Ein Fehler, der erst durch die eigenen Erweiterungen entstanden ist.
+Nach einem geglückten Lauf stand die Aufforderung da, sich für
+tiling-assistant und Desktop Icons NG neu anzumelden – also für genau
+die Erweiterungen, die FENSTERRahmen eine Zeile vorher abgeschaltet
+hatte, weil es ihre Aufgabe übernimmt.
+
+Die Prüfung fragte, ob der Zustand **nicht** `ACTIVE` ist. Für eine
+abgeschaltete Erweiterung trifft das zu. Gemeint war aber
+`INITIALIZED` – „die Shell hat sie noch nie geladen", der einzige
+Fall, in dem eine Neuanmeldung hilft. `DISABLED` ist eine
+Entscheidung, `INITIALIZED` ein offener Schritt.
+
+Dazu kommt: Gefragt wurde nur nach den vier **fremden**
+Erweiterungen. Die eigene – die einzige, deren Fehlen den
+Schreibtisch leer lässt – stand nicht in der Liste. Jetzt steht sie
+an erster Stelle.
+
+Eine falsche Aufforderung ist schlimmer als keine: Wer sich abmeldet,
+zurückkommt und sie wieder liest, sucht den Fehler bei sich.
+
 ### Einrasten in den Ecken – ohne fremde Erweiterung
 
 Stephan am 24.11.2026: „Ich will so wenig wie nötig Fremdprodukte

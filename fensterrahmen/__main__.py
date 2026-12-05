@@ -371,10 +371,10 @@ def _melde_ob_neustart_noetig() -> None:
     keine ist, gehört nicht in die Ausgabe - schon gar nicht bei
     einem Programm für Umsteiger.
     """
-    from .gnome import PAKETE
+    from .gnome import EIGENE_LEISTE, PAKETE
 
     traege = []
-    for uuid in PAKETE:
+    for uuid in (EIGENE_LEISTE, *PAKETE):
         ergebnis = subprocess.run(
             ["gnome-extensions", "info", uuid],
             capture_output=True,
@@ -382,9 +382,23 @@ def _melde_ob_neustart_noetig() -> None:
         )
         if ergebnis.returncode != 0:
             continue
-        # "State: ACTIVE" bzw. "Status: AKTIV" - die Sprache wechselt,
-        # der Zustandsname nicht.
-        if "ACTIVE" not in ergebnis.stdout.upper():
+        # NACH "INITIALIZED" GEFRAGT, NICHT NACH "NICHT ACTIVE".
+        #
+        # Bis zum 05.12.2026 stand hier `"ACTIVE" not in ...`, und das
+        # war mit den eigenen Erweiterungen falsch geworden: Wer
+        # tiling-assistant oder Desktop Icons NG noch liegen hat,
+        # bekommt sie von FENSTERRahmen ABGESCHALTET, weil die eigene
+        # Erweiterung dieselbe Aufgabe uebernimmt. Sie meldet danach
+        # "State: DISABLED" - also nicht ACTIVE - und das Programm
+        # forderte eine Neuanmeldung fuer etwas, das es selbst gerade
+        # ausgeschaltet hatte.
+        #
+        # "INITIALIZED" heisst dagegen genau das, was gemeint ist: Die
+        # Shell hat die Erweiterung noch gar nicht geladen. Nur dafuer
+        # hilft eine Neuanmeldung, und nur dann steht die Aufforderung
+        # da. Siehe auch gnome-extensions info: DISABLED ist eine
+        # Entscheidung, INITIALIZED ein noch nicht erledigter Schritt.
+        if "INITIALIZED" in ergebnis.stdout.upper():
             traege.append(uuid)
 
     if not traege:

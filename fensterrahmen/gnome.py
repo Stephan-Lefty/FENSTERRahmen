@@ -219,10 +219,20 @@ EIGENE_LEISTE = "fensterleiste@fensterrahmen.stephanlefty.de"
 #: umgebung.schemadir_fuer(), genau wie bei ArcMenu.
 EIGENES_SCHEMA = "org.gnome.shell.extensions.fensterleiste"
 
-# Die drei Erweiterungen, auf denen das Ganze steht. Alle drei liegen in
-# Debians Paketquellen - deshalb werden sie installiert und nicht
-# mitgeliefert. Das haelt FENSTERRahmen frei von fremdem Code und damit
-# frei von fremden Lizenzen.
+# Die vier fremden Erweiterungen, auf denen das Ganze einmal stand.
+#
+# GEBRAUCHT WIRD KEINE DAVON MEHR. Leiste und Startmenue kommen seit
+# dem 20.11.2026 aus der eigenen Erweiterung, das Einrasten in den
+# Ecken seit dem 24.11.2026, die Schreibtischsymbole seit dem
+# 25.11.2026. Die Tabelle bleibt aus zwei Gruenden stehen:
+#
+#   1. Fehlt die eigene Erweiterung, gibt es fuer Leiste und
+#      Startmenue weiterhin den Weg ueber dash-to-panel und ArcMenu.
+#      Dann wird auch das Paket genannt (_fehlt_hinweis).
+#   2. Wer eine davon liegen hat, bekommt sie ABGESCHALTET - und
+#      dafuer muss man ihre Namen kennen.
+#
+# Was hier steht, wird also nicht mehr empfohlen, sondern erkannt.
 PAKETE = {
     "dash-to-panel@jderose9.github.com": "gnome-shell-extension-dash-to-panel",
     "arcmenu@arcmenu.com": "gnome-shell-extension-arc-menu",
@@ -241,6 +251,7 @@ PAKETE_SCHEMA = {
     "dash-to-panel@jderose9.github.com": "org.gnome.shell.extensions.dash-to-panel",
     "arcmenu@arcmenu.com": "org.gnome.shell.extensions.arcmenu",
     "tiling-assistant@leleat-on-github": "org.gnome.shell.extensions.tiling-assistant",
+    "ding@rastersoft.com": "org.gnome.shell.extensions.ding",
 }
 
 # ArcMenus Layout-Namen sind NICHT stabil. Geprueft am 18.11.2026:
@@ -1085,20 +1096,52 @@ def dateimanager_liste(umgebung: Umgebung) -> Antwort:
 
 
 def schreibtisch_symbole(umgebung: Umgebung) -> Antwort:
-    uuid = "ding@rastersoft.com"
-    schema = "org.gnome.shell.extensions.ding"
-    if not _schema_bekannt(umgebung, schema):
-        return Antwort(Stand.FEHLT, hinweis=_fehlt_hinweis(uuid))
-    return Antwort(
-        Stand.UMSETZBAR,
-        (
-            _erweiterungen_zulassen(),
-            _aktiviere(uuid),
-            _setze(schema, "show-trash", "true", "Papierkorb auf dem Schreibtisch", umgebung),
-            _setze(schema, "show-home", "true", "Persönlicher Ordner auf dem Schreibtisch", umgebung),
-            _setze(schema, "start-corner", "'top-left'", "Symbole beginnen links oben", umgebung),
-        ),
+    """Der Inhalt des Schreibtisch-Ordners, Papierkorb, eigener Ordner.
+
+    SEIT DEM 25.11.2026 OHNE FREMDE ERWEITERUNG.
+
+    Hier stand ding@rastersoft.com - 1.337 Zeilen, von denen
+    FENSTERRahmen einen Bruchteil brauchte. Das steht jetzt in der
+    eigenen Erweiterung, in schreibtisch.js.
+
+    WAS DIE EIGENE FASSUNG NICHT KANN, und das gehoert in den
+    Bericht statt in eine Ueberraschung: kein Ziehen, kein
+    Umbenennen, kein Auswahlrahmen, kein Kontextmenue. Wer das
+    braucht, oeffnet den Dateimanager - ein Doppelklick auf den
+    persoenlichen Ordner genuegt.
+    """
+    if not eigene_leiste_da(umgebung):
+        return Antwort(
+            Stand.FEHLT,
+            hinweis=(
+                "Die eigene Erweiterung ist nicht installiert - ohne sie "
+                "bleibt der Schreibtisch leer. "
+                "Nachinstallieren mit: erweiterung/installieren.sh"
+            ),
+        )
+
+    schritte = [_erweiterungen_zulassen()]
+
+    # Liegt Desktop Icons NG noch da, wird es ausgeschaltet - sonst
+    # staenden alle Symbole doppelt uebereinander. Dieselbe
+    # Ueberlegung wie bei dash-to-panel und tiling-assistant.
+    fremd = "ding@rastersoft.com"
+    if _schema_bekannt(umgebung, PAKETE_SCHEMA[fremd]):
+        schritte.append(
+            _abschalten(fremd, "Fremde Schreibtischsymbole abschalten (die eigenen übernehmen)")
+        )
+
+    schritte.append(_aktiviere(EIGENE_LEISTE))
+    schritte.append(
+        _setze(
+            EIGENES_SCHEMA,
+            "schreibtischsymbole",
+            "true",
+            "Symbole und Papierkorb auf dem Schreibtisch",
+            umgebung,
+        )
     )
+    return Antwort(Stand.UMSETZBAR, tuple(schritte))
 
 
 def tastenkuerzel(umgebung: Umgebung) -> Antwort:

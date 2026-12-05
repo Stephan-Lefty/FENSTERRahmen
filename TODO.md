@@ -116,6 +116,14 @@ wenig darüber, was wir davon brauchen:
 | ding | 1.337 Zeilen | Papierkorb, persönlicher Ordner |
 | tiling-assistant | 671 Zeilen | nur Ecken-Snap |
 
+**Alle vier sind ersetzt** (25.11.2026). Die Schätzung unten hat
+ungefähr gestimmt: `erweiterung/` liegt bei 4.769 Zeilen GJS.
+Die Spalte „davon gebraucht" hat sich dabei einmal als zu knapp
+erwiesen – bei `ding` stand dort „Papierkorb, persönlicher Ordner",
+und das wären zwei Symbole auf einem Schreibtisch mit zwölf
+Einträgen gewesen. **Eine Schätzung des Bedarfs ist keine Messung
+des Bedarfs**; nachgesehen wurde erst, als es ans Bauen ging.
+
 Schätzung für einen eigenen Ersatz: 3.500 bis 4.000 Zeilen GJS.
 Nicht 28.000 – der Löwenanteil der Originale sind Einstellungsdialoge
 (allein 3.784 Zeilen bei dash-to-panel) und Funktionen, die
@@ -169,7 +177,57 @@ FENSTERRahmen nie angeboten hat.
       (`unten`/`oben`/`links`/`rechts`), bei links und rechts stehen
       die Programme untereinander. Auch über
       `fensterrahmen anwenden --leiste` erreichbar.
-- [ ] Schreibtischsymbole (Papierkorb, persönlicher Ordner)
+- [x] **Schreibtischsymbole** – erledigt am 25.11.2026 in
+      `schreibtisch.js` samt `schreibtischrechnung.js`. Damit ist die
+      **vierte und letzte** fremde Erweiterung ersetzt.
+
+      Der Umfang stand nicht von Anfang an fest. „Papierkorb und
+      persönlicher Ordner" steht hier seit dem 19.11.2026 und war zu
+      wenig – auf Stephans echtem Schreibtisch liegen **7 Starter und
+      5 Ordner**. Eine Fassung mit zwei festen Symbolen hätte diese
+      zwölf Einträge verschwinden lassen.
+
+      **In der Arch-VM am Bildschirm belegt** (GNOME 51.1,
+      25.11.2026): feste Einträge zuerst, Ordner vor Dateien, „Ärger"
+      vor „Urlaubsbilder" (also greift die Umlautsortierung), und die
+      `.desktop`-Datei zeigt „Texteditor" statt `texteditor.desktop`.
+
+      **Noch offen – der Doppelklick.** Gezeichnet wird richtig;
+      ob ein Doppelklick auf Ordner, Starter, Papierkorb und
+      persönlichen Ordner das Richtige tut, ist am Gerät noch nicht
+      nachgesehen. Mit der Maus, nicht mit eingespeisten Ereignissen:
+      Eine Prüfmethode, die langsamer ist als die geprüften
+      Ereignisse, misst sich selbst (siehe Super+D weiter oben).
+      Besonders der Starter – öffnet sich dort ein Editor **mit dem
+      Starter-Text darin**, ist die Einordnung falsch.
+
+      **Gezeichnet wird in einer privaten Schnittstelle**
+      (`Main.layoutManager._backgroundGroup`), und das ist bewusst
+      anders entschieden als beim Ecken-Snap. Dort habe ich
+      `_tilePreview` nicht angefasst und dafür auf die Vorschau
+      verzichtet. Hier gibt es keinen öffentlichen Weg, der dasselbe
+      leistet; DINGs Alternative ist ein eigener Prozess mit eigenem
+      Fenster, und genau der ist der Grund für zwei Umwege in
+      `fenster.js` und `faerbung.js`. **Wenn GNOME diese Gruppe
+      umbaut, bleibt der Schreibtisch leer** – dann zuerst hier
+      nachsehen.
+
+- [ ] **`Gio.DesktopAppInfo` → `GioUnix.DesktopAppInfo`** – vier
+      Stellen (`schreibtisch.js`, dreimal `startmenue.js`). GNOME 51
+      warnt beim Zeichnen:
+
+      ```
+      Gio.DesktopAppInfo has been moved to a separate
+      platform-specific library.
+      ```
+
+      Es funktioniert, es warnt nur. Vor dem Umstieg ist **in der
+      Debian-VM** nachzusehen, ob `GioUnix-2.0.typelib` dort liegt:
+      Auf dem Arbeitsrechner und in Arch ist es da (GLib 2.90), in
+      GLib gibt es es seit 2.80, Debian 13 hat 2.84 – gesehen habe
+      ich es dort aber noch nicht. Eine Edition soll 48 bis 51
+      tragen, also wird gefragt statt angenommen. Sonst tauscht man
+      eine Warnung gegen einen Absturz.
 - [x] Ecken-Snap – erledigt am 24.11.2026 in `ecken.js`, rund 90
       Zeilen statt der 671 von tiling-assistant. Zieht man ein
       Fenster in eine Ecke, bekommt es ein Viertel. Die Hälften

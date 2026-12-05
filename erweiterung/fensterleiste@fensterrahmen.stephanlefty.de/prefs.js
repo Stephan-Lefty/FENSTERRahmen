@@ -75,19 +75,17 @@ const NEBENTASTE = [
 ];
 
 /*
- * Die Groessen der Schreibtischsymbole, in GNOMEs Worten.
+ * Hier standen die vier Stufen der Schreibtischsymbole - "Winzig"
+ * bis "Gross". Sie waren nicht unsere Wahl, sondern die der
+ * Erweiterung "Desktop Icons NG", die nur diese vier kannte.
  *
- * Vier Stufen, keine Pixel: Das ist nicht unsere Entscheidung,
- * sondern die der Erweiterung "Desktop Icons NG" - sie kennt nur
- * diese vier. Eine Pixelangabe anzubieten hiesse, einen Regler zu
- * zeigen, der auf vier Werte einrastet.
+ * Seit dem 25.11.2026 zeichnet FENSTERRahmen den Schreibtisch
+ * selbst, und damit faellt die Zeile weg: Der Schreibtisch nimmt
+ * dieselbe Pixelzahl wie die Leiste. Zwei Regler fuer dasselbe
+ * Gefuehl waeren zwei Regler zu viel - wer die Leiste groesser
+ * stellt, sieht schlechter, und das gilt auf dem Schreibtisch
+ * genauso.
  */
-const SCHREIBTISCHGROESSEN = [
-    ['tiny', 'Winzig'],
-    ['small', 'Klein'],
-    ['standard', 'Normal'],
-    ['large', 'Groß'],
-];
 
 /*
  * Und die des Dateimanagers - ZWEI SCHLUESSEL, nicht einer.
@@ -242,31 +240,36 @@ export default class FensterleistePrefs extends ExtensionPreferences {
      * alles an einer Stelle."
      *
      * "An einer Stelle" ist der ganze Punkt. Dieselbe Frage - wie
-     * gross sollen die Symbole sein - wird im System an drei Orten
-     * gestellt und dreimal anders benannt: Die Leiste rechnet in
-     * Pixeln, der Schreibtisch kennt vier Stufen, der Dateimanager
-     * fuenf. Wer die Symbole groesser will, muss heute drei
-     * Einstellungen in drei Programmen finden.
+     * gross sollen die Symbole sein - wird im System an mehreren
+     * Orten gestellt und jedes Mal anders benannt: Was FENSTERRahmen
+     * selbst zeichnet, rechnet in Pixeln; der Dateimanager kennt
+     * fuenf Stufen.
+     *
+     * ES WAREN DREI ZEILEN. Die mittlere hiess "Auf dem
+     * Schreibtisch" und stellte an der Erweiterung "Desktop Icons
+     * NG". Seit dem 25.11.2026 zeichnet FENSTERRahmen den
+     * Schreibtisch selbst und nimmt dafuer die Pixelzahl der
+     * Leiste - die Zeile ist also nicht verschwunden, sondern in
+     * die erste aufgegangen.
      *
      * DIE EINHEITEN WERDEN NICHT ANGEGLICHEN. Es waere verlockend,
-     * daraus einen Regler zu machen, der alles zusammen stellt -
-     * und falsch: Vier Stufen und fuenf Stufen gehen nicht
-     * aufeinander auf, und "Normal" bedeutet an beiden Orten etwas
-     * anderes. Ein Regler, der drei ungleiche Dinge gleichzeitig
-     * verstellt, traefe bei zwei davon neben die Absicht. Drei
+     * aus dem Rest einen Regler zu machen - und falsch: Pixel und
+     * fuenf Stufen gehen nicht aufeinander auf, und "Normal"
+     * bedeutet im Dateimanager etwas anderes als eine Zahl. Zwei
      * Zeilen untereinander sind ehrlicher als eine, die schaetzt.
      */
     _groessen(e) {
         const gruppe = new Adw.PreferencesGroup({
             title: 'Größe der Symbole',
-            description: 'Drei Orte, drei eigene Maße – '
+            description: 'Zwei Orte, zwei eigene Maße – '
                 + 'zusammengestellt, nicht gleichgeschaltet.',
         });
 
-        /* Die Leiste rechnet in Pixeln, weil sie es selbst zeichnet.
-         * 48 ist die Leistenhoehe - mehr wuerde ueberstehen. */
+        /* Leiste UND Schreibtisch rechnen in Pixeln, weil
+         * FENSTERRahmen beide selbst zeichnet. 48 ist die
+         * Leistenhoehe - mehr wuerde dort ueberstehen. */
         const leiste = new Adw.SpinRow({
-            title: 'In der Leiste',
+            title: 'In der Leiste und auf dem Schreibtisch',
             /* DIE ZAHL IST VOR DER SKALIERUNG GEMEINT.
              *
              * Gewuenscht von Stephan am 21.11.2026, nachdem ihn
@@ -290,12 +293,6 @@ export default class FensterleistePrefs extends ExtensionPreferences {
         gruppe.add(leiste);
 
         gruppe.add(this._fremdeGroesse(
-            'Auf dem Schreibtisch',
-            'org.gnome.shell.extensions.ding', 'icon-size',
-            SCHREIBTISCHGROESSEN,
-            'Braucht die Erweiterung »Desktop Icons NG«'));
-
-        gruppe.add(this._fremdeGroesse(
             'Im Dateimanager',
             'org.gnome.nautilus.icon-view', 'default-zoom-level',
             DATEIMANAGERGROESSEN,
@@ -314,7 +311,8 @@ export default class FensterleistePrefs extends ExtensionPreferences {
      * ganzen Prozess - nicht mit einer Ausnahme, die sich abfangen
      * laesst, sondern mit einem Abbruch. Das Einstellungsfenster
      * waere also nicht nur um eine Zeile aermer, sondern gar nicht
-     * zu oeffnen, wenn jemand "Desktop Icons NG" nicht hat.
+     * zu oeffnen, wenn jemand Nautilus nicht installiert hat - auf
+     * einem GNOME ohne Dateimanager ist das kein erfundener Fall.
      *
      * Deshalb wird vorher gefragt, ob es das Schema gibt - und
      * nicht hinterher aufgeraeumt.

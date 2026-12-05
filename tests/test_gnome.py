@@ -281,15 +281,22 @@ def test_jede_erweiterung_wird_auch_eingeschaltet():
     # Erweiterung ist es SCHON_SO, weil die Leiste sie bereits
     # einschaltet. Zweimal dieselbe Erweiterung einzuschalten wäre
     # ein Schritt, der nichts tut.
+    # OHNE die eigene Erweiterung bleiben zwei Merkmale, die zu einer
+    # fremden greifen. Die Schreibtischsymbole stehen seit dem
+    # 25.11.2026 nicht mehr dabei: Es gibt keinen Rueckfall auf DING
+    # mehr, sie kommen nur noch aus der eigenen Erweiterung.
     auf_erweiterung = {
         "taskleiste_unten": "dash-to-panel@jderose9.github.com",
         "startmenue_mit_programmliste": "arcmenu@arcmenu.com",
-        "schreibtisch_symbole": "ding@rastersoft.com",
     }
+    # Mit der eigenen Erweiterung beruhen DREI Merkmale auf ihr:
+    # Leiste (24.11.), Ecken (24.11.) und Schreibtischsymbole
+    # (25.11.). Das Startmenue fehlt, weil es dann SCHON_SO ist -
+    # die Leiste schaltet sie bereits ein.
     mit_eigener = {
         "taskleiste_unten": gnome.EIGENE_LEISTE,
         "fenster_an_den_rand": gnome.EIGENE_LEISTE,
-        "schreibtisch_symbole": "ding@rastersoft.com",
+        "schreibtisch_symbole": gnome.EIGENE_LEISTE,
     }
     for umgebung, liste in ((gnome_vollstaendig(), auf_erweiterung),
                             (gnome_mit_eigener_leiste(), mit_eigener)):
@@ -793,3 +800,20 @@ def test_hintergrundbild_kommt_auf_beiden_wegen():
         }
         assert "picture-uri" in werte
         assert "picture-uri-dark" in werte, "Im Dunkelmodus bliebe das alte Bild"
+
+
+def test_ohne_eigene_erweiterung_keine_schreibtischsymbole():
+    """Kein Rückfall auf DING - und das muss der Bericht auch sagen.
+
+    Bis zum 25.11.2026 griff dieses Merkmal zu
+    ding@rastersoft.com. Seither kommt es aus der eigenen
+    Erweiterung, und ohne sie gibt es nichts.
+
+    Ein stilles FEHLT ohne Hinweis wäre hier das Schlechteste: Der
+    Benutzer sähe einen leeren Schreibtisch und keinen Grund.
+    """
+    antwort = gnome.HANDLER["schreibtisch_symbole"](gnome_vollstaendig())
+
+    assert antwort.stand is Stand.FEHLT
+    assert antwort.hinweis, "Ein FEHLT ohne Begründung hilft niemandem"
+    assert "erweiterung/installieren.sh" in antwort.hinweis

@@ -52,6 +52,7 @@ import {Flaechenwaehler} from './arbeitsflaechen.js';
 import {zeigbar} from './fenster.js';
 import {faerbe} from './faerbung.js';
 import {Ecken} from './ecken.js';
+import {Schreibtisch} from './schreibtisch.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -715,6 +716,30 @@ export default class FensterleisteExtension extends Extension {
                 this._ecken.ausschalten();
         });
 
+        /* SCHREIBTISCHSYMBOLE. Ersetzt Desktop Icons NG - siehe
+         * schreibtisch.js, einschliesslich der Begruendung fuer die
+         * eine private Schnittstelle.
+         *
+         * Die Symbolgroesse teilen sie sich mit der Leiste; aendert
+         * sie sich, wird neu gezeichnet. */
+        this._schreibtisch = new Schreibtisch(this._eigene);
+        if (this._eigene.get_boolean('schreibtischsymbole'))
+            this._schreibtisch.einschalten();
+        this._schreibtischSignale = [
+            this._eigene.connect('changed::schreibtischsymbole', () => {
+                if (this._eigene.get_boolean('schreibtischsymbole'))
+                    this._schreibtisch.einschalten();
+                else
+                    this._schreibtisch.ausschalten();
+            }),
+            this._eigene.connect('changed::symbolgroesse', () => {
+                if (this._eigene.get_boolean('schreibtischsymbole')) {
+                    this._schreibtisch.ausschalten();
+                    this._schreibtisch.einschalten();
+                }
+            }),
+        ];
+
         /*
          * Stil und Leistenplatz aendern den AUFBAU, nicht nur Werte:
          * waagerecht oder senkrecht, mit Titeln oder ohne, Gruppe am
@@ -1155,6 +1180,12 @@ export default class FensterleisteExtension extends Extension {
             this._eigene?.disconnect(this._eckenSignal);
             this._eckenSignal = null;
         }
+
+        this._schreibtisch?.ausschalten();
+        this._schreibtisch = null;
+        for (const kennung of this._schreibtischSignale ?? [])
+            this._eigene?.disconnect(kennung);
+        this._schreibtischSignale = null;
 
         this._leisteAbbauen();
 
