@@ -15,9 +15,16 @@
 # Erweiterung aktiv, Leiste steht.
 #
 # GEBAUT WIRD AUS DEM ARBEITSVERZEICHNIS, nicht aus einem Archiv.
-# Das Repo ist privat; eine source-Zeile mit einer URL, die nur
-# Stephan oeffnen kann, waere eine Anleitung, die bei niemandem
-# funktioniert. Wer das Paket baut, hat das Repo bereits.
+#
+# Der Grund dafuer war bis zum 05.12.2026, dass das Repo privat war -
+# eine source-Zeile mit einer URL, die nur Stephan oeffnen kann,
+# waere eine Anleitung gewesen, die bei niemandem funktioniert. Seit
+# dem 05.12.2026 ist es oeffentlich, und damit waere eine source-Zeile
+# auf ein Release-Archiv moeglich.
+#
+# Sie kommt trotzdem erst mit dem ersten Release: Eine source-Zeile
+# zeigt auf einen Stand mit Pruefsumme, nicht auf "den letzten". Wer
+# heute baut, hat das Repo ohnehin ausgecheckt.
 
 pkgname=fensterrahmen
 
@@ -110,7 +117,7 @@ package() {
 
     # ------------------------------------------ Bilder und Katalog
     install -d "$pkgdir/usr/share/backgrounds/fensterrahmen"
-    install -m644 fensterrahmen/wallpaper/*.png \
+    install -m644 fensterrahmen/wallpaper/*.jpg \
         "$pkgdir/usr/share/backgrounds/fensterrahmen/"
 
     install -Dm644 appstream/de.stephanlefty.FENSTERRahmen.metainfo.xml \

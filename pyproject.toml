@@ -57,7 +57,7 @@ include = ["fensterrahmen*"]
 # Symbolen: Es sind zwoelf Dateien zu je einigen Megabyte, und wer
 # den Bilderordner oeffnet, soll nicht zwischen Leistensymbolen
 # nach einem Hintergrundbild suchen muessen.
-fensterrahmen = ["bilder/*.png", "wallpaper/*.png"]
+fensterrahmen = ["bilder/*.png", "wallpaper/*.jpg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

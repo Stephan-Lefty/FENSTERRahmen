@@ -153,3 +153,99 @@ def test_ohne_installation_bleibt_das_paket(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hintergruende, "ORTE", (str(tmp_path / "gibtsnicht"),))
     assert hintergruende.wallpaperordner().name == "wallpaper"
+
+
+# ------------------------------- Die Bilder selbst, nicht der Katalog
+
+
+def _jpeg_masse(pfad):
+    """Breite und Höhe einer JPEG-Datei, ohne Bibliothek.
+
+    Pillow ist nicht installiert und ImageMagick nicht überall. Der
+    JPEG-Kopf ist aber eine Kette aus Segmenten, und eines davon –
+    der Start of Frame – trägt die Maße an fester Stelle. Das sind
+    zwanzig Zeilen, und sie laufen auf jedem Läufer.
+
+    Gibt (Breite, Höhe) zurück oder None, wenn es kein JPEG ist.
+    """
+    rohdaten = pfad.read_bytes()
+    if rohdaten[:2] != b"\xff\xd8":
+        return None
+
+    i = 2
+    while i < len(rohdaten) - 9:
+        if rohdaten[i] != 0xFF:
+            i += 1
+            continue
+        marke = rohdaten[i + 1]
+        # SOF0 bis SOF15, ohne DHT (C4), DNL (C8) und DAC (CC).
+        if 0xC0 <= marke <= 0xCF and marke not in (0xC4, 0xC8, 0xCC):
+            hoehe = int.from_bytes(rohdaten[i + 5 : i + 7], "big")
+            breite = int.from_bytes(rohdaten[i + 7 : i + 9], "big")
+            return breite, hoehe
+        laenge = int.from_bytes(rohdaten[i + 2 : i + 4], "big")
+        i += 2 + laenge
+
+    return None
+
+
+def test_jedes_mitgelieferte_bild_ist_genau_4k():
+    """Gefordert von Stephan am 05.12.2026: „für 4k optimiert".
+
+    Die Vorlagen waren 3840x2161 – ein Pixel zu hoch. Das sieht nach
+    nichts aus und ist doch der Unterschied zwischen „passt" und
+    „wird skaliert": GNOME rechnet ein Bild, das nicht aufgeht, auf
+    die Bildschirmgröße um, und das kostet genau die Schärfe, für die
+    man 4K-Bilder mitliefert.
+
+    Warum als Test und nicht als einmalige Umwandlung: Das nächste
+    Bild kommt als Datei von außen, in der Größe, die der Zufall
+    bestimmt. Ein zu kleines fällt am Bildschirm kaum auf – es ist
+    nur ein bisschen weicher – und genau deshalb braucht es eine
+    Stelle, die es ablehnt.
+    """
+    from pathlib import Path
+
+    from fensterrahmen.hintergruende import BILDER, DUNKEL, HELL
+
+    ordner = Path(__file__).resolve().parent.parent / "fensterrahmen" / "wallpaper"
+    assert ordner.is_dir(), f"{ordner} fehlt"
+
+    geprueft = 0
+    for stamm, _ in BILDER:
+        for endung in (HELL, DUNKEL):
+            datei = ordner / f"{stamm}{endung}"
+            assert datei.is_file(), f"{datei.name} fehlt"
+
+            masse = _jpeg_masse(datei)
+            assert masse is not None, f"{datei.name} ist kein JPEG"
+            assert masse == (3840, 2160), f"{datei.name} ist {masse[0]}x{masse[1]}"
+            geprueft += 1
+
+    assert geprueft == 12, f"nur {geprueft} Bilder geprüft"
+
+
+def test_kein_bild_ist_unnoetig_gross():
+    """Eine Obergrenze, damit das Repo nicht wieder zuwächst.
+
+    Vor dem 05.12.2026 lagen hier 66 MB PNG – zweimal, weil es den
+    Ordner auch im Wurzelverzeichnis gibt. Als JPEG mit Qualität 92
+    sind es 9,6 MB bei einem gemessenen Abstand von 45,5 bis 49,7 dB
+    PSNR; jenseits von 40 dB sieht man keinen Unterschied mehr.
+
+    2 MB je Bild lässt Luft für ein unruhigeres Motiv, ohne dass
+    jemand versehentlich ein unkomprimiertes hineinlegt.
+    """
+    from pathlib import Path
+
+    from fensterrahmen.hintergruende import BILDER, DUNKEL, HELL
+
+    ordner = Path(__file__).resolve().parent.parent / "fensterrahmen" / "wallpaper"
+    zu_gross = []
+    for stamm, _ in BILDER:
+        for endung in (HELL, DUNKEL):
+            datei = ordner / f"{stamm}{endung}"
+            if datei.is_file() and datei.stat().st_size > 2 * 1024 * 1024:
+                zu_gross.append(f"{datei.name} ({datei.stat().st_size // 1024} KB)")
+
+    assert not zu_gross, "zu groß: " + ", ".join(zu_gross)

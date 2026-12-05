@@ -143,8 +143,8 @@ echo "     fensterrahmen: $(command -v fensterrahmen || echo 'nicht im PATH – 
 # WIRKLICH liegen, und das weiss erst dieses Skript.
 echo "2/4  Die Hintergrundbilder"
 mkdir -p "$ZIEL_BILDER"
-cp fensterrahmen/wallpaper/*.png "$ZIEL_BILDER/"
-echo "     $(ls "$ZIEL_BILDER"/*.png | wc -l) Bilder nach $ZIEL_BILDER"
+cp fensterrahmen/wallpaper/*.jpg "$ZIEL_BILDER/"
+echo "     $(ls "$ZIEL_BILDER"/*.jpg | wc -l) Bilder nach $ZIEL_BILDER"
 
 # ------------------------------------------------ 3. Die Erweiterung
 #

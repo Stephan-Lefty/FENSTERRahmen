@@ -54,8 +54,9 @@ rm -rf "$BAU/usr/lib/python3/dist-packages"/*.dist-info/RECORD
 # Sie gehoeren zum Python-Paket (package-data), damit sie auch bei
 # einer Installation aus dem Quellverzeichnis da sind. Im .deb
 # liegen sie aber ohnehin unter /usr/share/backgrounds, wo
-# wallpaperordner() zuerst nachsieht - und doppelt waren es
-# 134 MB statt 68.
+# wallpaperordner() zuerst nachsieht - und doppelt waeren es
+# 19 MB statt 9,6 (bis zum 05.12.2026, als sie noch PNG waren:
+# 134 MB statt 68).
 rm -rf "$BAU/usr/lib/python3/dist-packages/fensterrahmen/wallpaper"
 echo "     nach /usr/lib/python3/dist-packages"
 
@@ -86,7 +87,7 @@ cp erweiterung/nautilus/fensterrahmen-ordnerfarbe.py \
 # --------------------------------------------- Bilder und Katalog
 echo "3/5  Bilder und Beschreibung"
 mkdir -p "$BAU/usr/share/backgrounds/fensterrahmen"
-cp fensterrahmen/wallpaper/*.png "$BAU/usr/share/backgrounds/fensterrahmen/"
+cp fensterrahmen/wallpaper/*.jpg "$BAU/usr/share/backgrounds/fensterrahmen/"
 
 mkdir -p "$BAU/usr/share/metainfo" \
          "$BAU/usr/share/applications" \

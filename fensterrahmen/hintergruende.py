@@ -64,8 +64,20 @@ BILDER = (
 #: Die Endungen stammen aus Stephans Dateinamen und werden nicht
 #: uebersetzt: Ein zweites Benennungsschema waere eine Zuordnung,
 #: die beim naechsten Bild vergessen wird.
-HELL = "-light-mode.png"
-DUNKEL = "-dark-mode.png"
+#:
+#: JPEG UND NICHT PNG, SEIT DEM 05.12.2026. Die Vorlagen waren PNG
+#: und zusammen 66 MB; als JPEG mit Qualitaet 92 sind es 9,6 MB.
+#: Gemessen wurde der Unterschied, nicht geschaetzt: PSNR 45,5 bis
+#: 49,7 dB gegenueber der Vorlage - jenseits von 40 dB sieht man
+#: nichts mehr. Ein verlustfreies PNG waere hier die teurere
+#: Ehrlichkeit: Es kostet das Fuenffache an Platz fuer einen
+#: Unterschied, den der Bildschirm nicht zeigt.
+#:
+#: Wichtig war dabei 4:4:4 (ohne Unterabtastung der Farbe). Mit
+#: JPEGs Voreinstellung wird die Farbe halbiert, und bei diesen
+#: Motiven traegt gerade sie das Bild.
+HELL = "-light-mode.jpg"
+DUNKEL = "-dark-mode.jpg"
 
 #: Name der Beschreibungsdatei. Mit Praefix, damit sie sich von
 #: Debians eigenen unterscheidet und beim Aufraeumen auffindbar ist.

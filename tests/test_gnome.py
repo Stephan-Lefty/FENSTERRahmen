@@ -532,9 +532,16 @@ def test_hintergrund_haengt_am_stil():
     # Für die vertrauten Stile das erste der mitgelieferten Motive,
     # hell und dunkel getrennt - GNOME 48 führt beide Felder, und
     # dort dasselbe Bild einzutragen wäre eine verschenkte Hälfte.
-    assert hintergrund("rand").endswith("-light-mode.png")
-    assert hintergrund("zentriert").endswith("-light-mode.png")
-    assert hintergrund("rand", dunkel=True).endswith("-dark-mode.png")
+    #
+    # Die Endung kommt aus HELL/DUNKEL und steht hier nicht ein
+    # zweites Mal: Am 05.12.2026 wurden die Bilder von PNG auf JPEG
+    # umgestellt, und ein hier eingetipptes ".png" hätte den Test
+    # rot gemacht, ohne dass etwas kaputt war.
+    from fensterrahmen.hintergruende import DUNKEL, HELL
+
+    assert hintergrund("rand").endswith(HELL)
+    assert hintergrund("zentriert").endswith(HELL)
+    assert hintergrund("rand", dunkel=True).endswith(DUNKEL)
 
     assert hintergrund("original").endswith("hintergrund-gnome.png")
 

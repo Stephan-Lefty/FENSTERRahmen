@@ -212,6 +212,22 @@ FENSTERRahmen nie angeboten hat.
       umbaut, bleibt der Schreibtisch leer** – dann zuerst hier
       nachsehen.
 
+- [ ] **Zwei Bilder fehlen in 4K** – `hintergrund-gnome.png` und
+      `hintergrund-vertraut.png` liegen mit **1672 × 941** da, also
+      einem knappen Viertel von 4K. Auf Stephans Schirm werden sie
+      um das 2,3-fache hochgerechnet.
+
+      Die zwölf Motive in `wallpaper/` sind seit dem 05.12.2026
+      genau 3840 × 2160; diese beiden nicht, und hochrechnen hilft
+      nicht – fehlende Bildpunkte erfindet kein Algorithmus.
+      **Gebraucht werden die Vorlagen in 4K**, dann gehen sie
+      denselben Weg (zuschneiden, JPEG q92, 4:4:4) und fallen unter
+      denselben Test.
+
+      Gebraucht werden sie an zwei Stellen: als Rückfall, wenn die
+      Paare nicht installiert sind, und als Bild zum Stil
+      „original".
+
 - [ ] **`Gio.DesktopAppInfo` → `GioUnix.DesktopAppInfo`** – vier
       Stellen (`schreibtisch.js`, dreimal `startmenue.js`). GNOME 51
       warnt beim Zeichnen:

@@ -6,6 +6,45 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Die Hintergrundbilder sind jetzt wirklich 4K
+
+Stephan am 05.12.2026: „Die Wallpaper sollen nicht weg, bzw. für 4k
+optimiert sein."
+
+Sie waren **3840 × 2161** – ein Pixel zu hoch. Das klingt nach
+nichts und ist der Unterschied zwischen „passt" und „wird
+umgerechnet": Ein Bild, das nicht aufgeht, skaliert GNOME auf die
+Bildschirmgröße, und das kostet genau die Schärfe, für die man 4K
+mitliefert. Die eine Zeile ist **abgeschnitten**, nicht
+herausgerechnet – ein Resize hätte alle 2160 übrigen Zeilen neu
+abgetastet und das ganze Bild weicher gemacht.
+
+**Und aus PNG wurde JPEG: 66 MB werden 9,6 MB.** Gemessen statt
+geschätzt – der Abstand zur Vorlage liegt bei **45,5 bis 49,7 dB
+PSNR**, und jenseits von 40 dB sieht man keinen Unterschied mehr.
+Zum Vergleich mitgemessen: eine PNG-Fassung mit 256 Farben wäre
+*viermal so groß* und mit 41 dB *schlechter* gewesen. Wichtig war
+dabei 4:4:4 – JPEGs Voreinstellung halbiert die Farbauflösung, und
+bei diesen Motiven trägt gerade die Farbe das Bild.
+
+Ein verlustfreies PNG wäre hier die teurere Ehrlichkeit gewesen: das
+Fünffache an Platz für einen Unterschied, den der Bildschirm nicht
+zeigt.
+
+**Zwei neue Tests halten das fest** – dass jedes der zwölf Bilder
+genau 3840 × 2160 misst und keines über 2 MB wächst. Der Grund ist
+nicht das Heute, sondern das nächste Bild: Ein zu kleines fällt am
+Bildschirm kaum auf, es ist nur etwas weicher. Genau deshalb braucht
+es eine Stelle, die es ablehnt. Die Maße liest der Test aus dem
+JPEG-Kopf, ohne Bibliothek – zwanzig Zeilen, die auf jedem Läufer
+laufen.
+
+**Noch nicht 4K sind zwei Bilder:** `hintergrund-gnome.png` und
+`hintergrund-vertraut.png` mit 1672 × 941. Sie sind der Rückfall,
+wenn die Paare nicht installiert sind, und das Bild zum Stil
+„original". Hochrechnen hilft dort nicht – fehlende Bildpunkte
+erfindet kein Algorithmus. Dafür braucht es die Vorlagen in 4K.
+
 ### Symbole auf dem Schreibtisch – die letzte fremde Erweiterung entfällt
 
 Damit kommt FENSTERRahmen **ohne eine einzige fremde

@@ -6,6 +6,44 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### The wallpapers are now genuinely 4K
+
+Stephan on 5 Dec 2026: "The wallpapers shouldn't go, they should be
+optimised for 4K."
+
+They were **3840 × 2161** – one pixel too tall. That sounds like
+nothing and is the difference between "fits" and "gets rescaled": an
+image that does not line up is scaled to the screen size by GNOME,
+and that costs exactly the sharpness 4K images are shipped for. The
+one row is **cropped**, not resampled – a resize would have
+recomputed all 2160 remaining rows and softened the whole picture.
+
+**And PNG became JPEG: 66 MB turn into 9.6 MB.** Measured, not
+guessed – the distance from the original is **45.5 to 49.7 dB PSNR**,
+and beyond 40 dB there is nothing left to see. Measured alongside for
+comparison: a 256-colour PNG would have been *four times the size*
+and, at 41 dB, *worse*. What mattered was 4:4:4 – JPEG's default
+halves the colour resolution, and with these motifs it is the colour
+that carries the image.
+
+A lossless PNG would have been the more expensive kind of honesty
+here: five times the space for a difference the screen does not
+show.
+
+**Two new tests hold that in place** – that each of the twelve images
+measures exactly 3840 × 2160 and that none grows past 2 MB. The
+reason is not today but the next image: one that is too small barely
+shows on screen, it is merely a little softer. Which is precisely why
+there needs to be a place that rejects it. The test reads the
+dimensions out of the JPEG header, without a library – twenty lines
+that run on any runner.
+
+**Two images are not 4K yet:** `hintergrund-gnome.png` and
+`hintergrund-vertraut.png` at 1672 × 941. They are the fallback when
+the pairs are not installed, and the image for the "original" style.
+Upscaling does not help there – no algorithm invents missing pixels.
+That needs the originals in 4K.
+
 ### Icons on the desktop – the last third-party extension falls away
 
 FENSTERRahmen now works **without a single third-party shell
