@@ -35,6 +35,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import {faerbe} from './faerbung.js';
 import {Programmmenue} from './programmmenue.js';
+import {darfInsMenue, gruppeFuer} from './menuerechnung.js';
 
 /*
  * Die Kategorien des XDG-Standards, uebersetzt in die Gruppen, die
@@ -589,7 +590,15 @@ class Startknopf extends PanelMenu.Button {
                  * lookup_app() ein Shell.App - zwei Arten von
                  * "Programm" in derselben Datei.
                  */
-                if (app?.app_info?.should_show())
+                /* Dieselbe Ausnahme wie in _einlesen(): GNOMEs
+                 * Einstellungsseiten tragen NoDisplay und muessen
+                 * trotzdem gefunden werden. Ihre .desktop-Dateien
+                 * bringen deutsche Stichwoerter mit - die Seite
+                 * "Benutzer" kennt "Anmeldung", "Passwort" und
+                 * "Kindersicherung" -, und genau danach sucht
+                 * jemand, der sie braucht. */
+                if (app && darfInsMenue(app.app_info?.get_categories(),
+                    app.app_info?.should_show()))
                     treffer.push(app);
             }
         }
@@ -617,20 +626,29 @@ class Startknopf extends PanelMenu.Button {
      * Programm sagt: "Ich bin ein Helfer, kein Eintrag im Menue."
      * Wer das uebergeht, hat ein Menue voller Dinge wie
      * "GNOME-Einstellungen: Netzwerk" neben den echten Programmen.
+     *
+     * MIT EINER AUSNAHME SEIT DEM 07.12.2026: GNOMEs
+     * Einstellungsseiten. Sie tragen NoDisplay, weil GNOME sie ueber
+     * seinen eigenen Suchanbieter in der Uebersicht zeigt - und die
+     * blendet FENSTERRahmen aus. Ohne sie fuehrt von hier kein Weg
+     * mehr zu "Benutzer", "Bildschirme" oder "Energie". Welche
+     * Ausnahme genau gilt, steht in menuerechnung.js und wird dort
+     * geprueft.
      */
     _einlesen() {
         const nachGruppe = new Map(GRUPPEN.map(g => [g.schluessel, []]));
         const sonstige = [];
+        const schluessel = GRUPPEN.map(g => g.schluessel);
 
         for (const programm of Shell.AppSystem.get_default().get_installed()) {
-            if (!programm.should_show())
-                continue;
-
             const info = Gio.DesktopAppInfo.new(programm.get_id());
             if (!info)
                 continue;
 
-            const kategorien = (info.get_categories() ?? '').split(';');
+            const kategorien = info.get_categories();
+            if (!darfInsMenue(kategorien, programm.should_show()))
+                continue;
+
             const app = Shell.AppSystem.get_default().lookup_app(programm.get_id());
             if (!app)
                 continue;
@@ -640,15 +658,10 @@ class Startknopf extends PanelMenu.Button {
             if (UMSTELLWEGE.includes(programm.get_id()))
                 continue;
 
-            let untergebracht = false;
-            for (const gruppe of GRUPPEN) {
-                if (kategorien.includes(gruppe.schluessel)) {
-                    nachGruppe.get(gruppe.schluessel).push(app);
-                    untergebracht = true;
-                    break;
-                }
-            }
-            if (!untergebracht)
+            const gruppe = gruppeFuer(kategorien, schluessel);
+            if (gruppe !== null)
+                nachGruppe.get(gruppe).push(app);
+            else
                 sonstige.push(app);
         }
 

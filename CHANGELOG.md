@@ -6,6 +6,43 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### GNOMEs Systemeinstellungen stehen jetzt im Startmenü
+
+Stephan am 07.12.2026, nachdem er im Menü nach „benutzer" gesucht
+und **„Nichts gefunden"** bekommen hatte: „Wir müssen die
+Einstellmöglichkeiten von GNOME natürlich auch unter FENSTERRahmen
+zur Verfügung stellen. Sonst muss man ja immer zu GNOME wechseln."
+
+Der Grund war eine Entscheidung, die lange richtig war.
+FENSTERRahmen ließ `NoDisplay=true` alles aussperren – das ist der
+Weg, mit dem ein Programm sagt „ich bin ein Helfer, kein Eintrag im
+Menü". **GNOMEs 27 Einstellungsseiten tragen es ebenfalls**, weil
+GNOME sie über einen eigenen Suchanbieter in der Übersicht zeigt –
+und genau die blendet FENSTERRahmen aus. Damit war der Weg dorthin
+zu, obwohl jede Seite eine eigene `.desktop`-Datei mit deutschem
+Namen und deutschen Stichwörtern mitbringt:
+`gnome-users-panel.desktop` heißt „Benutzer" und kennt „Anmeldung",
+„Passwort", „Kindersicherung".
+
+**Die Auflösung ist nicht, `NoDisplay` zu ignorieren**, sondern
+genau eine Kategorie zuzulassen: `X-GNOME-Settings-Panel`. Die
+tragen nur die Einstellungsseiten, und sie landen ausschließlich in
+der Gruppe **Einstellungen** – dort, wo ein Umsteiger die
+Systemsteuerung sucht, und nicht zwischen den Programmen.
+
+Das gilt für die Liste **und** die Suche. Und es ist automatisch:
+Was GNOME in einer künftigen Fassung an Seiten hinzufügt, steht am
+nächsten Tag im Menü. Eine Liste von Hand wäre genau der
+Pflegefall, der beim nächsten Upgrade unbemerkt veraltet.
+
+Der Knopf unten im Menü bleibt, wie er ist – er öffnet die
+Systemeinstellungen als Ganzes.
+
+Die Regel steht in `menuerechnung.js`, also ohne `gi://`-Import und
+mit 15 Behauptungen geprüft. Das ist hier besonders wichtig, weil
+der Fehler am laufenden Menü **nicht auffällt**: Ein Eintrag, der
+fehlt, sieht aus wie ein Programm, das nicht installiert ist.
+
 ### Behoben: Der Doppelklick auf dem Schreibtisch öffnete nichts
 
 Gemeldet von Stephan am 07.12.2026: „Der Persönliche Ordner und

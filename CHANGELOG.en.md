@@ -6,6 +6,42 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### GNOME's system settings now appear in the start menu
+
+Stephan on 7 Dec 2026, after searching the menu for "benutzer" and
+getting **"Nothing found"**: "We obviously need to make GNOME's
+settings available under FENSTERRahmen as well. Otherwise you
+always have to switch back to GNOME."
+
+The cause was a decision that had been right for a long time.
+FENSTERRahmen let `NoDisplay=true` exclude everything – that is how
+a program says "I am a helper, not a menu entry". **GNOME's 27
+settings panels carry it too**, because GNOME surfaces them through
+its own search provider in the overview – and that is precisely
+what FENSTERRahmen hides. So the route was closed, even though each
+panel ships its own `.desktop` file with a localised name and
+keywords: `gnome-users-panel.desktop` is called "Benutzer" and
+knows "Anmeldung", "Passwort", "Kindersicherung".
+
+**The resolution is not to ignore `NoDisplay`** but to admit
+exactly one category: `X-GNOME-Settings-Panel`. Only the settings
+panels carry it, and they land solely in the **Einstellungen**
+group – where someone switching over looks for the control panel,
+not among the applications.
+
+This applies to the list **and** the search. And it is automatic:
+whatever panels a future GNOME adds show up the next day. A
+hand-maintained list would be exactly the kind of upkeep that goes
+stale unnoticed at the next upgrade.
+
+The button at the bottom of the menu stays as it is – it opens the
+settings as a whole.
+
+The rule lives in `menuerechnung.js`, without a `gi://` import and
+checked by 15 assertions. That matters here because the fault does
+**not** show on the running menu: a missing entry looks like a
+program that is not installed.
+
 ### Fixed: double-clicking on the desktop opened nothing
 
 Reported by Stephan on 7 Dec 2026: "The home folder and the trash
