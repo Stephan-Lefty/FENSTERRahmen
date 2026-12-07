@@ -6,6 +6,56 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### The desktop has a context menu
+
+Stephan found the gap on 7 Dec 2026, by way of a wrong hunch: "I
+can't delete them any more." The permissions were fine – there was
+simply **no way** to delete, rename or create anything on the
+desktop. Anyone wanting to clear something away had to open the
+file manager.
+
+It had vanished silently when Desktop Icons NG was replaced,
+because what got checked was whether icons are *drawn*. **A
+replaced third-party extension is only replaced once you have gone
+through how it is operated, not how it looks.**
+
+| Right-click on | Menu |
+|---|---|
+| folder, file | Open · Rename… · Move to trash |
+| launcher | Run · Rename… · Move to trash |
+| trash | Open · Empty trash |
+| home folder | **only** Open |
+| empty desktop | New folder… · Change background… · Display settings… · Settings |
+
+**The home folder gets no "Move to trash".** It is not an entry on
+the desktop but a route to a place; renaming it would rename the
+home directory. One click between the user and their data is not
+enough distance – there is a test for exactly that.
+
+**Trash, never delete**, everywhere. `Gio.File.trash()` puts the
+file where it can be found again; it only becomes final via "Empty
+trash". A desktop holds what you currently need, and a misclick
+must not be irreversible.
+
+**The empty desktop leads to GNOME's settings.** On Windows the
+same right-click leads to "Display settings" and "Personalise";
+both are separate pages in GNOME that can be opened directly
+through their `.desktop` file. Not by calling
+`gnome-control-center <page>`: the page name is an internal string
+that is free to change between releases.
+
+**Errors are reported visibly**, not written to the journal. That
+is exactly why the broken double click went unnoticed for two
+weeks.
+
+The surface layer became `reactive` for this – but only the
+right-click is consumed. Everything else keeps propagating
+downwards, otherwise the layer would swallow clicks that GNOME or a
+window underneath expects.
+
+Which entry gets which menu lives in `schreibtischrechnung.js` and
+is covered by 19 further assertions.
+
 ### GNOME's system settings now appear in the start menu
 
 Stephan on 7 Dec 2026, after searching the menu for "benutzer" and

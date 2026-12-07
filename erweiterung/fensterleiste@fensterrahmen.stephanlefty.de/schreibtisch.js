@@ -38,10 +38,14 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
 import {zelleFuer, platz, artVon, zeigbar, sortiert, istDoppelklick,
-        DOPPELKLICK_MS} from './schreibtischrechnung.js';
+        DOPPELKLICK_MS, menueFuer, menueLeer, naechsterOrdnername,
+        nameGueltig} from './schreibtischrechnung.js';
 
 /*
  * Wie lange zwei Klicks auseinanderliegen duerfen - aus GNOMEs
@@ -81,6 +85,63 @@ function doppelklickzeit() {
  */
 const RUHE_MS = 300;
 
+/*
+ * Der Dialog zum Umbenennen.
+ *
+ * EIN EIGENER DIALOG UND KEIN FELD AM SYMBOL. Im Dateimanager
+ * tippt man den neuen Namen unter dem Symbol - das setzt aber
+ * voraus, dass man das Symbol anklicken, markieren und wieder
+ * verlassen kann. Dieser Schreibtisch kann das (noch) nicht, und
+ * ein halbes Feld waere schlechter als ein ganzer Dialog.
+ *
+ * Der alte Name steht schon drin und ist ausgewaehlt - wer nur
+ * etwas anhaengen will, drueckt Ende; wer alles ersetzt, tippt
+ * einfach los. So halten es GNOME und Windows.
+ */
+const Umbenennen = GObject.registerClass(
+class Umbenennen extends ModalDialog.ModalDialog {
+    _init(alterName, fertig) {
+        super._init({styleClass: 'fensterrahmen-umbenennen'});
+
+        const kasten = new St.BoxLayout({vertical: true, style_class: 'prompt-dialog'});
+        kasten.add_child(new St.Label({
+            text: 'Neuer Name',
+            style_class: 'prompt-dialog-headline headline',
+        }));
+
+        this._feld = new St.Entry({
+            text: alterName,
+            can_focus: true,
+            style_class: 'fensterrahmen-umbenennen-feld',
+        });
+        kasten.add_child(this._feld);
+        this.contentLayout.add_child(kasten);
+
+        this.setButtons([
+            {label: 'Abbrechen', action: () => this.close(), key: Clutter.KEY_Escape},
+            {label: 'Umbenennen', action: () => {
+                const neu = this._feld.get_text();
+                this.close();
+                fertig(neu);
+            }, default: true},
+        ]);
+
+        this._feld.clutter_text.connect('activate', () => {
+            const neu = this._feld.get_text();
+            this.close();
+            fertig(neu);
+        });
+    }
+
+    vfunc_map() {
+        super.vfunc_map();
+        this._feld.grab_key_focus();
+        /* Alles ausgewaehlt: Wer einen ganz anderen Namen will,
+         * tippt los, ohne vorher loeschen zu muessen. */
+        this._feld.clutter_text.set_selection(0, -1);
+    }
+});
+
 export class Schreibtisch {
     constructor(einstellungen) {
         this._einstellungen = einstellungen;
@@ -89,16 +150,36 @@ export class Schreibtisch {
         this._waechterSignal = 0;
         this._umbau = 0;
         this._groesseSignal = 0;
+        this._menue = null;
+        this._anker = null;
     }
 
     einschalten() {
         if (this._behaelter !== null)
             return;
 
+        /* REACTIVE, SEIT ES EIN KONTEXTMENUE GIBT.
+         *
+         * Vorher war die Flaeche durchlaessig - sie musste nichts
+         * entgegennehmen, weil nur die Symbole anklickbar waren.
+         * Der Rechtsklick auf den freien Schreibtisch braucht aber
+         * einen Empfaenger.
+         *
+         * Nur der Rechtsklick wird verbraucht (EVENT_STOP); alles
+         * andere laeuft weiter nach unten durch. Sonst verschluckte
+         * diese Ebene Klicks, die GNOME oder ein Fenster darunter
+         * erwarten. */
         this._behaelter = new St.Widget({
             style_class: 'fensterrahmen-schreibtisch',
             layout_manager: new Clutter.FixedLayout(),
-            reactive: false,
+            reactive: true,
+        });
+
+        this._behaelter.connect('button-release-event', (akteur, ereignis) => {
+            if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
+                return Clutter.EVENT_PROPAGATE;
+            this._menueZeigen(this._zeigerpunkt(), menueLeer());
+            return Clutter.EVENT_STOP;
         });
 
         const flaeche = this._flaecheHolen();
@@ -121,6 +202,12 @@ export class Schreibtisch {
 
     ausschalten() {
         this._umbauAbbrechen();
+        this._menueSchliessen();
+
+        if (this._anker) {
+            this._anker.destroy();
+            this._anker = null;
+        }
 
         if (this._groesseSignal) {
             Main.layoutManager.disconnect(this._groesseSignal);
@@ -225,12 +312,18 @@ export class Schreibtisch {
             {
                 anzeige: 'Persönlicher Ordner',
                 art: 'ordner',
+                /* fest heisst: kein Umbenennen, kein Papierkorb.
+                 * Siehe menueFuer() - ein Klick zwischen dem
+                 * Benutzer und seinem Heimatverzeichnis waere zu
+                 * wenig Abstand. */
+                fest: true,
                 uri: Gio.File.new_for_path(GLib.get_home_dir()).get_uri(),
                 symbol: new Gio.ThemedIcon({name: 'user-home'}),
             },
             {
                 anzeige: 'Papierkorb',
-                art: 'ordner',
+                art: 'papierkorb',
+                fest: true,
                 uri: 'trash:///',
                 symbol: new Gio.ThemedIcon({name: 'user-trash'}),
             },
@@ -283,6 +376,10 @@ export class Schreibtisch {
                         anzeige: starter.get_name() || name,
                         art,
                         starter,
+                        /* Der Pfad wird fuer Umbenennen und
+                         * Papierkorb gebraucht - der Starter
+                         * kennt ihn, aber nur als eigene Datei. */
+                        pfad: datei.get_path(),
                         symbol: starter.get_icon(),
                     });
                 } else {
@@ -290,6 +387,7 @@ export class Schreibtisch {
                         anzeige: info.get_display_name() || name,
                         art,
                         uri: datei.get_uri(),
+                        pfad: datei.get_path(),
                         symbol: info.get_icon(),
                     });
                 }
@@ -373,7 +471,238 @@ export class Schreibtisch {
             return Clutter.EVENT_PROPAGATE;
         });
 
+        /* RECHTSKLICK: das Kontextmenue.
+         *
+         * Bis zum 07.12.2026 gab es keines, und damit keinen Weg,
+         * auf dem Schreibtisch etwas zu loeschen. Gefunden hat das
+         * Stephan - nicht ein Test, denn geprueft war, dass
+         * gezeichnet wird. */
+        knopf.connect('button-release-event', (akteur, ereignis) => {
+            if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
+                return Clutter.EVENT_PROPAGATE;
+            this._menueZeigen(knopf, menueFuer(eintrag), eintrag);
+            return Clutter.EVENT_STOP;
+        });
+
         return knopf;
+    }
+
+    /* ------------------------------------------- Das Kontextmenue */
+
+    /*
+     * Ein unsichtbarer Anker am Zeiger.
+     *
+     * PopupMenu braucht einen Akteur, an dem es haengt - es richtet
+     * seinen Pfeil danach aus. Fuer den freien Schreibtisch gibt es
+     * keinen; also wird einer von einem Pixel Groesse dorthin
+     * gestellt, wo der Zeiger steht. Dasselbe tut GNOME selbst an
+     * mehreren Stellen.
+     */
+    _zeigerpunkt() {
+        const [x, y] = global.get_pointer();
+        if (this._anker === null || this._anker === undefined) {
+            this._anker = new St.Widget({width: 1, height: 1, opacity: 0});
+            Main.uiGroup.add_child(this._anker);
+        }
+        this._anker.set_position(x, y);
+        return this._anker;
+    }
+
+    /*
+     * Die Beschriftungen. Getrennt von der Zuordnung in
+     * schreibtischrechnung.js: Dort steht, WELCHE Eintraege ein
+     * Symbol bekommt, hier nur, wie sie heissen.
+     */
+    _beschriftung(was) {
+        return {
+            oeffnen: 'Öffnen',
+            starten: 'Starten',
+            umbenennen: 'Umbenennen…',
+            papierkorb: 'In den Papierkorb',
+            leeren: 'Papierkorb leeren',
+            neuerOrdner: 'Neuer Ordner…',
+            hintergrund: 'Hintergrund ändern…',
+            anzeige: 'Anzeigeeinstellungen…',
+            einstellungen: 'Einstellungen',
+        }[was] ?? was;
+    }
+
+    _menueZeigen(quelle, eintraege, eintrag = null) {
+        this._menueSchliessen();
+
+        const menue = new PopupMenu.PopupMenu(quelle, 0.0, St.Side.TOP);
+        Main.uiGroup.add_child(menue.actor);
+        menue.actor.hide();
+
+        for (const was of eintraege) {
+            menue.addAction(this._beschriftung(was),
+                () => this._tun(was, eintrag));
+        }
+
+        /* WEG, SOBALD ES ZU IST. Ein Menue, das liegen bleibt,
+         * haengt an einem Knopf, den das naechste Neuzeichnen
+         * zerstoert - und dann zeigt die Shell beim naechsten
+         * Rechtsklick auf ein "already disposed"-Objekt. */
+        menue.connect('open-state-changed', (m, offen) => {
+            if (!offen)
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                    this._menueAbraeumen(m);
+                    return GLib.SOURCE_REMOVE;
+                });
+        });
+
+        this._menue = menue;
+        menue.open();
+    }
+
+    _menueAbraeumen(menue) {
+        if (this._menue === menue)
+            this._menue = null;
+        menue.actor.destroy();
+    }
+
+    _menueSchliessen() {
+        if (this._menue) {
+            this._menue.close();
+            this._menueAbraeumen(this._menue);
+        }
+    }
+
+    _tun(was, eintrag) {
+        switch (was) {
+        case 'oeffnen':
+        case 'starten':
+            this._oeffnen(eintrag);
+            break;
+        case 'umbenennen':
+            this._umbenennen(eintrag);
+            break;
+        case 'papierkorb':
+            this._wegwerfen(eintrag);
+            break;
+        case 'leeren':
+            this._papierkorbLeeren();
+            break;
+        case 'neuerOrdner':
+            this._neuerOrdner();
+            break;
+        case 'hintergrund':
+            this._seite('gnome-background-panel.desktop');
+            break;
+        case 'anzeige':
+            this._seite('gnome-display-panel.desktop');
+            break;
+        case 'einstellungen':
+            this._seite('org.gnome.Settings.desktop');
+            break;
+        }
+    }
+
+    /*
+     * Eine Seite der GNOME-Einstellungen oeffnen.
+     *
+     * Ueber ihre .desktop-Datei und nicht ueber den Aufruf von
+     * gnome-control-center: Der Name der Unterseite ist eine
+     * interne Zeichenkette, die sich zwischen zwei Fassungen
+     * aendern darf. Die .desktop-Datei ist der benannte Weg.
+     */
+    _seite(datei) {
+        try {
+            const info = Gio.DesktopAppInfo.new(datei);
+            if (info === null) {
+                /* Fehlt die Seite, oeffnet sich eben die
+                 * Systemsteuerung - besser als gar nichts, und
+                 * ganz sicher besser als ein Klick, der nichts
+                 * tut. */
+                Gio.DesktopAppInfo.new('org.gnome.Settings.desktop')
+                    ?.launch([], null);
+                return;
+            }
+            info.launch([], null);
+        } catch (e) {
+            logError(e, `FENSTERRahmen: ${datei} nicht geöffnet`);
+        }
+    }
+
+    /*
+     * IN DEN PAPIERKORB, NICHT LOESCHEN.
+     *
+     * Gio.File.trash() legt die Datei dorthin, wo der Benutzer sie
+     * wiederfindet. Ein echtes Loeschen gibt es hier bewusst nicht -
+     * auf einem Schreibtisch liegt, was man gerade braucht, und ein
+     * Fehlklick darf nicht endgueltig sein.
+     */
+    _wegwerfen(eintrag) {
+        if (!eintrag?.pfad || eintrag.fest)
+            return;
+        try {
+            Gio.File.new_for_path(eintrag.pfad).trash(null);
+        } catch (e) {
+            this._sagen(`„${eintrag.anzeige}" konnte nicht in den `
+                + 'Papierkorb: ' + e.message);
+        }
+    }
+
+    _papierkorbLeeren() {
+        try {
+            const korb = Gio.File.new_for_uri('trash:///');
+            const liste = korb.enumerate_children(
+                'standard::name', Gio.FileQueryInfoFlags.NONE, null);
+            let info;
+            let anzahl = 0;
+            while ((info = liste.next_file(null)) !== null) {
+                korb.get_child(info.get_name()).delete(null);
+                anzahl++;
+            }
+            liste.close(null);
+            this._sagen(anzahl === 0
+                ? 'Der Papierkorb war schon leer.'
+                : `${anzahl} Eintrag/Einträge endgültig gelöscht.`);
+        } catch (e) {
+            this._sagen('Der Papierkorb ließ sich nicht leeren: ' + e.message);
+        }
+    }
+
+    _neuerOrdner() {
+        const ordner = schreibtischOrdner();
+        if (ordner === null)
+            return;
+        try {
+            const vorhanden = this._ordnerLesen().map(e => e.anzeige);
+            const name = naechsterOrdnername(vorhanden);
+            Gio.File.new_for_path(ordner).get_child(name).make_directory(null);
+        } catch (e) {
+            this._sagen('Der Ordner ließ sich nicht anlegen: ' + e.message);
+        }
+    }
+
+    _umbenennen(eintrag) {
+        if (!eintrag?.pfad || eintrag.fest)
+            return;
+        const alt = GLib.path_get_basename(eintrag.pfad);
+        new Umbenennen(alt, neu => {
+            if (!nameGueltig(neu)) {
+                this._sagen('Dieser Name geht nicht: leer, mit „/", '
+                    + '„." oder mit einem Punkt beginnend.');
+                return;
+            }
+            try {
+                Gio.File.new_for_path(eintrag.pfad).set_display_name(
+                    neu.trim(), null);
+            } catch (e) {
+                this._sagen('Umbenennen ging nicht: ' + e.message);
+            }
+        }).open();
+    }
+
+    /*
+     * Etwas sagen, das der Benutzer auch sieht.
+     *
+     * logError() landet im Journal - also nirgends. Genau daran lag
+     * es, dass der kaputte Doppelklick zwei Wochen unbemerkt blieb.
+     */
+    _sagen(text) {
+        Main.notify('FENSTERRahmen', text);
     }
 
     _oeffnen(eintrag) {

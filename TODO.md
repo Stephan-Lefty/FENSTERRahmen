@@ -207,28 +207,31 @@ FENSTERRahmen nie angeboten hat.
       ist als die geprüften Ereignisse, misst sich selbst (siehe
       Super+D weiter oben).
 
-- [ ] **Der Schreibtisch braucht ein Kontextmenü.** Gefunden von
-      Stephan am 07.12.2026, auf dem Umweg über eine falsche
-      Vermutung: „die kann ich nicht mehr löschen". Die Rechte
-      stimmten – es gibt bei uns schlicht **keinen Weg, auf dem
-      Schreibtisch etwas zu löschen**.
+- [x] **Der Schreibtisch hat ein Kontextmenü** – gebaut am
+      07.12.2026. Gefunden hatte die Lücke Stephan, auf dem Umweg
+      über eine falsche Vermutung: „die kann ich nicht mehr
+      löschen". Die Rechte stimmten – es gab schlicht keinen Weg.
 
-      In `schreibtisch.js` hängt genau ein Ereignis, der
-      Doppelklick. Kein Rechtsklick, kein Entf, kein Ziehen, kein
-      F2. Wer etwas wegräumen will, muss den Dateimanager öffnen.
-      Für Windows-Umsteiger ist das eine große Lücke: Rechtsklick →
-      Löschen und „Neuer Ordner" gehören dort zur Grundausstattung,
-      und Desktop Icons NG konnte beides.
+      Beim Ersetzen von Desktop Icons NG war es stillschweigend
+      verschwunden, weil ich nur geprüft hatte, ob gezeichnet wird.
+      **Die Lehre: Eine ersetzte Fremderweiterung ist erst dann
+      ersetzt, wenn man ihre Bedienung durchgegangen ist, nicht ihr
+      Aussehen.**
 
-      Beim Ersetzen ist es stillschweigend verschwunden, weil ich
-      nur geprüft habe, ob gezeichnet wird. **Das ist die Lehre:
-      Eine ersetzte Fremderweiterung ist erst dann ersetzt, wenn
-      man ihre Bedienung durchgegangen ist, nicht ihr Aussehen.**
+      Drin ist: Öffnen/Starten, Umbenennen, In den Papierkorb; am
+      Papierkorb „Leeren"; auf der freien Fläche „Neuer Ordner" und
+      die drei Wege zu GNOMEs Einstellungen. Der persönliche Ordner
+      bekommt **nur** Öffnen.
 
-      Gebraucht werden: Öffnen, Umbenennen, In den Papierkorb
-      (nicht löschen), und auf dem leeren Schreibtisch „Neuer
-      Ordner" sowie der Weg zu den Einstellungen. Der Papierkorb
-      braucht „Leeren".
+      **Am Gerät noch nachzusehen** (alles mit der Maus):
+      Rechtsklick auf Symbol und freie Fläche, Umbenennen mit und
+      ohne gültigen Namen, Papierkorb füllen und leeren, „Neuer
+      Ordner" zweimal hintereinander (dann muss „Neuer Ordner 2"
+      entstehen).
+
+      Noch **nicht** drin, und das ist eine bewusste Grenze: kein
+      Ziehen, kein Auswahlrahmen, kein F2, keine Mehrfachauswahl.
+      Wer das braucht, öffnet den Dateimanager.
 
       **Gezeichnet wird in einer privaten Schnittstelle**
       (`Main.layoutManager._backgroundGroup`), und das ist bewusst

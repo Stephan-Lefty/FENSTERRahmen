@@ -14,7 +14,8 @@
  */
 
 import {zelleFuer, zeilen, platz, artVon, zeigbar, sortiert,
-        istDoppelklick, DOPPELKLICK_MS, DOPPELKLICK_PIXEL} from
+        istDoppelklick, DOPPELKLICK_MS, DOPPELKLICK_PIXEL,
+        menueFuer, menueLeer, naechsterOrdnername, nameGueltig} from
     '../erweiterung/fensterleiste@fensterrahmen.stephanlefty.de/schreibtischrechnung.js';
 
 let gelaufen = 0;
@@ -183,6 +184,80 @@ pruefe('rückwärts laufende Zeit ist kein Doppelklick',
  * einstellen, etwa für Leute mit zittriger Hand. */
 pruefe('eine längere eigene Frist greift',
     istDoppelklick(ERSTER, {zeit: 10_700, x: 500, y: 300}, 800) === true);
+
+print('');
+print('Das Kontextmenü');
+
+/* WARUM ES DAS GIBT: Bis zum 07.12.2026 kannte der Schreibtisch nur
+ * den Doppelklick. Gefunden hat die Lücke Stephan, über eine
+ * falsche Vermutung – „die kann ich nicht mehr löschen". Die Rechte
+ * stimmten; es gab schlicht keinen Weg. */
+
+const ORDNER = {anzeige: 'Gaming', art: 'ordner'};
+const DATEI = {anzeige: 'Zettel.txt', art: 'datei'};
+const STARTER = {anzeige: 'Texteditor', art: 'starter'};
+const ZUHAUSE = {anzeige: 'Persönlicher Ordner', art: 'ordner', fest: true};
+const PAPIERKORB = {anzeige: 'Papierkorb', art: 'papierkorb', fest: true};
+
+pruefe('ein Ordner lässt sich öffnen, umbenennen, wegwerfen',
+    menueFuer(ORDNER).join() === 'oeffnen,umbenennen,papierkorb');
+pruefe('eine Datei genauso',
+    menueFuer(DATEI).join() === 'oeffnen,umbenennen,papierkorb');
+pruefe('ein Starter wird gestartet, nicht geöffnet',
+    menueFuer(STARTER)[0] === 'starten');
+
+/* DER WICHTIGSTE TEST HIER, und er schützt vor einem einzigen
+ * Klick zwischen dem Benutzer und seinen Daten: Der persönliche
+ * Ordner darf NICHT in den Papierkorb und nicht umbenannt werden.
+ * Er ist kein Eintrag auf dem Schreibtisch, sondern ein Zugang. */
+pruefe('der persönliche Ordner lässt sich nur öffnen',
+    menueFuer(ZUHAUSE).join() === 'oeffnen');
+pruefe('und ganz sicher nicht wegwerfen',
+    menueFuer(ZUHAUSE).includes('papierkorb') === false);
+
+pruefe('der Papierkorb wird nicht in sich selbst geworfen',
+    menueFuer(PAPIERKORB).includes('papierkorb') === false);
+pruefe('dafür lässt er sich leeren',
+    menueFuer(PAPIERKORB).includes('leeren') === true);
+
+/* Der freie Schreibtisch führt zu GNOMEs Einstellungen – gewünscht
+ * von Stephan am 07.12.2026: „Sonst muss man ja immer zu GNOME
+ * wechseln." Unter Windows führt derselbe Rechtsklick zu
+ * „Anzeigeeinstellungen" und „Anpassen". */
+pruefe('der freie Schreibtisch bietet einen neuen Ordner an',
+    menueLeer().includes('neuerOrdner'));
+pruefe('und den Weg zu GNOMEs Einstellungen',
+    menueLeer().includes('hintergrund') &&
+    menueLeer().includes('anzeige') &&
+    menueLeer().includes('einstellungen'));
+
+print('');
+print('Name für einen neuen Ordner');
+
+pruefe('auf dem leeren Schreibtisch heißt er schlicht so',
+    naechsterOrdnername([]) === 'Neuer Ordner');
+pruefe('beim zweiten Mal wird gezählt',
+    naechsterOrdnername(['Neuer Ordner']) === 'Neuer Ordner 2');
+pruefe('und die Lücke dazwischen wird genutzt',
+    naechsterOrdnername(['Neuer Ordner', 'Neuer Ordner 3']) === 'Neuer Ordner 2');
+pruefe('fremde Namen stören nicht',
+    naechsterOrdnername(['Gaming', 'Urlaub']) === 'Neuer Ordner');
+
+print('');
+print('Welcher Name beim Umbenennen durchgeht');
+
+pruefe('ein gewöhnlicher Name', nameGueltig('Urlaub 2027') === true);
+pruefe('leer nicht', nameGueltig('   ') === false);
+pruefe('ein Schrägstrich nicht', nameGueltig('a/b') === false);
+pruefe('der Ordner selbst nicht', nameGueltig('.') === false);
+pruefe('und sein Elternteil auch nicht', nameGueltig('..') === false);
+
+/* DER NICHT OFFENSICHTLICHE FALL: Ein führender Punkt wäre ein
+ * gültiger Dateiname – die Datei verschwände aber vom Schreibtisch,
+ * weil zeigbar() versteckte ausblendet. Für den Benutzer sähe das
+ * Umbenennen wie ein Löschen aus. */
+pruefe('ein führender Punkt nicht, sonst verschwindet die Datei',
+    nameGueltig('.heimlich') === false);
 
 print('');
 print(`${gelaufen - gescheitert} von ${gelaufen} in Ordnung`);

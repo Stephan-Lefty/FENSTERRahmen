@@ -6,6 +6,58 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Der Schreibtisch hat ein Kontextmenü
+
+Gefunden hat die Lücke Stephan am 07.12.2026, auf dem Umweg über
+eine falsche Vermutung: „die kann ich nicht mehr löschen". Die
+Rechte stimmten – es gab schlicht **keinen Weg**, auf dem
+Schreibtisch etwas zu löschen, umzubenennen oder anzulegen. Wer
+etwas wegräumen wollte, musste den Dateimanager öffnen.
+
+Beim Ersetzen von Desktop Icons NG war das stillschweigend
+verschwunden, weil geprüft wurde, ob *gezeichnet* wird. **Eine
+ersetzte Fremderweiterung ist erst dann ersetzt, wenn man ihre
+Bedienung durchgegangen ist, nicht ihr Aussehen.**
+
+| Rechtsklick auf | Menü |
+|---|---|
+| Ordner, Datei | Öffnen · Umbenennen… · In den Papierkorb |
+| Starter | Starten · Umbenennen… · In den Papierkorb |
+| Papierkorb | Öffnen · Papierkorb leeren |
+| Persönlicher Ordner | **nur** Öffnen |
+| freier Schreibtisch | Neuer Ordner… · Hintergrund ändern… · Anzeigeeinstellungen… · Einstellungen |
+
+**Der persönliche Ordner bekommt kein „In den Papierkorb".** Er ist
+kein Eintrag auf dem Schreibtisch, sondern ein Zugang zu einem Ort;
+Umbenennen hieße, das Heimatverzeichnis umzubenennen. Ein Klick
+zwischen dem Benutzer und seinen Daten ist zu wenig Abstand – dafür
+gibt es einen eigenen Test.
+
+**Papierkorb statt Löschen**, überall. `Gio.File.trash()` legt die
+Datei dorthin, wo man sie wiederfindet; endgültig wird es nur über
+„Papierkorb leeren". Auf einem Schreibtisch liegt, was man gerade
+braucht, und ein Fehlklick darf nicht endgültig sein.
+
+**Der freie Schreibtisch führt zu GNOMEs Einstellungen.** Unter
+Windows führt derselbe Rechtsklick zu „Anzeigeeinstellungen" und
+„Anpassen"; beides sind in GNOME eigene Seiten, die sich über ihre
+`.desktop`-Datei direkt öffnen lassen. Nicht über den Aufruf von
+`gnome-control-center <seite>`: Der Seitenname ist eine interne
+Zeichenkette, die sich zwischen zwei Fassungen ändern darf.
+
+**Fehler werden sichtbar gemeldet**, nicht ins Journal geschrieben.
+Genau daran lag es, dass der kaputte Doppelklick zwei Wochen
+unbemerkt blieb.
+
+Die Flächen-Ebene ist dafür `reactive` geworden – aber nur der
+Rechtsklick wird verbraucht. Alles andere läuft weiter nach unten
+durch, sonst verschluckte sie Klicks, die GNOME oder ein Fenster
+darunter erwarten.
+
+Die Zuordnung – welcher Eintrag welches Menü bekommt – steht in
+`schreibtischrechnung.js` und ist mit 19 weiteren Behauptungen
+geprüft.
+
 ### GNOMEs Systemeinstellungen stehen jetzt im Startmenü
 
 Stephan am 07.12.2026, nachdem er im Menü nach „benutzer" gesucht

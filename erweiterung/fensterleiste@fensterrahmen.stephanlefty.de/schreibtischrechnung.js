@@ -175,6 +175,111 @@ export function artVon(name, istOrdner) {
 }
 
 /*
+ * WAS IM KONTEXTMENUE STEHT - und warum es das ueberhaupt gibt.
+ *
+ * Bis zum 07.12.2026 kannte der Schreibtisch nur den Doppelklick.
+ * Gefunden hat die Luecke Stephan, auf dem Umweg ueber eine falsche
+ * Vermutung: "die kann ich nicht mehr loeschen". Die Rechte
+ * stimmten - es gab schlicht keinen Weg.
+ *
+ * Beim Ersetzen von Desktop Icons NG ist das stillschweigend
+ * verschwunden, weil geprueft wurde, ob GEZEICHNET wird. Eine
+ * ersetzte Fremderweiterung ist aber erst dann ersetzt, wenn man
+ * ihre Bedienung durchgegangen ist, nicht ihr Aussehen.
+ *
+ * Die Zuordnung steht hier und nicht im Shell-Code, weil genau sie
+ * falsch sein kann - und zwar folgenschwer: Ein "In den Papierkorb"
+ * am persoenlichen Ordner waere ein Klick, der ein Heimatverzeichnis
+ * verschiebt.
+ */
+export function menueFuer(eintrag) {
+    /* Der Papierkorb wird nicht in sich selbst geworfen. */
+    if (eintrag.art === 'papierkorb')
+        return ['oeffnen', 'leeren'];
+
+    /* DER PERSOENLICHE ORDNER BEKOMMT NUR "OEFFNEN".
+     *
+     * Er ist kein Eintrag auf dem Schreibtisch, sondern ein Zugang
+     * zu einem Ort. Umbenennen hiesse, das Heimatverzeichnis
+     * umzubenennen; "In den Papierkorb" waere ein einziger Klick
+     * zwischen dem Benutzer und seinen Daten. */
+    if (eintrag.fest)
+        return ['oeffnen'];
+
+    if (eintrag.art === 'starter')
+        return ['starten', 'umbenennen', 'papierkorb'];
+
+    return ['oeffnen', 'umbenennen', 'papierkorb'];
+}
+
+/*
+ * Und was auf dem freien Schreibtisch steht.
+ *
+ * DIE DREI EINSTELLUNGS-EINTRAEGE SIND KEIN BEIWERK. Stephan am
+ * 07.12.2026: "Wir muessen die Einstellmoeglichkeiten von GNOME
+ * natuerlich auch unter FENSTERRahmen zur Verfuegung stellen. Sonst
+ * muss man ja immer zu GNOME wechseln."
+ *
+ * Hier ist der Ort, an dem ein Umsteiger sie sucht: Unter Windows
+ * fuehrt der Rechtsklick auf den Schreibtisch zu "Anzeigeeinstellungen"
+ * und "Anpassen". Beides sind in GNOME eigene Seiten der
+ * Systemeinstellungen, und beide lassen sich direkt oeffnen - man
+ * muss also nichts nachbauen, nur hinzeigen.
+ *
+ * "einstellungen" ist dabei die Systemsteuerung von GNOME, nicht
+ * unsere: Die eigene liegt am Rechtsklick auf die Leiste, wo sie
+ * hingehoert.
+ */
+export function menueLeer() {
+    return ['neuerOrdner', 'hintergrund', 'anzeige', 'einstellungen'];
+}
+
+/*
+ * Ein Name fuer einen neuen Ordner, der noch nicht vergeben ist.
+ *
+ * "Neuer Ordner", dann "Neuer Ordner 2", "Neuer Ordner 3" - so
+ * zaehlen GNOME und Windows. Ohne diese Zaehlung schlaege das
+ * Anlegen beim zweiten Mal fehl, und zwar wortlos.
+ */
+export function naechsterOrdnername(vorhandene, grundform = 'Neuer Ordner') {
+    const belegt = new Set(vorhandene);
+    if (!belegt.has(grundform))
+        return grundform;
+    for (let i = 2; i < 1000; i++) {
+        const versuch = `${grundform} ${i}`;
+        if (!belegt.has(versuch))
+            return versuch;
+    }
+    return `${grundform} ${Date.now()}`;
+}
+
+/*
+ * Taugt dieser Name fuer eine Datei auf dem Schreibtisch?
+ *
+ * Drei Faelle, und jeder hat einen eigenen Grund:
+ *
+ *   leer           Es gaebe keine Datei mehr, nur einen Fehler.
+ *   mit "/"        Ein Schraegstrich ist im Dateinamen kein
+ *                  Zeichen, sondern ein Verzeichniswechsel.
+ *   "." oder ".."  Das sind der Ordner selbst und sein Elternteil.
+ *
+ * UND EIN VIERTER, DER NICHT OFFENSICHTLICH IST: ein fuehrender
+ * Punkt. Der Name waere gueltig, die Datei verschwaende aber vom
+ * Schreibtisch - zeigbar() blendet versteckte Dateien aus. Fuer
+ * den Benutzer saehe das Umbenennen wie ein Loeschen aus.
+ */
+export function nameGueltig(name) {
+    if (typeof name !== 'string')
+        return false;
+    const sauber = name.trim();
+    if (sauber === '' || sauber === '.' || sauber === '..')
+        return false;
+    if (sauber.includes('/'))
+        return false;
+    return !sauber.startsWith('.');
+}
+
+/*
  * Gehoert der Eintrag ueberhaupt auf den Schreibtisch?
  *
  * Versteckte Dateien nicht - und .directory schon gar nicht: Die

@@ -542,3 +542,17 @@
     padding-top: 4px;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
+
+/*
+ * Das Feld im Umbenennen-Dialog.
+ *
+ * Breit genug fuer einen gewoehnlichen Dateinamen, ohne dass der
+ * Dialog den halben Bildschirm einnimmt. Die Farben kommen von
+ * GNOMEs eigenem Dialogstil - hier wird nur die Groesse gesetzt,
+ * damit das Feld bei jedem Symbolsatz und jeder Schriftgroesse
+ * gleich aussieht.
+ */
+.fensterrahmen-umbenennen-feld {
+    min-width: 320px;
+    margin-top: 12px;
+}
