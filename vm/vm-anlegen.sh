@@ -107,13 +107,46 @@ arch_gnome() {
         printf '  - path: /root/arch-gnome-setup.sh\n'
         printf '    permissions: "0755"\n'
         printf '    content: |\n'
-        sed 's/^/      /' "${HIER}/arch-gnome-setup.sh"
+        # BENUTZER und PASSWORT koennen von aussen kommen.
+        #
+        #     BENUTZER=meiner PASSWORT=geheim ./vm-anlegen.sh arch-gnome
+        #
+        # Eingesetzt wird hier und nicht in der Datei selbst: Das
+        # Setup-Skript liegt im oeffentlichen Repo, ein echtes
+        # Passwort darf dort nicht hinein - auch nicht fuer eine
+        # Wegwerf-VM, denn die Historie vergisst es nicht.
+        #
+        # Die Werte landen in der Seed-ISO unter bereitstellung/
+        # und in der VM. Beides ist der eigene Rechner.
+        sed -e "s|^BENUTZER=.*|BENUTZER=${BENUTZER:-test}|" \
+            -e "s|^PASSWORT=.*|PASSWORT=${PASSWORT:-fenster}|" \
+            "${HIER}/arch-gnome-setup.sh" | sed 's/^/      /'
         printf 'runcmd:\n'
         printf '  - /root/arch-gnome-setup.sh\n'
     } > "${werkstatt}/user-data"
 
-    xorriso -as mkisofs -output "$seed" -volid CIDATA -joliet -rock \
-        "${werkstatt}/meta-data" "${werkstatt}/user-data" >/dev/null 2>&1
+    # DIE ALTE SEED-ISO MUSS WEG, BEVOR XORRISO SCHREIBT.
+    #
+    # Sie gehoert nach einem Lauf nicht mehr uns, sondern
+    # libvirt-qemu (mode 644) - QEMU uebernimmt die Datei, waehrend
+    # die VM sie eingebunden hat. Ein zweiter Lauf scheitert dann an
+    # "Permission denied".
+    #
+    # Gefunden am 07.12.2026, und zwar muehsam: Die Ausgabe ging
+    # nach /dev/null, "set -e" brach ab, und das Skript endete ohne
+    # ein Wort und ohne VM. Deshalb steht hier jetzt beides - das
+    # Wegraeumen UND eine Fehlermeldung, falls es doch klemmt.
+    rm -f "$seed"
+
+    if ! xorriso -as mkisofs -output "$seed" -volid CIDATA -joliet -rock \
+        "${werkstatt}/meta-data" "${werkstatt}/user-data" >/dev/null 2>"${werkstatt}/fehler"
+    then
+        echo "Die Seed-ISO liess sich nicht schreiben:" >&2
+        cat "${werkstatt}/fehler" >&2
+        echo "Liegt unter $seed noch eine Datei, die jemand anderem gehoert?" >&2
+        rm -rf "$werkstatt"
+        exit 4
+    fi
     rm -rf "$werkstatt"
 
     virt-install \

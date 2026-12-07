@@ -6,6 +6,47 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Ctrl+Alt+W toggles between GNOME and FENSTERRahmen
+
+Requested by Stephan on 7 Dec 2026: "A key combination as the
+standard way to switch from GNOME to FENSTERRahmen and back."
+
+There is no new mechanism behind it, only a switch:
+`fensterrahmen wechseln` asks the stored state and calls either
+"anwenden" or "zurueck". **No dry run** – a key that prints a
+report does nothing for the user; and it is not dangerous, because
+the opposite direction sits on the same key.
+
+**The key is measured, not guessed.** In the Debian VM every
+gsettings schema of GNOME 51 was searched for `<Control><Alt>`.
+What is taken there: arrow keys (workspaces), F1–F12 (VT switch),
+Delete (logout dialog) and `Super+Ctrl+digit`. **Ctrl+Alt+letter:
+zero hits.**
+
+**Not Ctrl+Alt+D**, although that was the first suggestion: on
+Cinnamon, MATE and Xfce it has meant "show desktop" for years, on
+Windows it is Win+D, and FENSTERRahmen itself puts Super+D there. A
+key that does something familiar, only much bigger, is the nastiest
+kind of surprise.
+
+**Two traps lay on the way, both of which strike silently:**
+
+*The one-way street.* "zurueck" clears
+`/org/gnome/settings-daemon/plugins/media-keys/` – exactly where
+the shortcut lives. After the first press you would end up in GNOME
+with no way back. The shortcut is therefore re-created after
+"zurueck", but **only if it is missing**: anyone who moved or
+deleted it themselves does not get it back against their will.
+
+*The wrong PATH.* A custom shortcut is not launched by the login
+shell but by the session daemon. After a user installation
+`fensterrahmen` lives in `~/.local/bin` – present in the login
+shell, not necessarily in the daemon's environment. The shortcut
+therefore gets the **full path** instead of the name.
+
+Changing or disabling it needs no help from us: custom shortcuts
+appear in GNOME's settings under "Keyboard – Custom Shortcuts".
+
 ### The desktop has a context menu
 
 Stephan found the gap on 7 Dec 2026, by way of a wrong hunch: "I

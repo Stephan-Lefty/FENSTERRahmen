@@ -26,6 +26,20 @@
 set -euo pipefail
 
 PLATTE=/dev/vda
+
+# WARUM HIER EIN WEGWERF-PASSWORT STEHT UND NICHT DAS ECHTE.
+#
+# Diese Datei liegt in einem oeffentlichen Repository. Ein echtes
+# Passwort hier einzutragen hiesse, es zu veroeffentlichen - und
+# zwar dauerhaft, denn die Git-Historie vergisst nichts.
+#
+# Wer andere Werte will, gibt sie beim Anlegen mit:
+#
+#     BENUTZER=meiner PASSWORT=geheim ./vm-anlegen.sh arch-gnome
+#
+# vm-anlegen.sh setzt sie beim Erzeugen der Seed-ISO ein. Sie
+# stehen dann in der ISO unter /mnt/raid/VMs/bereitstellung/ und
+# in der VM - also auf dem eigenen Rechner, nicht im Repo.
 BENUTZER=test
 PASSWORT=fenster
 RECHNERNAME=arch-gnome

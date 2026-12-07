@@ -455,14 +455,80 @@ def elemente(stil: str, leiste: str = LEISTE_UNTEN, monitor: str = "0") -> str:
 # custom-keybindings funktioniert, aber GNOME belegt die Tastenfolge
 # selbst mit dem Abmeldedialog, und welche Belegung gewinnt, war im
 # Trockenlauf nicht eindeutig. Steht in TODO.md.
+# Je Eintrag: Kennung, Beschriftung, das PROGRAMM (daran wird
+# geprueft, ob es ueberhaupt da ist), der vollstaendige AUFRUF und
+# die Taste. Programm und Aufruf sind getrennt, seit es einen
+# Eintrag mit Unterbefehl gibt - "fensterrahmen wechseln" ist kein
+# Programmname, und die Pruefung auf Vorhandensein liefe ins Leere.
 KUERZEL = (
-    ("dateimanager", "Dateimanager", "nautilus", "<Super>e"),
-    ("systemueberwachung", "Systemüberwachung", "gnome-system-monitor", "<Primary><Shift>Escape"),
+    ("dateimanager", "Dateimanager", "nautilus", "nautilus", "<Super>e"),
+    (
+        "systemueberwachung",
+        "Systemüberwachung",
+        "gnome-system-monitor",
+        "gnome-system-monitor",
+        "<Primary><Shift>Escape",
+    ),
+    # ZWISCHEN GNOME UND FENSTERRAHMEN UMSCHALTEN.
+    #
+    # Gewuenscht von Stephan am 07.12.2026. Die Taste ist nicht
+    # geraten: Strg+Alt+Buchstabe laesst GNOME frei (es nimmt dort
+    # nur Pfeiltasten, Tab, Esc und Entf), und W steht fuer
+    # Wechsel.
+    #
+    # NICHT Strg+Alt+D, obwohl es Stephans erster Vorschlag war:
+    # Auf Cinnamon, MATE und Xfce heisst das seit Jahren "Desktop
+    # anzeigen", und unter Windows ist es Windows+D. Wer es drueckt,
+    # erwartet kurz den Schreibtisch - und bekaeme eine andere
+    # Oberflaeche. Eine Taste, die etwas Bekanntes tut, nur viel
+    # groesser, ist die unangenehmste Sorte Ueberraschung.
+    #
+    # DER BENUTZER KANN ES AENDERN ODER ABSCHALTEN, ohne uns zu
+    # fragen: Eigene Kuerzel stehen in GNOMEs Einstellungen unter
+    # "Tastatur - Eigene Tastenkombinationen", mit Namen und allem.
+    # Deshalb braucht es dafuer keinen eigenen Schalter.
+    (
+        "wechseln",
+        "Oberfläche wechseln (GNOME ↔ FENSTERRahmen)",
+        "fensterrahmen",
+        "fensterrahmen wechseln",
+        "<Primary><Alt>w",
+    ),
 )
 
 _KUERZEL_PFAD = (
     "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/fensterrahmen-{name}/"
 )
+
+
+def _mit_vollem_pfad(aufruf: str) -> str:
+    """Den Programmnamen durch seinen vollen Pfad ersetzen, wenn moeglich.
+
+    WARUM NICHT EINFACH DER NAME. Ein eigenes Tastenkuerzel wird
+    nicht von der Anmelde-Shell gestartet, sondern vom
+    Sitzungsdienst - und dessen PATH ist ein anderer. Auf Debian
+    liegt `fensterrahmen` nach einer Benutzerinstallation in
+    ~/.local/bin; das steht in der Login-Shell drin (dafuer sorgt
+    ~/.profile), im Umfeld des Dienstes aber nicht zwingend.
+
+    Das Kuerzel taete dann nichts, und zwar wortlos: Kein Fenster,
+    keine Meldung, nur eine Taste, die ins Leere geht. Mit dem
+    vollen Pfad stellt sich die Frage gar nicht.
+
+    Gefunden am 07.12.2026 in der Debian-Testing-VM, bevor es
+    jemandem auffallen konnte.
+
+    Faellt die Aufloesung aus - etwa weil das Programm erst noch
+    installiert wird -, bleibt der Name stehen. Das ist der
+    bisherige Zustand und nicht schlechter.
+    """
+    import shutil
+
+    teile = aufruf.split(" ", 1)
+    voll = shutil.which(teile[0])
+    if voll is None:
+        return aufruf
+    return voll if len(teile) == 1 else f"{voll} {teile[1]}"
 
 
 def _setze(
@@ -1208,8 +1274,8 @@ def tastenkuerzel(umgebung: Umgebung) -> Antwort:
         )
     )
 
-    for name, titel, befehl, taste in KUERZEL:
-        if not umgebung.befehl_da(befehl):
+    for name, titel, programm, aufruf, taste in KUERZEL:
+        if not umgebung.befehl_da(programm):
             # Ein Kuerzel auf ein Programm, das nicht da ist, waere eine
             # Taste, die nichts tut - schlimmer als keine Taste.
             continue
@@ -1217,7 +1283,10 @@ def tastenkuerzel(umgebung: Umgebung) -> Antwort:
         pfade.append(pfad)
         eigen = f"{schema}.custom-keybinding:{pfad}"
         schritte.append(_setze(eigen, "name", f"'{titel}'", f"Kürzel {taste}: Name"))
-        schritte.append(_setze(eigen, "command", f"'{befehl}'", f"Kürzel {taste}: Befehl"))
+        schritte.append(
+            _setze(eigen, "command", f"'{_mit_vollem_pfad(aufruf)}'",
+                   f"Kürzel {taste}: Befehl")
+        )
         schritte.append(_setze(eigen, "binding", f"'{taste}'", f"Kürzel {taste}: Taste"))
 
     # NICHT "if not schritte" - SUPER+D STEHT JA SCHON DRIN.

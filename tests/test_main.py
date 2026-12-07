@@ -158,3 +158,98 @@ def test_die_eigene_erweiterung_wird_ueberhaupt_gefragt(monkeypatch, capsys):
     capsys.readouterr()
 
     assert EIGENE_LEISTE in gefragt
+
+
+# ----------------------------------------- Umschalten per Tastenkürzel
+
+
+def test_wechseln_geht_von_gnome_nach_fensterrahmen(monkeypatch, capsys):
+    """Steht der Schreibtisch im Original, führt die Taste hinüber."""
+    from fensterrahmen import __main__ as m
+
+    monkeypatch.setattr(m, "lies_stand", lambda *a, **k: ("original", "unten"))
+    gerufen = []
+    monkeypatch.setattr(m, "_befehl_anwenden", lambda args: gerufen.append(args) or 0)
+
+    class Args:
+        desktop = "gnome"
+
+    code = m._befehl_wechseln(Args())
+    ausgabe = capsys.readouterr().out
+
+    assert code == 0
+    assert "GNOME → FENSTERRahmen" in ausgabe
+    # OHNE TROCKENLAUF. Eine Taste, die nur einen Bericht druckt,
+    # tut für den Benutzer nichts.
+    assert gerufen[0].wirklich is True
+
+
+def test_wechseln_geht_von_fensterrahmen_zurueck(monkeypatch, capsys):
+    """Und aus der umgestellten Lage wieder heraus – dieselbe Taste."""
+    from fensterrahmen import __main__ as m
+
+    monkeypatch.setattr(m, "lies_stand", lambda *a, **k: ("rand", "unten"))
+    gerufen = []
+    monkeypatch.setattr(m, "_befehl_zurueck", lambda args: gerufen.append(args) or 0)
+
+    class Args:
+        desktop = "gnome"
+
+    code = m._befehl_wechseln(Args())
+    ausgabe = capsys.readouterr().out
+
+    assert code == 0
+    assert "FENSTERRahmen → GNOME" in ausgabe
+    assert len(gerufen) == 1
+
+
+def test_das_wechselkuerzel_steht_im_rezept():
+    """Strg+Alt+W, und zwar genau einmal.
+
+    Nicht Strg+Alt+D: Auf Cinnamon, MATE und Xfce heißt das seit
+    Jahren „Desktop anzeigen", und unter Windows ist es Windows+D.
+    Eine Taste, die etwas Bekanntes tut, nur viel größer, ist die
+    unangenehmste Sorte Überraschung.
+    """
+    from fensterrahmen.gnome import KUERZEL
+
+    treffer = [k for k in KUERZEL if k[0] == "wechseln"]
+    assert len(treffer) == 1
+    _, _titel, programm, aufruf, taste = treffer[0]
+    assert taste == "<Primary><Alt>w"
+    assert aufruf == "fensterrahmen wechseln"
+    # Geprüft wird auf das PROGRAMM, nicht auf den ganzen Aufruf –
+    # „fensterrahmen wechseln" ist kein Dateiname, und die Prüfung
+    # auf Vorhandensein liefe ins Leere.
+    assert programm == "fensterrahmen"
+    assert not any(k[4] == "<Primary><Alt>d" for k in KUERZEL)
+
+
+def test_kuerzelliste_ergaenzen():
+    """Die drei Gestalten, die »gsettings get« wirklich liefert.
+
+    Wer hier ein Komma verliert, schreibt eine Liste, die GNOME
+    nicht lesen kann – und dann sind ALLE eigenen Kürzel weg, nicht
+    nur das neue.
+    """
+    from fensterrahmen.__main__ import ergaenze_kuerzelliste
+
+    neu = "/org/gnome/.../fensterrahmen-wechseln/"
+
+    # Noch nie eines angelegt.
+    assert ergaenze_kuerzelliste("@as []", neu) == f"['{neu}']"
+    # Angelegt und wieder geleert.
+    assert ergaenze_kuerzelliste("[]", neu) == f"['{neu}']"
+    # Schon eines da.
+    assert ergaenze_kuerzelliste("['/a/']", neu) == f"['/a/', '{neu}']"
+    # Schon zwei.
+    assert ergaenze_kuerzelliste("['/a/', '/b/']", neu) == f"['/a/', '/b/', '{neu}']"
+
+    # ZWEIMAL ANHÄNGEN DARF NICHT ZWEI EINTRÄGE ERGEBEN. Sonst
+    # wüchse die Liste bei jedem »zurueck« um eine Zeile.
+    schon = f"['{neu}']"
+    assert ergaenze_kuerzelliste(schon, neu) == schon
+
+    # Unlesbares wird nicht fortgeschrieben, sondern ersetzt – eine
+    # kaputte Liste anzureichern macht sie nicht lesbarer.
+    assert ergaenze_kuerzelliste("kaputt", neu) == f"['{neu}']"

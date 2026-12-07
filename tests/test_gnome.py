@@ -864,3 +864,29 @@ def test_ohne_eigene_erweiterung_keine_schreibtischsymbole():
     assert antwort.stand is Stand.FEHLT
     assert antwort.hinweis, "Ein FEHLT ohne Begründung hilft niemandem"
     assert "erweiterung/installieren.sh" in antwort.hinweis
+
+
+def test_kuerzel_bekommen_den_vollen_pfad():
+    """Sonst geht die Taste ins Leere – wortlos.
+
+    Ein eigenes Tastenkürzel startet nicht die Anmelde-Shell,
+    sondern der Sitzungsdienst, und dessen PATH ist ein anderer.
+    Nach einer Benutzerinstallation liegt `fensterrahmen` in
+    ~/.local/bin – in der Login-Shell drin, im Umfeld des Dienstes
+    nicht zwingend. Gefunden am 07.12.2026 in der Debian-VM.
+    """
+    from fensterrahmen.gnome import _mit_vollem_pfad
+
+    # Ein Programm, das es auf jedem Linux gibt.
+    assert _mit_vollem_pfad("ls").startswith("/")
+    assert _mit_vollem_pfad("ls").endswith("/ls")
+
+    # MIT ARGUMENTEN: Nur das erste Wort wird ersetzt. Wer den
+    # ganzen Aufruf durch which() schickt, bekommt None – und das
+    # Kürzel hieße dann „fensterrahmen wechseln" ohne Pfad.
+    assert _mit_vollem_pfad("ls -la").endswith("/ls -la")
+
+    # Was es nicht gibt, bleibt stehen: Das ist der Zustand von
+    # vorher und nicht schlechter. Etwa, wenn das Rezept auf einem
+    # Rechner läuft, auf dem erst noch installiert wird.
+    assert _mit_vollem_pfad("gibtsnichtxyz wechseln") == "gibtsnichtxyz wechseln"

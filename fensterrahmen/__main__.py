@@ -584,6 +584,36 @@ def _sorge_fuer_anheftung(desktop: str) -> None:
     subprocess.run(schreiben, capture_output=True, text=True)
 
 
+def _befehl_wechseln(args) -> int:
+    """Hin und zurück, je nachdem, wo man gerade steht.
+
+    Gewünscht von Stephan am 07.12.2026 als Tastenkürzel:
+    **Strg+Alt+W**. Dahinter steckt kein neuer Mechanismus, sondern
+    eine Weiche – „anwenden" und „zurueck" gibt es längst, und
+    `lies_stand()` weiß, welche Richtung dran ist.
+
+    KEIN TROCKENLAUF. Jeder andere Befehl zeigt erst und fragt dann;
+    dieser nicht, und das ist Absicht: Er hängt an einer Taste, und
+    eine Taste, die einen Bericht druckt, tut nichts. Gefährlich ist
+    das nicht – die Gegenrichtung liegt auf derselben Taste.
+
+    Der Stand wird dabei nicht neu erfunden: Welcher Stil und
+    welcher Leistenplatz zuletzt galten, steht im Gedächtnis, und
+    „anwenden" holt es sich von dort.
+    """
+    stil, _leiste = lies_stand()
+
+    if stil == ORIGINAL:
+        print("GNOME → FENSTERRahmen")
+        args.wirklich = True
+        args.stil = None
+        args.leiste = None
+        return _befehl_anwenden(args)
+
+    print("FENSTERRahmen → GNOME")
+    return _befehl_zurueck(args)
+
+
 def _befehl_zurueck(args) -> int:
     ordner = sicherungsordner()
     desktop = _desktop_bestimmen(args.desktop)
@@ -657,6 +687,7 @@ def _befehl_zurueck(args) -> int:
 
         _sorge_fuer_menueeintraege("gnome", ORIGINAL)
         _sorge_fuer_gruppe("gnome")
+        _sorge_fuer_wechselkuerzel()
 
         # Die eigenen Hintergrundbilder aus GNOMEs Auswahl nehmen:
         # Wer zurückholt, soll dort nichts mehr von uns finden.
@@ -760,6 +791,90 @@ def _hintergrund_ist_von_uns() -> bool:
         return bool(wert) and _von_uns(wert)
     except Exception:
         return False
+
+
+def ergaenze_kuerzelliste(jetzt: str, pfad: str) -> str:
+    """Einen Pfad an GNOMEs Liste eigener Tastenkürzel anhängen.
+
+    ``jetzt`` ist, was ``gsettings get`` liefert, und das hat drei
+    Gestalten, die alle vorkommen:
+
+        @as []                      noch nie eines angelegt
+        []                          angelegt und wieder geleert
+        ['/org/.../fensterrahmen-dateimanager/']
+
+    Eine eigene Funktion und keine Zeichenkettenbastelei an Ort und
+    Stelle: Wer hier ein Komma oder eine Klammer verliert, schreibt
+    eine Liste, die GNOME nicht lesen kann – und dann sind **alle**
+    eigenen Kürzel weg, nicht nur das neue. Deshalb steht sie hier,
+    wo ein Test sie erreicht.
+    """
+    kern = jetzt.strip()
+    if kern.startswith("@as"):
+        kern = kern[3:].strip()
+    if not kern.startswith("[") or not kern.endswith("]"):
+        # Unlesbar - lieber mit einer frischen Liste weitermachen,
+        # als etwas anzuhaengen, das niemand mehr lesen kann.
+        return f"['{pfad}']"
+
+    inhalt = kern[1:-1].strip()
+    if inhalt == "":
+        return f"['{pfad}']"
+    if f"'{pfad}'" in inhalt:
+        return kern
+    return f"[{inhalt}, '{pfad}']"
+
+
+def _sorge_fuer_wechselkuerzel() -> None:
+    """Strg+Alt+W muss den Rückweg überleben.
+
+    SONST WÄRE ES EINE EINBAHNSTRASSE. »zurueck« leert die Pfade aus
+    GNOME_PFADE, und darunter ist
+    ``/org/gnome/settings-daemon/plugins/media-keys/`` – genau der
+    Ort, an dem eigene Tastenkürzel wohnen. Ohne diese Funktion wäre
+    das Kürzel nach dem ersten Druck weg: Man käme nach GNOME und
+    nicht mehr zurück, und zwar ohne Fehlermeldung.
+
+    Dieselbe Überlegung wie bei den Menüeinträgen, die direkt davor
+    wiederhergestellt werden: Das Kürzel gehört zu FENSTERRahmen,
+    nicht zu der Oberfläche, die gerade eingestellt ist.
+
+    GESETZT WIRD NUR, WAS FEHLT. Wer die Taste in GNOMEs
+    Einstellungen auf etwas anderes gelegt oder den Eintrag gelöscht
+    hat, bekommt ihn nicht gegen seinen Willen zurück – deshalb wird
+    vorher nachgesehen, ob der Pfad schon in der Liste steht.
+    """
+    from .gnome import KUERZEL, _KUERZEL_PFAD
+
+    eintrag = next((k for k in KUERZEL if k[0] == "wechseln"), None)
+    if eintrag is None:
+        return
+    _, titel, programm, aufruf, taste = eintrag
+
+    if shutil.which(programm) is None:
+        return
+
+    schema = "org.gnome.settings-daemon.plugins.media-keys"
+    pfad = _KUERZEL_PFAD.format(name="wechseln")
+
+    def gsettings(*rest) -> str:
+        ergebnis = subprocess.run(
+            ["gsettings", *rest], capture_output=True, text=True
+        )
+        return ergebnis.stdout.strip()
+
+    liste = gsettings("get", schema, "custom-keybindings")
+    if pfad in liste:
+        return
+
+    eigen = f"{schema}.custom-keybinding:{pfad}"
+    gsettings("set", eigen, "name", titel)
+    gsettings("set", eigen, "command", aufruf)
+    gsettings("set", eigen, "binding", taste)
+
+    # Die Liste zuletzt - vorher zeigte sie auf einen leeren Pfad.
+    gsettings("set", schema, "custom-keybindings",
+              ergaenze_kuerzelliste(liste, pfad))
 
 
 def _rette_den_hintergrund() -> None:
@@ -1317,6 +1432,12 @@ def main(argv: list[str] | None = None) -> int:
         "zurueck", parents=[gemeinsam], help="Die letzte Sicherung einspielen"
     )
 
+    unter.add_parser(
+        "wechseln",
+        parents=[gemeinsam],
+        help="Zwischen GNOME und FENSTERRahmen hin- und herschalten",
+    )
+
     menue = unter.add_parser(
         "menue",
         parents=[gemeinsam],
@@ -1399,6 +1520,7 @@ def main(argv: list[str] | None = None) -> int:
         "erklaeren": _befehl_erklaeren,
         "anwenden": _befehl_anwenden,
         "zurueck": _befehl_zurueck,
+        "wechseln": _befehl_wechseln,
         "menue": _befehl_menue,
         "ordnerfarbe": _befehl_ordnerfarbe,
         "verknuepfen": _befehl_verknuepfen,

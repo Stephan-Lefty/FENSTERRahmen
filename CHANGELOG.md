@@ -6,6 +6,48 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Strg+Alt+W schaltet zwischen GNOME und FENSTERRahmen um
+
+Gewünscht von Stephan am 07.12.2026: „Eine Tastenkombination als
+Standard zum Umschalten von GNOME auf FENSTERRahmen und zurück."
+
+Dahinter steckt kein neuer Mechanismus, sondern eine Weiche:
+`fensterrahmen wechseln` fragt den gespeicherten Stand und ruft
+„anwenden" oder „zurueck". **Ohne Trockenlauf** – eine Taste, die
+einen Bericht druckt, tut für den Benutzer nichts; und gefährlich
+ist es nicht, weil die Gegenrichtung auf derselben Taste liegt.
+
+**Die Taste ist gemessen, nicht geraten.** In der Debian-VM wurden
+alle gsettings-Schemas von GNOME 51 nach `<Control><Alt>`
+durchsucht. Belegt sind dort ausschließlich Pfeiltasten (Arbeits-
+flächen), F1–F12 (Konsolenwechsel), Entf (Abmeldedialog) und
+`Super+Strg+Zahl`. **Strg+Alt+Buchstabe: null Treffer.**
+
+**Nicht Strg+Alt+D**, obwohl das der erste Vorschlag war: Auf
+Cinnamon, MATE und Xfce heißt das seit Jahren „Desktop anzeigen",
+unter Windows ist es Windows+D, und FENSTERRahmen selbst legt
+Super+D darauf. Eine Taste, die etwas Bekanntes tut, nur viel
+größer, ist die unangenehmste Sorte Überraschung.
+
+**Zwei Fallen lagen auf dem Weg, beide würden wortlos zuschlagen:**
+
+*Die Einbahnstraße.* „zurueck" leert
+`/org/gnome/settings-daemon/plugins/media-keys/` – genau den Ort
+des Kürzels. Nach dem ersten Druck käme man nach GNOME und nicht
+mehr zurück. Das Kürzel wird deshalb nach „zurueck" wieder
+angelegt, aber **nur, wenn es fehlt**: Wer es selbst umgelegt oder
+gelöscht hat, bekommt es nicht gegen seinen Willen zurück.
+
+*Der falsche PATH.* Ein eigenes Tastenkürzel startet nicht die
+Anmelde-Shell, sondern der Sitzungsdienst. Nach einer
+Benutzerinstallation liegt `fensterrahmen` in `~/.local/bin` – in
+der Login-Shell drin, im Umfeld des Dienstes nicht zwingend. Das
+Kürzel bekommt deshalb den **vollen Pfad** statt des Namens.
+
+Ändern oder abschalten lässt es sich ohne uns: Eigene Kürzel
+stehen in GNOMEs Einstellungen unter „Tastatur – Eigene
+Tastenkombinationen", mit Namen und allem.
+
 ### Der Schreibtisch hat ein Kontextmenü
 
 Gefunden hat die Lücke Stephan am 07.12.2026, auf dem Umweg über
