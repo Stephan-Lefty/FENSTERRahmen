@@ -13,7 +13,8 @@
  *     gjs -m tests/schreibtisch.test.js
  */
 
-import {zelleFuer, zeilen, platz, artVon, zeigbar, sortiert} from
+import {zelleFuer, zeilen, platz, artVon, zeigbar, sortiert,
+        istDoppelklick, DOPPELKLICK_MS, DOPPELKLICK_PIXEL} from
     '../erweiterung/fensterleiste@fensterrahmen.stephanlefty.de/schreibtischrechnung.js';
 
 let gelaufen = 0;
@@ -129,6 +130,59 @@ pruefe('Ärger steht vor Zettel, nicht dahinter',
 
 pruefe('sortiert verändert die Eingabe nicht',
     EINTRAEGE[0].anzeige === 'Thunderbird-Hauptprofil');
+
+print('');
+print('Doppelklick ohne Clutters Hilfe');
+
+/* WARUM DAS HIER STEHT UND NICHT IM SHELL-CODE.
+ *
+ * Bis zum 07.12.2026 fragte die Erweiterung ereignis.get_click_count().
+ * Unter GNOME 51 gibt es das nicht mehr – der Doppelklick warf jedes
+ * Mal eine Ausnahme ins Journal, und auf dem Bildschirm passierte
+ * nichts. Gemeldet hat es Stephan, nicht ein Test: Gezeichnet wurde
+ * ja richtig, und mehr hatte ich geprüft.
+ *
+ * Die Ersatzrechnung steht deshalb hier, wo sie ohne Shell läuft. */
+
+const ERSTER = {zeit: 10_000, x: 500, y: 300};
+
+pruefe('ohne vorigen Klick kein Doppelklick',
+    istDoppelklick(null, ERSTER) === false);
+
+pruefe('zwei Klicks kurz hintereinander am selben Fleck',
+    istDoppelklick(ERSTER, {zeit: 10_150, x: 502, y: 301}) === true);
+
+pruefe('genau an der Zeitgrenze zählt noch',
+    istDoppelklick(ERSTER, {zeit: 10_000 + DOPPELKLICK_MS, x: 500, y: 300}) === true);
+
+pruefe('eine Millisekunde zu spät zählt nicht mehr',
+    istDoppelklick(ERSTER, {zeit: 10_001 + DOPPELKLICK_MS, x: 500, y: 300}) === false);
+
+/* DER FALL, DER OHNE ORTSPRÜFUNG DAS FALSCHE ÖFFNET: zwei schnelle
+ * Klicks auf ZWEI Symbole. Ohne diese Schranke gälte das als
+ * Doppelklick, und es ginge der zweite Eintrag auf. */
+pruefe('zwei schnelle Klicks auf verschiedene Symbole zählen nicht',
+    istDoppelklick(ERSTER, {zeit: 10_100, x: 620, y: 300}) === false);
+
+pruefe('genau am Rand der erlaubten Entfernung zählt noch',
+    istDoppelklick(ERSTER, {zeit: 10_100, x: 500 + DOPPELKLICK_PIXEL, y: 300}) === true);
+
+pruefe('ein Pixel weiter nicht mehr',
+    istDoppelklick(ERSTER, {zeit: 10_100, x: 501 + DOPPELKLICK_PIXEL, y: 300}) === false);
+
+/* ÜBERLAUF DER UHR. get_time() ist eine 32-Bit-Zahl in Millisekunden
+ * und springt nach rund 49 Tagen Laufzeit auf null zurück. Ohne die
+ * Prüfung auf negative Differenz wäre jeder Einfachklick danach ein
+ * Doppelklick – einmal, aber genau dann sitzt niemand am Gerät, der
+ * es erklären kann. */
+pruefe('rückwärts laufende Zeit ist kein Doppelklick',
+    istDoppelklick({zeit: 4_294_967_000, x: 500, y: 300},
+        {zeit: 120, x: 500, y: 300}) === false);
+
+/* Und die eigene Zeitvorgabe schlägt durch – GNOME lässt sie
+ * einstellen, etwa für Leute mit zittriger Hand. */
+pruefe('eine längere eigene Frist greift',
+    istDoppelklick(ERSTER, {zeit: 10_700, x: 500, y: 300}, 800) === true);
 
 print('');
 print(`${gelaufen - gescheitert} von ${gelaufen} in Ordnung`);

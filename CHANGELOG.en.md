@@ -6,6 +6,45 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Fixed: double-clicking on the desktop opened nothing
+
+Reported by Stephan on 7 Dec 2026: "The home folder and the trash
+can't be opened either!"
+
+```
+TypeError: ereignis.get_click_count is not a function
+```
+
+**The same class of fault as `get_maximized()` in the corner snap** –
+an interface that vanishes between two GNOME releases. And the same
+trap: the exception lands in the journal, which is to say nowhere
+anyone looks. On screen it looks like "does nothing".
+
+Looked up rather than guessed, in `Clutter-51.typelib`: there is
+neither `click_count` nor `ClutterClickAction`. What remains on the
+event is `get_button`, `get_coords_abs`, `get_source`, `get_state`,
+`get_time` and `get_time_us`.
+
+The double click is therefore **counted ourselves**, from time and
+pointer position. The arithmetic lives in `schreibtischrechnung.js`,
+where it can be checked without a running shell, and gained nine
+assertions. Three of them are the actual point:
+
+- **Two quick clicks on two different icons** are not a double
+  click. Without the position check the second entry would open.
+- **The interval comes from GNOME**
+  (`org.gnome.desktop.peripherals.mouse double-click`, 400 ms
+  there), not from our code. Someone who raises it because their
+  hand shakes means the desktop too.
+- **The clock wraps.** `get_time()` is 32-bit and returns to zero
+  after roughly 49 days. Without the check for a negative
+  difference, a single click would become a double click afterwards.
+
+**Why no test caught it:** what was tested was that icons are
+*drawn* – and they were. Nobody had clicked. That is precisely why
+"check the double click at the device" had been in the TODO since
+25 Nov 2026.
+
 ### The wallpapers are now genuinely 4K
 
 Stephan on 5 Dec 2026: "The wallpapers shouldn't go, they should be

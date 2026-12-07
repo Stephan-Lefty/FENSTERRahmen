@@ -11,7 +11,7 @@
  * .desktop-Datei startet er das Programm, bei einem Ordner den
  * Dateimanager, bei allem anderen das zustaendige Programm.
  *
- * WAS ES NICHT KANN, und das gehoert hierher statt in eine
+ * WAS ES NOCH NICHT KANN, und das gehoert hierher statt in eine
  * Enttaeuschung: kein Ziehen, kein Umbenennen, kein Auswahlrahmen,
  * kein Kontextmenue. Wer das braucht, oeffnet den Dateimanager -
  * ein Doppelklick auf den persoenlichen Ordner genuegt.
@@ -40,8 +40,35 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {zelleFuer, platz, artVon, zeigbar, sortiert} from
-    './schreibtischrechnung.js';
+import {zelleFuer, platz, artVon, zeigbar, sortiert, istDoppelklick,
+        DOPPELKLICK_MS} from './schreibtischrechnung.js';
+
+/*
+ * Wie lange zwei Klicks auseinanderliegen duerfen - aus GNOMEs
+ * eigener Einstellung.
+ *
+ * GEFRAGT, NICHT FESTGESCHRIEBEN: Wer den Wert in den
+ * Einstellungen hochsetzt, weil ihm die Hand zittert, meint damit
+ * auch den Schreibtisch. Ein eigener Wert waere eine zweite
+ * Wahrheit ueber dieselbe Sache.
+ *
+ * FEHLT DAS SCHEMA, WIRD NICHT GEFRAGT. Gio.Settings auf ein
+ * unbekanntes Schema beendet nicht die Funktion, sondern den
+ * ganzen Prozess - also die Shell. Deshalb erst nachsehen.
+ */
+function doppelklickzeit() {
+    try {
+        const quelle = Gio.SettingsSchemaSource.get_default();
+        const schema = quelle?.lookup(
+            'org.gnome.desktop.peripherals.mouse', true);
+        if (!schema || !schema.has_key('double-click'))
+            return DOPPELKLICK_MS;
+        return new Gio.Settings({settings_schema: schema})
+            .get_int('double-click');
+    } catch (e) {
+        return DOPPELKLICK_MS;
+    }
+}
 
 /*
  * Wie lange nach einer Aenderung gewartet wird, bevor neu gelesen
@@ -318,12 +345,31 @@ export class Schreibtisch {
          * zweite oeffnet - so halten es Windows und GNOME. Ein
          * Einfachklick waere hier besonders aergerlich, weil man
          * beim Zielen auf den freien Bildschirm leicht danebentrifft.
+         *
+         * SELBST GEZAEHLT. Hier stand bis zum 07.12.2026
+         * ereignis.get_click_count(); unter GNOME 51 gibt es das
+         * nicht mehr, und der Doppelklick warf nur noch eine
+         * Ausnahme ins Journal. Die Rechnung steht jetzt in
+         * schreibtischrechnung.js und wird dort geprueft.
+         *
+         * Der letzte Klick wird JE SYMBOL gemerkt, nicht global:
+         * Zwei schnelle Klicks auf zwei Symbole sind kein
+         * Doppelklick, auch wenn sie dicht beieinander liegen.
          */
+        let letzter = null;
         knopf.connect('button-press-event', (akteur, ereignis) => {
-            if (ereignis.get_click_count() === 2) {
+            const [x, y] = global.get_pointer();
+            const jetzt = {zeit: ereignis.get_time(), x, y};
+
+            if (istDoppelklick(letzter, jetzt, doppelklickzeit())) {
+                /* Zuruecksetzen, sonst waere der dritte Klick
+                 * gleich der naechste Doppelklick. */
+                letzter = null;
                 this._oeffnen(eintrag);
                 return Clutter.EVENT_STOP;
             }
+
+            letzter = jetzt;
             return Clutter.EVENT_PROPAGATE;
         });
 

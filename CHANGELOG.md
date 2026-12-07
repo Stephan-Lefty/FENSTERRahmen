@@ -6,6 +6,43 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Behoben: Der Doppelklick auf dem Schreibtisch öffnete nichts
+
+Gemeldet von Stephan am 07.12.2026: „Der Persönliche Ordner und
+Papierkorb kann auch nicht geöffnet werden!"
+
+```
+TypeError: ereignis.get_click_count is not a function
+```
+
+**Derselbe Fehlertyp wie `get_maximized()` beim Ecken-Snap** – eine
+Schnittstelle, die zwischen zwei GNOME-Fassungen verschwindet. Und
+dieselbe Tücke: Die Ausnahme landet im Journal, also nirgends, wo
+sie jemand sieht. Auf dem Bildschirm sieht es aus wie „tut nichts".
+
+Nachgesehen statt geraten, in `Clutter-51.typelib`: Es gibt weder
+`click_count` noch `ClutterClickAction`. Vom Ereignis bleiben
+`get_button`, `get_coords_abs`, `get_source`, `get_state`,
+`get_time` und `get_time_us`.
+
+Der Doppelklick wird deshalb **selbst gezählt** – aus Zeit und
+Zeigerposition. Die Rechnung steht in `schreibtischrechnung.js`,
+also dort, wo sie ohne laufende Shell prüfbar ist, und hat neun
+Behauptungen bekommen. Drei davon sind der eigentliche Grund:
+
+- **Zwei schnelle Klicks auf zwei verschiedene Symbole** sind kein
+  Doppelklick. Ohne die Ortsprüfung ginge der zweite Eintrag auf.
+- **Die Frist kommt aus GNOME** (`org.gnome.desktop.peripherals.mouse
+  double-click`, dort 400 ms), nicht aus unserem Code. Wer sie
+  hochsetzt, weil ihm die Hand zittert, meint auch den Schreibtisch.
+- **Die Uhr läuft über.** `get_time()` ist 32-bittig und springt nach
+  rund 49 Tagen auf null. Ohne die Prüfung auf eine negative
+  Differenz wäre danach ein Einfachklick ein Doppelklick.
+
+**Warum kein Test das gefunden hat:** Geprüft war, dass gezeichnet
+wird – und das stimmte. Geklickt hatte niemand. Genau dafür stand
+„Doppelklick am Gerät prüfen" seit dem 25.11.2026 in der TODO.
+
 ### Die Hintergrundbilder sind jetzt wirklich 4K
 
 Stephan am 05.12.2026: „Die Wallpaper sollen nicht weg, bzw. für 4k

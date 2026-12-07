@@ -82,6 +82,78 @@ export function platz(index, flaeche, zelle) {
 }
 
 /*
+ * WIE EIN DOPPELKLICK ERKANNT WIRD - und warum von Hand.
+ *
+ * Die erste Fassung fragte das Ereignis selbst:
+ *
+ *     if (ereignis.get_click_count() === 2)
+ *
+ * Unter GNOME 51 gibt es die Methode nicht mehr, und der Doppelklick
+ * warf jedes Mal:
+ *
+ *     TypeError: ereignis.get_click_count is not a function
+ *
+ * Gemeldet von Stephan am 07.12.2026: "Der Persoenliche Ordner und
+ * Papierkorb kann auch nicht geoeffnet werden!" Fuer ihn sah es aus
+ * wie "tut nichts" - die Ausnahme landete im Journal, also nirgends,
+ * wo sie jemand sieht. Derselbe Fehlertyp wie get_maximized() beim
+ * Ecken-Snap, und derselbe Grund: eine Schnittstelle, die zwischen
+ * zwei GNOME-Fassungen verschwindet.
+ *
+ * NACHGESEHEN STATT GERATEN, in Clutter-51.typelib: Es gibt weder
+ * click_count noch ClutterClickAction. Vom Ereignis bleiben
+ * get_button, get_coords_abs, get_source, get_state, get_time und
+ * get_time_us. Mit get_time und der Zeigerposition laesst sich ein
+ * Doppelklick sauber selbst erkennen - mehr tut das Toolkit auch
+ * nicht.
+ */
+
+/*
+ * Wie lange zwei Klicks auseinanderliegen duerfen.
+ *
+ * 400 ms ist nicht geraten, sondern GNOMEs eigener Wert
+ * (org.gnome.desktop.peripherals.mouse double-click, nachgesehen in
+ * der Pruef-VM). Wer ihn in den Einstellungen aendert - etwa weil
+ * ihm die Hand zittert -, soll das auch hier spueren; deshalb wird
+ * er zur Laufzeit gelesen und gilt dieser Wert nur als Rueckfall.
+ */
+export const DOPPELKLICK_MS = 400;
+
+/*
+ * Wie weit der Zeiger dazwischen wandern darf.
+ *
+ * Ohne diese Pruefung waeren zwei Klicks auf ZWEI VERSCHIEDENE
+ * Symbole innerhalb von 400 ms ein Doppelklick - und es oeffnete
+ * sich das zweite. Acht Pixel lassen das Wackeln der Hand durch und
+ * sind auf jedem Schirm kleiner als ein Symbol.
+ */
+export const DOPPELKLICK_PIXEL = 8;
+
+/*
+ * Sind diese beiden Klicks ein Doppelklick?
+ *
+ * Beide Angaben sind {zeit, x, y}; `vorher` darf null sein.
+ */
+export function istDoppelklick(vorher, jetzt, dauer = DOPPELKLICK_MS,
+                               abstand = DOPPELKLICK_PIXEL) {
+    if (!vorher)
+        return false;
+
+    /* RUECKWAERTS LAUFENDE ZEIT IST KEIN DOPPELKLICK.
+     *
+     * get_time() liefert eine 32-Bit-Zahl in Millisekunden, die nach
+     * rund 49 Tagen Laufzeit ueberlaeuft. Ohne diese Zeile waere die
+     * Differenz dann negativ - also kleiner als jede Schranke - und
+     * der naechste Einfachklick oeffnete etwas. */
+    const verstrichen = jetzt.zeit - vorher.zeit;
+    if (verstrichen < 0 || verstrichen > dauer)
+        return false;
+
+    return Math.abs(jetzt.x - vorher.x) <= abstand &&
+           Math.abs(jetzt.y - vorher.y) <= abstand;
+}
+
+/*
  * Was ist das fuer ein Eintrag?
  *
  * 'starter'  eine .desktop-Datei - sie wird AUSGEFUEHRT, nicht

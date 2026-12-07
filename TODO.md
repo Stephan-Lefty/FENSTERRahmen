@@ -192,14 +192,43 @@ FENSTERRahmen nie angeboten hat.
       vor „Urlaubsbilder" (also greift die Umlautsortierung), und die
       `.desktop`-Datei zeigt „Texteditor" statt `texteditor.desktop`.
 
-      **Noch offen – der Doppelklick.** Gezeichnet wird richtig;
-      ob ein Doppelklick auf Ordner, Starter, Papierkorb und
-      persönlichen Ordner das Richtige tut, ist am Gerät noch nicht
-      nachgesehen. Mit der Maus, nicht mit eingespeisten Ereignissen:
-      Eine Prüfmethode, die langsamer ist als die geprüften
-      Ereignisse, misst sich selbst (siehe Super+D weiter oben).
-      Besonders der Starter – öffnet sich dort ein Editor **mit dem
-      Starter-Text darin**, ist die Einordnung falsch.
+      **Der Doppelklick war kaputt und ist es seit dem 07.12.2026
+      nicht mehr.** `ereignis.get_click_count()` gibt es unter
+      GNOME 51 nicht; jeder Doppelklick warf eine Ausnahme ins
+      Journal, und auf dem Bildschirm geschah nichts. Gemeldet hat
+      es Stephan – kein Test konnte es finden, weil geprüft war,
+      dass *gezeichnet* wird. Jetzt wird selbst gezählt, aus Zeit
+      und Zeigerposition, mit neun Behauptungen dazu.
+
+      **Am Gerät noch nachzusehen:** ob der Doppelklick auf einen
+      Starter das Programm startet und nicht einen Editor mit dem
+      Starter-Text darin öffnet. Mit der Maus, nicht mit
+      eingespeisten Ereignissen – eine Prüfmethode, die langsamer
+      ist als die geprüften Ereignisse, misst sich selbst (siehe
+      Super+D weiter oben).
+
+- [ ] **Der Schreibtisch braucht ein Kontextmenü.** Gefunden von
+      Stephan am 07.12.2026, auf dem Umweg über eine falsche
+      Vermutung: „die kann ich nicht mehr löschen". Die Rechte
+      stimmten – es gibt bei uns schlicht **keinen Weg, auf dem
+      Schreibtisch etwas zu löschen**.
+
+      In `schreibtisch.js` hängt genau ein Ereignis, der
+      Doppelklick. Kein Rechtsklick, kein Entf, kein Ziehen, kein
+      F2. Wer etwas wegräumen will, muss den Dateimanager öffnen.
+      Für Windows-Umsteiger ist das eine große Lücke: Rechtsklick →
+      Löschen und „Neuer Ordner" gehören dort zur Grundausstattung,
+      und Desktop Icons NG konnte beides.
+
+      Beim Ersetzen ist es stillschweigend verschwunden, weil ich
+      nur geprüft habe, ob gezeichnet wird. **Das ist die Lehre:
+      Eine ersetzte Fremderweiterung ist erst dann ersetzt, wenn
+      man ihre Bedienung durchgegangen ist, nicht ihr Aussehen.**
+
+      Gebraucht werden: Öffnen, Umbenennen, In den Papierkorb
+      (nicht löschen), und auf dem leeren Schreibtisch „Neuer
+      Ordner" sowie der Weg zu den Einstellungen. Der Papierkorb
+      braucht „Leeren".
 
       **Gezeichnet wird in einer privaten Schnittstelle**
       (`Main.layoutManager._backgroundGroup`), und das ist bewusst
