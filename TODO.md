@@ -273,6 +273,20 @@ FENSTERRahmen nie angeboten hat.
       Paare nicht installiert sind, und als Bild zum Stil
       „original".
 
+- [ ] **Die Beschriftung ist auf hellem Hintergrund zu schwach.**
+      Gesehen am 07.12.2026 in der Arch-VM mit
+      `blaue-wellenlandschaft-light-mode`: Weiße Schrift mit
+      Schatten auf fast weißem Grund – lesbar, aber ausgewaschen.
+
+      Im Änderungsprotokoll steht „lesbar auf jedem Hintergrundbild,
+      hell oder dunkel". Das stimmt so nicht, und zwar genau auf dem
+      Bild, das FENSTERRahmen selbst voreinstellt.
+
+      Windows und DING lösen es mit einer halbdurchsichtigen dunklen
+      Fläche hinter dem Text. Das wäre auch hier der Weg – eine
+      stärkere Schattenkante hilft nur begrenzt, weil der Schatten
+      selbst auf Weiß kaum trägt.
+
 - [ ] **`Gio.DesktopAppInfo` → `GioUnix.DesktopAppInfo`** – vier
       Stellen (`schreibtisch.js`, dreimal `startmenue.js`). GNOME 51
       warnt beim Zeichnen:
@@ -282,12 +296,23 @@ FENSTERRahmen nie angeboten hat.
       platform-specific library.
       ```
 
-      Es funktioniert, es warnt nur. Vor dem Umstieg ist **in der
-      Debian-VM** nachzusehen, ob `GioUnix-2.0.typelib` dort liegt:
-      Auf dem Arbeitsrechner und in Arch ist es da (GLib 2.90), in
-      GLib gibt es es seit 2.80, Debian 13 hat 2.84 – gesehen habe
-      ich es dort aber noch nicht. Eine Edition soll 48 bis 51
-      tragen, also wird gefragt statt angenommen. Sonst tauscht man
+      Es funktioniert, es warnt nur.
+
+      **Nachgemessen am 07.12.2026:** `GioUnix-2.0.typelib` liegt
+      auf **beiden** Prüfsystemen – Arch und Debian Testing. Die
+      Umstellung ist damit nicht mehr blockiert.
+
+      **Der Auslöser ist jetzt genau bekannt:** Die Warnung kommt
+      nur, wenn eine `.desktop`-Datei auf dem Schreibtisch liegt –
+      dann ruft `schreibtisch.js` `new_from_filename()`. Auf einem
+      leeren Schreibtisch erscheint sie nie. Genau einmal
+      reproduziert, nachdem ein Starter dort abgelegt wurde.
+
+      **Offen bleibt die Reichweite.** Beide VMs stehen auf
+      GNOME 51; für GNOME 48 (Debian 13) gibt es keine Maschine
+      mehr. Die Zusage „eine Edition trägt 48 bis 51" prüft also
+      niemand nach. Deshalb beim Umstieg **fragen statt annehmen**,
+      wie bei `get_maximized()` in `ecken.js` – sonst tauscht man
       eine Warnung gegen einen Absturz.
 - [x] Ecken-Snap – erledigt am 24.11.2026 in `ecken.js`, rund 90
       Zeilen statt der 671 von tiling-assistant. Zieht man ein
