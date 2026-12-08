@@ -738,6 +738,17 @@ export default class FensterleisteExtension extends Extension {
                     this._schreibtisch.einschalten();
                 }
             }),
+            /* Die Deckkraft der Flaeche hinter der Beschriftung
+             * steckt im Stil jedes einzelnen Symbols. Ohne dieses
+             * Neuzeichnen saehe man die Aenderung erst nach der
+             * naechsten Anmeldung - und ein Regler, der erst morgen
+             * wirkt, ist kein Regler. */
+            this._eigene.connect('changed::schreibtischschild', () => {
+                if (this._eigene.get_boolean('schreibtischsymbole')) {
+                    this._schreibtisch.ausschalten();
+                    this._schreibtisch.einschalten();
+                }
+            }),
         ];
 
         /*

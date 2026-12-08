@@ -300,6 +300,32 @@ export default class FensterleistePrefs extends ExtensionPreferences {
             {schema: 'org.gnome.nautilus.list-view',
              schluessel: 'default-zoom-level'}));
 
+        /* DIE FLAECHE HINTER DER BESCHRIFTUNG.
+         *
+         * Gewuenscht von Stephan am 08.12.2026, nachdem die Flaeche
+         * eingebaut war: "Kann man den Schatten unter dem Text noch
+         * mit einem Regler anpassen?"
+         *
+         * Die Zeile steht hier bei den Groessen und nicht bei den
+         * Farben: Sie gehoert zu dem, was man auf dem Schreibtisch
+         * sieht, und wer die Symbole groesser stellt, sieht auch
+         * diese Frage als Naechstes.
+         *
+         * 0 schaltet sie ab - das steht im Untertitel, weil ein
+         * Regler, dessen unteres Ende etwas anderes bedeutet als
+         * "wenig", sonst raten laesst. */
+        const schild = new Adw.SpinRow({
+            title: 'Fläche hinter der Beschriftung',
+            subtitle: 'Auf dem Schreibtisch, in Prozent. '
+                + '0 lässt nur die weiße Schrift mit Schatten.',
+            adjustment: new Gtk.Adjustment({
+                lower: 0, upper: 100, step_increment: 5, page_increment: 10,
+            }),
+        });
+        e.bind('schreibtischschild', schild, 'value',
+            Gio.SettingsBindFlags.DEFAULT);
+        gruppe.add(schild);
+
         return gruppe;
     }
 

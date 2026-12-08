@@ -279,8 +279,32 @@
         Dateimanager.
 
         Ersetzt die fremde Erweiterung Desktop Icons NG. Was sie
-        kann und dies nicht: Ziehen, Umbenennen, Auswahlrahmen und
-        Kontextmenü. Wer das braucht, öffnet den Dateimanager.
+        kann und dies nicht: Ziehen, Auswahlrahmen und
+        Mehrfachauswahl. Öffnen, Umbenennen und In-den-Papierkorb
+        stehen seit dem 07.12.2026 im Kontextmenü.
+      </description>
+    </key>
+
+    <key name="schreibtischschild" type="i">
+      <default>55</default>
+      <range min="0" max="100"/>
+      <summary>Deckkraft der Fläche hinter der Beschriftung</summary>
+      <description>
+        Die dunkle Fläche unter den Namen der Schreibtischsymbole,
+        in Prozent. 0 schaltet sie ab – dann bleibt weiße Schrift
+        mit Schatten, so wie es bis zum 08.12.2026 war.
+
+        Warum es sie gibt: Auf einem hellen Hintergrundbild ist
+        weiße Schrift mit schwarzem Schatten ausgewaschen, und
+        genau das trifft auf das voreingestellte Bild zu.
+
+        Warum sie einstellbar ist: Wie viel Fläche ein Schreibtisch
+        verträgt, bevor er nach Kästchenraster aussieht, hängt am
+        Bild und am Geschmack.
+
+        Deckkraft und nicht Durchsichtigkeit – aus demselben Grund
+        wie bei der Leiste: "Durchsichtigkeit 100" könnte beides
+        heißen.
       </description>
     </key>
 

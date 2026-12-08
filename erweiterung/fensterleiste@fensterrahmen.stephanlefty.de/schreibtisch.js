@@ -461,7 +461,26 @@ export class Schreibtisch {
          * schmiegen und begrenzt sie trotzdem: Laengere Namen
          * brechen um und werden am Ende gekuerzt, genau wie vorher.
          */
-        beschriftung.set_style(`max-width: ${zelle.breite - 8}px;`);
+        /* DIE DECKKRAFT DER FLAECHE KOMMT AUS DEN EINSTELLUNGEN.
+         *
+         * Im Stylesheet steht sie auch, als Rueckfall - aber dort
+         * ist sie fest. Wie viel Flaeche ein Schreibtisch vertraegt,
+         * bevor er nach Kaestchenraster aussieht, haengt aber am
+         * Hintergrundbild und am Geschmack. Gewuenscht von Stephan
+         * am 08.12.2026.
+         *
+         * 0 heisst "keine Flaeche" - dann bleibt weisse Schrift mit
+         * Schatten, wie es bis zum 08.12.2026 war. Deshalb
+         * 'transparent' und nicht rgba(...,0): Beides sieht gleich
+         * aus, aber das eine sagt, was gemeint ist.
+         */
+        const schild = this._einstellungen.get_int('schreibtischschild');
+        const flaeche = schild === 0
+            ? 'transparent'
+            : `rgba(0, 0, 0, ${(schild / 100).toFixed(2)})`;
+
+        beschriftung.set_style(
+            `max-width: ${zelle.breite - 8}px; background-color: ${flaeche};`);
         kasten.add_child(beschriftung);
 
         knopf.set_child(kasten);

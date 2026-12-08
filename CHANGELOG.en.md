@@ -6,6 +6,30 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### The plate behind the labels is adjustable
+
+Stephan on 8 Dec 2026, right after it had been built: "Can the
+shadow behind the text be adjusted with a slider?"
+
+New key `schreibtischschild`, 0 to 100 percent, default 55. The
+control sits in the preferences window among the icon sizes – where
+you look next once the icons catch your eye.
+
+**0 turns the plate off.** White text with a shadow remains, which
+is exactly the previous state. That is spelled out in the
+control's subtitle: a slider whose lower end means something other
+than "less" leaves people guessing.
+
+**It takes effect immediately.** The opacity lives in each icon's
+own style, so a change triggers a redraw – a slider that only works
+after the next login is not a slider. Played through in the Arch
+VM: 95 %, 0 % and back to the default, each time without logging
+out and without a single error line in the journal.
+
+Why adjustable rather than fixed: how much plate a desktop takes
+before it looks like a grid of boxes depends on the wallpaper and
+on taste.
+
 ### Desktop icon labels are legible now
 
 Until 8 Dec 2026 this changelog claimed that white text with a

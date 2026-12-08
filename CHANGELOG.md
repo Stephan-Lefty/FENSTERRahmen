@@ -6,6 +6,33 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Die Fläche hinter der Beschriftung lässt sich einstellen
+
+Stephan am 08.12.2026, unmittelbar nachdem sie eingebaut war:
+„Kann man den Schatten unter dem Text noch mit einem Regler
+anpassen?"
+
+Neuer Schlüssel `schreibtischschild`, 0 bis 100 Prozent, Vorgabe
+55. Der Regler steht im Einstellungsfenster bei den Symbolgrößen –
+dort, wo man als Nächstes hinsieht, wenn einem die Symbole
+auffallen.
+
+**0 schaltet die Fläche ab.** Dann bleibt weiße Schrift mit
+Schatten, also genau der Zustand von vorher. Das steht auch im
+Untertitel des Reglers: Ein Regler, dessen unteres Ende etwas
+anderes bedeutet als „wenig", lässt sonst raten.
+
+**Es wirkt sofort.** Die Deckkraft steckt im Stil jedes einzelnen
+Symbols, deshalb wird bei einer Änderung neu gezeichnet – ein
+Regler, der erst nach der nächsten Anmeldung wirkt, ist kein
+Regler. In der Arch-VM durchgespielt: 95 %, 0 % und zurück auf die
+Vorgabe, jedes Mal ohne Neuanmeldung und ohne eine einzige
+Fehlerzeile im Journal.
+
+Warum einstellbar und nicht fest: Wie viel Fläche ein Schreibtisch
+verträgt, bevor er nach Kästchenraster aussieht, hängt am
+Hintergrundbild und am Geschmack.
+
 ### Die Beschriftung der Schreibtischsymbole ist jetzt lesbar
 
 Hier stand bis zum 08.12.2026 die Behauptung, weiße Schrift mit
