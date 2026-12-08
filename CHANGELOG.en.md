@@ -6,6 +6,37 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Desktop icon labels are legible now
+
+Until 8 Dec 2026 this changelog claimed that white text with a
+shadow was "legible on any wallpaper, light or dark". **It was
+not** – and specifically not on
+`blaue-wellenlandschaft-light-mode`, the very image FENSTERRahmen
+sets by default. Its top-left corner is almost white, and that is
+exactly where the icons sit. A black shadow carries little on
+white.
+
+Found by looking at the screen in the Arch VM, not by a test: a
+test would only have repeated the claim.
+
+There is now a **dark, semi-transparent plate** behind the text, as
+on Windows and in DING. It works on any background because it
+covers that background exactly where contrast matters. 55 % rather
+than opaque – the desktop should keep a wallpaper, not become a
+grid of boxes.
+
+**Two small things had to come along:**
+
+The label now gets a **maximum width instead of a fixed width.**
+Previously it was always as wide as the cell; with a plate behind
+it, that would have been a bar across the cell rather than a tag
+around the name.
+
+And it now wraps **inside a word as well** (`WORD_CHAR`). Pango's
+default only breaks at spaces: "Persönlicher Ordner" went to two
+lines, "Urlaubsbilder" became "Urlaubsbil…" although there was room
+below. One-word folder names are the normal case, though.
+
 ### Ctrl+Alt+W toggles between GNOME and FENSTERRahmen
 
 Requested by Stephan on 7 Dec 2026: "A key combination as the
@@ -242,8 +273,8 @@ What `schreibtisch.js` draws:
   space downwards is scarce and space to the right is plentiful
 - `.desktop` files show their **`Name=`**, not the file name, and a
   double-click **runs** them instead of opening them
-- labels in white with a shadow – legible on any wallpaper, light or
-  dark
+- labels in white with a shadow – *that was not enough, see above;
+  since 8 Dec 2026 there is a dark plate behind them*
 
 **The sort order is not cosmetic.** With a plain `<`, "Ärger" would
 end up after "Zettel", because Ä has a higher code point than Z. On a

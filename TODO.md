@@ -273,19 +273,21 @@ FENSTERRahmen nie angeboten hat.
       Paare nicht installiert sind, und als Bild zum Stil
       „original".
 
-- [ ] **Die Beschriftung ist auf hellem Hintergrund zu schwach.**
-      Gesehen am 07.12.2026 in der Arch-VM mit
-      `blaue-wellenlandschaft-light-mode`: Weiße Schrift mit
-      Schatten auf fast weißem Grund – lesbar, aber ausgewaschen.
+- [x] ~~**Die Beschriftung ist auf hellem Hintergrund zu schwach.**~~
+      – behoben am 08.12.2026, in der Arch-VM am Bildschirm belegt.
 
-      Im Änderungsprotokoll steht „lesbar auf jedem Hintergrundbild,
-      hell oder dunkel". Das stimmt so nicht, und zwar genau auf dem
-      Bild, das FENSTERRahmen selbst voreinstellt.
+      Gefunden beim Hinsehen, nicht durch einen Test: Im
+      Änderungsprotokoll stand „lesbar auf jedem Hintergrundbild,
+      hell oder dunkel", und das war auf
+      `blaue-wellenlandschaft-light-mode` falsch – dem Bild, das
+      FENSTERRahmen selbst voreinstellt.
 
-      Windows und DING lösen es mit einer halbdurchsichtigen dunklen
-      Fläche hinter dem Text. Das wäre auch hier der Weg – eine
-      stärkere Schattenkante hilft nur begrenzt, weil der Schatten
-      selbst auf Weiß kaum trägt.
+      Jetzt liegt eine dunkle, halbdurchsichtige Fläche darunter
+      (55 %), wie bei Windows und DING. Dazu zwei Kleinigkeiten:
+      Höchstbreite statt fester Breite (sonst ein Balken quer durch
+      die Zelle statt eines Schildchens) und Umbruch auch mitten im
+      Wort – „Urlaubsbilder" wurde sonst zu „Urlaubsbil…", obwohl
+      darunter Platz war.
 
 - [ ] **`Gio.DesktopAppInfo` → `GioUnix.DesktopAppInfo`** – vier
       Stellen (`schreibtisch.js`, dreimal `startmenue.js`). GNOME 51

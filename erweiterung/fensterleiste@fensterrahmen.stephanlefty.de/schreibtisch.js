@@ -431,8 +431,37 @@ export class Schreibtisch {
             x_align: Clutter.ActorAlign.CENTER,
         });
         beschriftung.clutter_text.set_line_wrap(true);
+
+        /* AUCH MITTEN IM WORT UMBRECHEN.
+         *
+         * Pangos Vorgabe bricht nur an Leerzeichen. "Persoenlicher
+         * Ordner" ging damit auf zwei Zeilen, "Urlaubsbilder" nicht
+         * - das wurde zu "Urlaubsbil...", obwohl darunter Platz
+         * war. Ordnernamen aus einem Wort sind aber der Normalfall.
+         *
+         * WORD_CHAR heisst: an Leerzeichen, wenn es geht, sonst
+         * eben im Wort. So haelt es auch Windows.
+         */
+        beschriftung.clutter_text.set_line_wrap_mode(2 /* Pango WORD_CHAR */);
         beschriftung.clutter_text.set_ellipsize(3 /* Pango END */);
-        beschriftung.set_width(zelle.breite - 8);
+
+        /* HOECHSTBREITE STATT FESTER BREITE.
+         *
+         * Hier stand set_width(). Das macht die Beschriftung so
+         * breit wie die Zelle - auch bei "Zettel.txt". Solange sie
+         * nur aus Schrift bestand, sah man das nicht.
+         *
+         * Seit dem 08.12.2026 liegt eine dunkle Flaeche darunter
+         * (die weisse Schrift war auf dem hellen Wellenbild
+         * ausgewaschen), und eine feste Breite ergaebe daraus einen
+         * Balken quer durch die Zelle statt eines Schildchens um
+         * den Namen.
+         *
+         * max-width laesst die Beschriftung sich an den Text
+         * schmiegen und begrenzt sie trotzdem: Laengere Namen
+         * brechen um und werden am Ende gekuerzt, genau wie vorher.
+         */
+        beschriftung.set_style(`max-width: ${zelle.breite - 8}px;`);
         kasten.add_child(beschriftung);
 
         knopf.set_child(kasten);

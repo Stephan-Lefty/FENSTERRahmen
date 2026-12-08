@@ -522,8 +522,7 @@
  *
  * Der Schreibtisch zeigt oft ein helles Hintergrundbild, oft ein
  * dunkles - und oft beides an verschiedenen Stellen desselben
- * Bildes. Weisse Schrift mit Schatten ist der einzige Anstrich,
- * der auf beidem lesbar bleibt; so halten es Windows und DING.
+ * Bildes.
  */
 .fensterrahmen-schreibtischsymbol {
     padding: 4px;
@@ -535,12 +534,41 @@
     background-color: rgba(255, 255, 255, 0.15);
 }
 
+/*
+ * WEISSE SCHRIFT ALLEIN REICHT NICHT.
+ *
+ * Bis zum 08.12.2026 stand hier nur weisse Schrift mit Schatten,
+ * und daneben die Behauptung, das sei "lesbar auf jedem
+ * Hintergrundbild, hell oder dunkel". Am Bildschirm der Arch-VM
+ * stimmte das nicht - und zwar ausgerechnet auf
+ * blaue-wellenlandschaft-light-mode, dem Bild, das FENSTERRahmen
+ * selbst voreinstellt: Dessen obere linke Ecke ist fast weiss, und
+ * dort traegt ein schwarzer Schatten kaum.
+ *
+ * Die Loesung ist dieselbe wie bei Windows und DING: eine dunkle,
+ * halbdurchsichtige Flaeche unter dem Text. Sie traegt auf jedem
+ * Untergrund, weil sie ihn genau dort verdeckt, wo es auf Kontrast
+ * ankommt.
+ *
+ * 55 % UND NICHT DECKEND: Der Schreibtisch soll ein Hintergrundbild
+ * behalten und kein Raster aus Kaestchen werden. Der Schatten
+ * bleibt zusaetzlich - er faengt die Kante ab, wo die Flaeche
+ * aufhoert.
+ *
+ * Die Breite kommt aus schreibtisch.js als max-width, nicht als
+ * feste Breite. Sonst waere das Schildchen bei "Zettel.txt" so
+ * breit wie bei "Persoenlicher Ordner" - also ein Balken quer
+ * durch die Zelle.
+ */
 .fensterrahmen-schreibtischname {
     color: #ffffff;
     font-size: 11px;
     text-align: center;
-    padding-top: 4px;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    padding: 2px 6px;
+    margin-top: 4px;
+    border-radius: 6px;
+    background-color: rgba(0, 0, 0, 0.55);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 /*

@@ -6,6 +6,38 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Die Beschriftung der Schreibtischsymbole ist jetzt lesbar
+
+Hier stand bis zum 08.12.2026 die Behauptung, weiße Schrift mit
+Schatten sei „lesbar auf jedem Hintergrundbild, hell oder dunkel".
+**Das stimmte nicht** – und zwar ausgerechnet auf
+`blaue-wellenlandschaft-light-mode`, also dem Bild, das
+FENSTERRahmen selbst voreinstellt. Dessen obere linke Ecke ist fast
+weiß, und genau dort stehen die Symbole. Ein schwarzer Schatten
+trägt auf Weiß kaum.
+
+Gefunden beim Hinsehen am Bildschirm der Arch-VM, nicht durch einen
+Test: Ein Test hätte die Behauptung nur wiederholt.
+
+Darunter liegt jetzt eine **dunkle, halbdurchsichtige Fläche**, so
+wie bei Windows und DING. Sie trägt auf jedem Untergrund, weil sie
+ihn dort verdeckt, wo es auf Kontrast ankommt. 55 % und nicht
+deckend – der Schreibtisch soll ein Hintergrundbild behalten und
+kein Raster aus Kästchen werden.
+
+**Zwei Kleinigkeiten mussten dafür mit:**
+
+Die Beschriftung bekommt eine **Höchstbreite statt einer festen
+Breite**. Vorher war sie immer so breit wie die Zelle; mit einer
+Fläche darunter wäre daraus ein Balken quer durch die Zelle
+geworden statt eines Schildchens um den Namen.
+
+Und sie bricht jetzt **auch mitten im Wort** um (`WORD_CHAR`).
+Pangos Vorgabe bricht nur an Leerzeichen: „Persönlicher Ordner"
+ging auf zwei Zeilen, „Urlaubsbilder" wurde zu „Urlaubsbil…",
+obwohl darunter Platz war. Ordnernamen aus einem Wort sind aber der
+Normalfall.
+
 ### Strg+Alt+W schaltet zwischen GNOME und FENSTERRahmen um
 
 Gewünscht von Stephan am 07.12.2026: „Eine Tastenkombination als
@@ -250,8 +282,8 @@ Was `schreibtisch.js` zeichnet:
   der Platz nach unten knapp ist und nach rechts reichlich
 - `.desktop`-Dateien zeigen ihren **`Name=`**, nicht den Dateinamen,
   und werden beim Doppelklick **gestartet** statt geöffnet
-- die Beschriftung weiß mit Schatten – lesbar auf jedem
-  Hintergrundbild, hell oder dunkel
+- die Beschriftung weiß mit Schatten – *das reichte nicht, siehe
+  weiter oben; seit dem 08.12.2026 liegt eine dunkle Fläche darunter*
 
 **Die Sortierung ist nicht kosmetisch.** Mit einem schlichten `<`
 stünde „Ärger" hinter „Zettel", weil Ä einen höheren Codepunkt hat
