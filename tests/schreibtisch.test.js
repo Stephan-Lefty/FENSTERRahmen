@@ -199,10 +199,18 @@ const STARTER = {anzeige: 'Texteditor', art: 'starter'};
 const ZUHAUSE = {anzeige: 'Persönlicher Ordner', art: 'ordner', fest: true};
 const PAPIERKORB = {anzeige: 'Papierkorb', art: 'papierkorb', fest: true};
 
-pruefe('ein Ordner lässt sich öffnen, umbenennen, wegwerfen',
-    menueFuer(ORDNER).join() === 'oeffnen,umbenennen,papierkorb');
-pruefe('eine Datei genauso',
+pruefe('ein Ordner lässt sich öffnen, färben, umbenennen, wegwerfen',
+    menueFuer(ORDNER).join() === 'oeffnen,farbe,umbenennen,papierkorb');
+
+/* DIE FARBE GIBT ES NUR FÜR ORDNER. Das eingefärbte Symbol ist ein
+ * Ordnerbild; eine Textdatei damit zu belegen ergäbe einen Ordner,
+ * der keiner ist. */
+pruefe('eine Datei bekommt keine Ordnerfarbe',
     menueFuer(DATEI).join() === 'oeffnen,umbenennen,papierkorb');
+pruefe('ein Starter auch nicht',
+    menueFuer(STARTER).includes('farbe') === false);
+pruefe('der Papierkorb erst recht nicht',
+    menueFuer(PAPIERKORB).includes('farbe') === false);
 pruefe('ein Starter wird gestartet, nicht geöffnet',
     menueFuer(STARTER)[0] === 'starten');
 
@@ -226,6 +234,11 @@ pruefe('dafür lässt er sich leeren',
  * „Anzeigeeinstellungen" und „Anpassen". */
 pruefe('der freie Schreibtisch bietet einen neuen Ordner an',
     menueLeer().includes('neuerOrdner'));
+
+/* UND EINE NEUE DATEI. Gemeldet von Stephan am 09.12.2026: „Da
+ * fehlt neue Datei!" Unter Windows ist „Neu > Textdokument" der
+ * häufigste Eintrag im Schreibtischmenü. */
+pruefe('und eine neue Textdatei', menueLeer().includes('neueDatei'));
 pruefe('und den Weg zu GNOMEs Einstellungen',
     menueLeer().includes('hintergrund') &&
     menueLeer().includes('anzeige') &&
@@ -242,6 +255,14 @@ pruefe('und die Lücke dazwischen wird genutzt',
     naechsterOrdnername(['Neuer Ordner', 'Neuer Ordner 3']) === 'Neuer Ordner 2');
 pruefe('fremde Namen stören nicht',
     naechsterOrdnername(['Gaming', 'Urlaub']) === 'Neuer Ordner');
+
+/* MIT ENDUNG – für die neue Textdatei. Die Zahl gehört VOR die
+ * Endung: „Neue Textdatei 2.txt", nicht „Neue Textdatei.txt 2". */
+pruefe('eine neue Textdatei heißt so',
+    naechsterOrdnername([], 'Neue Textdatei', '.txt') === 'Neue Textdatei.txt');
+pruefe('die zweite bekommt die Zahl vor der Endung',
+    naechsterOrdnername(['Neue Textdatei.txt'], 'Neue Textdatei', '.txt')
+        === 'Neue Textdatei 2.txt');
 
 print('');
 print('Welcher Name beim Umbenennen durchgeht');

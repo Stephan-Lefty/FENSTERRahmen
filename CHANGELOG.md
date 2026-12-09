@@ -6,6 +6,74 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Fünf Befunde am Gerät – vier davon aus Stephans Test
+
+Das Kontextmenü vom 07.12.2026 war gebaut, aber nie angeklickt
+worden. Am 09.12.2026 hat Stephan es durchprobiert, und dabei kam
+heraus, wie viel davon gar nicht ging.
+
+**Der Rechtsklick tat nichts.** Im Journal standen 14 Fehler – alle
+aus `startmenue.js`, eine ältere Baustelle. Vom Schreibtisch kam
+keine einzige Meldung, weil der Behandler nie gerufen wurde. Grund:
+`St.Button` reagiert ab Werk nur auf die linke Maustaste. Den
+**Druck** der rechten gibt es weiter, das **Loslassen** läuft dann
+nicht mehr über den Knopf – und genau daran hing das Menü. Jetzt
+hängt es am Drücken, also an dem Weg, der nachweislich ankommt:
+Daran hängt der Doppelklick.
+
+**Umbenennen ging nicht.** `St.BoxLayout` kennt `vertical` seit
+GNOME 49 nicht mehr, es heißt `orientation`. Dieselbe Umbenennung
+hatte uns am 24.11.2026 schon erwischt; im übrigen Code steht
+überall `orientation`, nur im frisch geschriebenen Dialog nicht.
+Der Fehler kommt erst beim Öffnen des Dialogs, nicht beim Laden –
+deshalb fiel er beim Entwickeln nicht auf.
+
+**Das Menü ließ sich nicht schließen**, außer durch Auswählen.
+Einem `PopupMenu` allein fehlt der `PopupMenuManager`, der Escape
+und den Klick daneben abfängt. `leistenmenue.js` hat ihn von
+Anfang an. Ein Menü, das zu einer Handlung zwingt, die man nicht
+wollte, ist schlimmer als eines, das gar nicht aufgeht.
+
+**Die Symbole rückten bei verschobener Leiste nicht ein.** Der
+Arbeitsbereich stimmte die ganze Zeit – die Leiste reserviert
+ihren Platz ordentlich. Nur gefragt hat ihn niemand neu: Gelauscht
+wurde auf `monitors-changed`, und das meldet einen zweiten
+Bildschirm, keine verschobene Leiste. Im Kommentar stand sogar
+„oder die eigene Leiste wechselt den Rand" – die Absicht war da,
+die Wirkung fehlte. Jetzt hört der Schreibtisch auf
+`workareas-changed`.
+
+**Nach der Anmeldung stand GNOMEs Übersicht im Weg.** Sie zeigt
+sich seit GNOME 40 bei jedem Start ohne offenes Fenster. Für einen
+Umsteiger ist das verkehrt herum: Er meldet sich an und will einen
+Schreibtisch sehen, nicht einen Vollbildschirm, den er erst
+wegklicken muss – und er weiß nicht einmal, dass er klicken soll.
+Sie wird jetzt bei `startup-complete` geschlossen.
+
+### Neue Textdatei und Ordnerfarbe im Schreibtischmenü
+
+**„Neue Textdatei"**, gleich unter „Neuer Ordner" – unter Windows
+ist „Neu ▸ Textdokument" der häufigste Eintrag dort. Mit Zählung,
+und die Zahl steht vor der Endung: „Neue Textdatei 2.txt".
+
+**Die Ordnerfarbe** als Untermenü am Rechtsklick auf einen Ordner,
+acht Farben mit Farbpunkt davor und „Standard" zum Zurücksetzen.
+Es gab sie längst – im Dateimanager und auf der Befehlszeile –,
+nur nicht dort, wo die Ordner liegen, die man auseinanderhalten
+will.
+
+Eingefärbt wird über `fensterrahmen ordnerfarbe`, also dasselbe
+Werkzeug wie im Dateimanager. Das noch einmal in JavaScript zu
+bauen hieße, dieselbe Sache an zwei Orten zu pflegen – und der
+zweite wäre der schlechtere, weil die Erweiterung keine Tests hat.
+
+Nur für **Ordner**: Das eingefärbte Symbol ist ein Ordnerbild; eine
+Textdatei damit zu belegen ergäbe einen Ordner, der keiner ist.
+
+Die Farbliste steht jetzt an zwei Orten – Python für den
+Dateimanager, GJS für den Schreibtisch. Damit sie nicht
+auseinanderlaufen, **vergleicht ein Test sie miteinander**.
+
 ### Die Fläche hinter der Beschriftung lässt sich einstellen
 
 Stephan am 08.12.2026, unmittelbar nachdem sie eingebaut war:

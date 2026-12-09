@@ -6,6 +6,66 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Five findings at the device – four of them from Stephan's test
+
+The context menu from 7 Dec 2026 had been built but never clicked.
+On 9 Dec 2026 Stephan went through it, and it turned out how much
+of it did not work at all.
+
+**Right-click did nothing.** The journal held 14 errors – all from
+`startmenue.js`, an older site. Not one came from the desktop,
+because the handler was never called. The reason: `St.Button` only
+reacts to the primary button by default. It passes the **press** of
+the secondary button on, but the **release** then no longer travels
+through the button – and that is what the menu hung on. It now
+hangs on the press, the path that demonstrably arrives: the double
+click uses it.
+
+**Renaming did not work.** `St.BoxLayout` has not known `vertical`
+since GNOME 49; it is `orientation`. The same rename caught us on
+24 Nov 2026 already. The error only appears when the dialog is
+built, not when the file loads – which is why it went unnoticed.
+
+**The menu could not be closed** except by choosing something. A
+`PopupMenu` on its own lacks the `PopupMenuManager` that catches
+Escape and the click outside. A menu that forces an action you did
+not want is worse than one that never opens.
+
+**Icons did not move aside for a relocated panel.** The work area
+was right all along – the panel reserves its space properly. Nobody
+asked for it again: we listened to `monitors-changed`, which
+reports a second monitor, not a moved panel. Now it is
+`workareas-changed`.
+
+**GNOME's overview was in the way after login.** It has shown on
+every start without an open window since GNOME 40. For someone
+switching over that is backwards: they log in and want a desktop,
+not a full screen to dismiss first – and they do not even know
+they are supposed to click. It is now closed on
+`startup-complete`.
+
+### New text file and folder colour in the desktop menu
+
+**"New text file"**, right below "New folder" – on Windows, "New ▸
+Text Document" is the most used entry there. With counting, and the
+number goes before the extension.
+
+**The folder colour** as a submenu on right-clicking a folder:
+eight colours with a dot in front and "Default" to reset. It
+already existed – in the file manager and on the command line –
+just not where the folders you want to tell apart actually sit.
+
+Colouring goes through `fensterrahmen ordnerfarbe`, the same tool
+the file manager uses. Building it again in JavaScript would mean
+maintaining one thing in two places – and the second would be the
+worse one, because the extension has no tests.
+
+Folders only: the coloured icon is a folder image.
+
+The colour list now lives in two places – Python for the file
+manager, GJS for the desktop. **A test compares them** so they
+cannot drift apart.
+
 ### The plate behind the labels is adjustable
 
 Stephan on 8 Dec 2026, right after it had been built: "Can the

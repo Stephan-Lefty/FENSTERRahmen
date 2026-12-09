@@ -371,3 +371,49 @@ def test_misslungener_satz_laesst_den_alten_stehen(tmp_path, monkeypatch):
     assert nichts == 0
     # Der gute Satz steht noch.
     assert (satzpfad() / "scalable" / "places" / "folder.svg").is_file()
+
+
+def test_die_farbliste_steht_zweimal_und_muss_gleich_sein():
+    """Dateimanager und Schreibtisch bieten dieselben Farben an.
+
+    Die Liste steht in zwei Dateien – einmal Python (die
+    Nautilus-Erweiterung), einmal GJS (das Kontextmenü auf dem
+    Schreibtisch). Ein gemeinsamer Ort ginge nur über eine dritte
+    Datei, die beide lesen, und das wäre für acht Paare mehr
+    Umstand als Nutzen.
+
+    Zwei Orte für dieselbe Sache sind aber zwei Orte, die
+    auseinanderlaufen können. Also wird es gemessen statt gehofft:
+    Wer eine Farbe hinzufügt und die andere Datei vergisst, bekommt
+    hier einen roten Test statt einen Schreibtisch, der etwas
+    anderes anbietet als der Dateimanager.
+    """
+    import re
+    from pathlib import Path
+
+    wurzel = Path(__file__).resolve().parent.parent
+
+    python_datei = wurzel / "erweiterung" / "nautilus" / "fensterrahmen-ordnerfarbe.py"
+    js_datei = (wurzel / "erweiterung"
+                / "fensterleiste@fensterrahmen.stephanlefty.de"
+                / "schreibtischrechnung.js")
+
+    # ("Blau", "#3584e4") in Python, ['Blau', '#3584e4'] in GJS.
+    aus_python = re.findall(
+        r"""\(\s*["']([^"']+)["']\s*,\s*["'](#[0-9a-fA-F]{6})["']\s*\)""",
+        python_datei.read_text(encoding="utf-8"),
+    )
+    aus_js = re.findall(
+        r"""\[\s*['"]([^'"]+)['"]\s*,\s*['"](#[0-9a-fA-F]{6})['"]\s*\]""",
+        js_datei.read_text(encoding="utf-8"),
+    )
+
+    # Acht Farben - findet der Ausdruck weniger, stimmt nicht die
+    # Liste, sondern der Test.
+    assert len(aus_python) == 8, f"Dateimanager: {len(aus_python)} statt 8"
+    assert len(aus_js) == 8, f"Schreibtisch: {len(aus_js)} statt 8"
+    assert aus_python == aus_js, (
+        "Die Farblisten laufen auseinander.\n"
+        f"  Dateimanager: {aus_python}\n"
+        f"  Schreibtisch: {aus_js}"
+    )

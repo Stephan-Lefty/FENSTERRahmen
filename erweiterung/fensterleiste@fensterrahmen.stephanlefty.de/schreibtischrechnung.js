@@ -209,8 +209,49 @@ export function menueFuer(eintrag) {
     if (eintrag.art === 'starter')
         return ['starten', 'umbenennen', 'papierkorb'];
 
+    /* ORDNER BEKOMMEN EINE FARBE, DATEIEN NICHT.
+     *
+     * Gewuenscht von Stephan am 09.12.2026: "Vielleicht koennen wir
+     * die Ordnerfarbe auch in den Rechtsklick einpflegen."
+     *
+     * Es gibt sie laengst - im Dateimanager und auf der
+     * Befehlszeile. Auf dem Schreibtisch fehlte sie, obwohl dort
+     * die Ordner liegen, die man am ehesten auseinanderhalten will.
+     *
+     * Nur fuer Ordner: Das eingefaerbte Symbol ist ein Ordnerbild.
+     * Eine Textdatei damit zu belegen ergaebe einen Ordner, der
+     * keiner ist.
+     */
+    if (eintrag.art === 'ordner')
+        return ['oeffnen', 'farbe', 'umbenennen', 'papierkorb'];
+
     return ['oeffnen', 'umbenennen', 'papierkorb'];
 }
+
+/*
+ * Die Farben, die der Schreibtisch anbietet.
+ *
+ * DIESELBE LISTE WIE IM DATEIMANAGER. Sie steht ein zweites Mal
+ * in erweiterung/nautilus/fensterrahmen-ordnerfarbe.py, weil das
+ * Python ist und dies GJS - ein gemeinsamer Ort ginge nur ueber
+ * eine Datei, die beide lesen, und das waere fuer acht Paare mehr
+ * Umstand als Nutzen.
+ *
+ * Damit die beiden nicht auseinanderlaufen, vergleicht
+ * tests/test_ordnerfarben.py sie miteinander. Zwei Orte fuer
+ * dieselbe Sache sind zwei Orte, die auseinanderlaufen koennen -
+ * also wird es gemessen statt gehofft.
+ */
+export const ORDNERFARBEN = [
+    ['Blau', '#3584e4'],
+    ['Grün', '#33d17a'],
+    ['Gelb', '#f6d32d'],
+    ['Orange', '#ff7800'],
+    ['Rot', '#e01b24'],
+    ['Lila', '#9141ac'],
+    ['Braun', '#986a44'],
+    ['Grau', '#77767b'],
+];
 
 /*
  * Und was auf dem freien Schreibtisch steht.
@@ -231,7 +272,8 @@ export function menueFuer(eintrag) {
  * hingehoert.
  */
 export function menueLeer() {
-    return ['neuerOrdner', 'hintergrund', 'anzeige', 'einstellungen'];
+    return ['neuerOrdner', 'neueDatei', 'hintergrund', 'anzeige',
+            'einstellungen'];
 }
 
 /*
@@ -241,16 +283,17 @@ export function menueLeer() {
  * zaehlen GNOME und Windows. Ohne diese Zaehlung schlaege das
  * Anlegen beim zweiten Mal fehl, und zwar wortlos.
  */
-export function naechsterOrdnername(vorhandene, grundform = 'Neuer Ordner') {
+export function naechsterOrdnername(vorhandene, grundform = 'Neuer Ordner',
+                                    endung = '') {
     const belegt = new Set(vorhandene);
-    if (!belegt.has(grundform))
-        return grundform;
+    if (!belegt.has(grundform + endung))
+        return grundform + endung;
     for (let i = 2; i < 1000; i++) {
-        const versuch = `${grundform} ${i}`;
+        const versuch = `${grundform} ${i}${endung}`;
         if (!belegt.has(versuch))
             return versuch;
     }
-    return `${grundform} ${Date.now()}`;
+    return `${grundform} ${Date.now()}${endung}`;
 }
 
 /*

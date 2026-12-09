@@ -45,7 +45,7 @@ import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
 import {zelleFuer, platz, artVon, zeigbar, sortiert, istDoppelklick,
         DOPPELKLICK_MS, menueFuer, menueLeer, naechsterOrdnername,
-        nameGueltig} from './schreibtischrechnung.js';
+        nameGueltig, ORDNERFARBEN} from './schreibtischrechnung.js';
 
 /*
  * Wie lange zwei Klicks auseinanderliegen duerfen - aus GNOMEs
@@ -103,7 +103,22 @@ class Umbenennen extends ModalDialog.ModalDialog {
     _init(alterName, fertig) {
         super._init({styleClass: 'fensterrahmen-umbenennen'});
 
-        const kasten = new St.BoxLayout({vertical: true, style_class: 'prompt-dialog'});
+        /* ORIENTATION, NICHT vertical.
+         *
+         * "vertical" gibt es seit GNOME 49 nicht mehr, und der
+         * Fehler kommt erst, wenn der Dialog gebaut wird - also
+         * beim Klick auf "Umbenennen", nicht beim Laden. Gemeldet
+         * von Stephan am 09.12.2026: "Ordner umbenennen geht
+         * nicht."
+         *
+         * Dieselbe Umbenennung hatte uns am 24.11.2026 schon
+         * einmal erwischt. Im uebrigen Code steht ueberall
+         * orientation; hier nicht, weil der Dialog frisch
+         * geschrieben war und niemand ihn geoeffnet hatte. */
+        const kasten = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'prompt-dialog',
+        });
         kasten.add_child(new St.Label({
             text: 'Neuer Name',
             style_class: 'prompt-dialog-headline headline',
@@ -150,6 +165,7 @@ export class Schreibtisch {
         this._waechterSignal = 0;
         this._umbau = 0;
         this._groesseSignal = 0;
+        this._flaechenSignal = 0;
         this._menue = null;
         this._anker = null;
     }
@@ -175,7 +191,9 @@ export class Schreibtisch {
             reactive: true,
         });
 
-        this._behaelter.connect('button-release-event', (akteur, ereignis) => {
+        /* Beim DRUECKEN, nicht beim Loslassen - aus demselben
+         * Grund wie bei den Symbolen, siehe _symbolBauen(). */
+        this._behaelter.connect('button-press-event', (akteur, ereignis) => {
             if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
                 return Clutter.EVENT_PROPAGATE;
             this._menueZeigen(this._zeigerpunkt(), menueLeer());
@@ -189,12 +207,28 @@ export class Schreibtisch {
             return;
         }
 
-        /* Neu zeichnen, wenn sich die Bildschirmaufteilung aendert -
-         * ein zweiter Monitor, eine andere Aufloesung, oder die
-         * eigene Leiste wechselt den Rand. Ohne das staenden die
-         * Symbole hinterher unter der Leiste. */
+        /* ZWEI SIGNALE, UND DAS ZWEITE WAR DER FEHLER.
+         *
+         * monitors-changed meldet einen zweiten Bildschirm oder
+         * eine andere Aufloesung. Hier stand als Kommentar auch
+         * "oder die eigene Leiste wechselt den Rand" - das tut es
+         * aber NICHT. Die Absicht stand da, die Wirkung fehlte.
+         *
+         * Gemeldet von Stephan am 09.12.2026 mit einem Bild: Leiste
+         * nach links geschoben, und die Symbole blieben am linken
+         * Rand stehen - halb unter der Leiste.
+         *
+         * workareas-changed ist das richtige Signal. Es feuert,
+         * sobald sich der nutzbare Bereich aendert, egal wodurch:
+         * eigene Leiste, fremdes Dock, eingeblendete Tastatur. Die
+         * Leiste reserviert ihren Platz ordentlich
+         * (affectsStruts), der Arbeitsbereich stimmte also die
+         * ganze Zeit - nur gefragt hat ihn niemand neu.
+         */
         this._groesseSignal = Main.layoutManager.connect(
             'monitors-changed', () => this._neuzeichnen());
+        this._flaechenSignal = global.display.connect(
+            'workareas-changed', () => this._neuzeichnen());
 
         this._neuzeichnen();
         this._waechterStarten();
@@ -212,6 +246,10 @@ export class Schreibtisch {
         if (this._groesseSignal) {
             Main.layoutManager.disconnect(this._groesseSignal);
             this._groesseSignal = 0;
+        }
+        if (this._flaechenSignal) {
+            global.display.disconnect(this._flaechenSignal);
+            this._flaechenSignal = 0;
         }
         if (this._waechterSignal) {
             this._waechter.disconnect(this._waechterSignal);
@@ -504,6 +542,26 @@ export class Schreibtisch {
          */
         let letzter = null;
         knopf.connect('button-press-event', (akteur, ereignis) => {
+            /* RECHTSKLICK HIER UND NICHT BEIM LOSLASSEN.
+             *
+             * Die erste Fassung vom 07.12.2026 hing am
+             * button-release-event, und das Menue kam nie.
+             * Gemeldet von Stephan: "Rechtsklick macht nix!"
+             *
+             * Der Grund steckt in St.Button: Es reagiert ab Werk
+             * nur auf die linke Taste (button-mask). Den DRUCK der
+             * rechten gibt es weiter, und damit laeuft das
+             * Loslassen nicht mehr ueber den Knopf - es geht an
+             * die Ebene darunter. Ein Behandler dort wartet
+             * vergeblich.
+             *
+             * Das Druecken kommt dagegen nachweislich an: Daran
+             * haengt der Doppelklick, und der funktioniert. */
+            if (ereignis.get_button() === Clutter.BUTTON_SECONDARY) {
+                this._menueZeigen(knopf, menueFuer(eintrag), eintrag);
+                return Clutter.EVENT_STOP;
+            }
+
             const [x, y] = global.get_pointer();
             const jetzt = {zeit: ereignis.get_time(), x, y};
 
@@ -517,19 +575,6 @@ export class Schreibtisch {
 
             letzter = jetzt;
             return Clutter.EVENT_PROPAGATE;
-        });
-
-        /* RECHTSKLICK: das Kontextmenue.
-         *
-         * Bis zum 07.12.2026 gab es keines, und damit keinen Weg,
-         * auf dem Schreibtisch etwas zu loeschen. Gefunden hat das
-         * Stephan - nicht ein Test, denn geprueft war, dass
-         * gezeichnet wird. */
-        knopf.connect('button-release-event', (akteur, ereignis) => {
-            if (ereignis.get_button() !== Clutter.BUTTON_SECONDARY)
-                return Clutter.EVENT_PROPAGATE;
-            this._menueZeigen(knopf, menueFuer(eintrag), eintrag);
-            return Clutter.EVENT_STOP;
         });
 
         return knopf;
@@ -565,14 +610,89 @@ export class Schreibtisch {
         return {
             oeffnen: 'Öffnen',
             starten: 'Starten',
+            farbe: 'Ordnerfarbe',
             umbenennen: 'Umbenennen…',
             papierkorb: 'In den Papierkorb',
             leeren: 'Papierkorb leeren',
-            neuerOrdner: 'Neuer Ordner…',
+            neuerOrdner: 'Neuer Ordner',
+            neueDatei: 'Neue Textdatei',
             hintergrund: 'Hintergrund ändern…',
             anzeige: 'Anzeigeeinstellungen…',
             einstellungen: 'Einstellungen',
         }[was] ?? was;
+    }
+
+    /*
+     * Das Untermenue mit den Ordnerfarben.
+     *
+     * DAS EINFAERBEN MACHT DAS PROGRAMM, NICHT DIE ERWEITERUNG.
+     * "fensterrahmen ordnerfarbe <farbe> --ordner <pfad>" gibt es
+     * laengst; es faerbt ein SVG ein, legt es ausserhalb des
+     * Ordners ab und setzt metadata::custom-icon. Das hier noch
+     * einmal in JavaScript zu bauen hiesse, dieselbe Sache an zwei
+     * Orten zu pflegen - und der zweite waere der schlechtere, weil
+     * die Erweiterung keine Tests hat.
+     */
+    _farbmenue(menue, eintrag) {
+        const unter = new PopupMenu.PopupSubMenuMenuItem(
+            this._beschriftung('farbe'));
+
+        for (const [name, wert] of ORDNERFARBEN) {
+            const zeile = unter.menu.addAction(name,
+                () => this._farbeSetzen(eintrag, wert));
+            /* Ein Punkt in der Farbe davor - acht Namen
+             * untereinander sagen weniger als acht Farben. */
+            zeile.insert_child_at_index(new St.Widget({
+                style: `background-color: ${wert}; border-radius: 9px;`
+                    + ' width: 18px; height: 18px; margin-right: 8px;',
+                y_align: Clutter.ActorAlign.CENTER,
+            }), 1);
+        }
+
+        unter.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        unter.menu.addAction('Standard',
+            () => this._farbeSetzen(eintrag, null));
+
+        menue.addMenuItem(unter);
+    }
+
+    _farbeSetzen(eintrag, farbe) {
+        if (!eintrag?.pfad)
+            return;
+
+        const programm = GLib.find_program_in_path('fensterrahmen');
+        if (programm === null) {
+            this._sagen('Das Programm „fensterrahmen" ist nicht im Pfad – '
+                + 'die Farbe lässt sich von hier nicht setzen.');
+            return;
+        }
+
+        const befehl = farbe === null
+            ? [programm, 'ordnerfarbe', '--zuruecksetzen', '--ordner', eintrag.pfad]
+            : [programm, 'ordnerfarbe', farbe, '--ordner', eintrag.pfad];
+
+        try {
+            const lauf = Gio.Subprocess.new(
+                befehl, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
+            lauf.communicate_utf8_async(null, null, (quelle, ergebnis) => {
+                try {
+                    const [, , fehler] = quelle.communicate_utf8_finish(ergebnis);
+                    if (!quelle.get_successful()) {
+                        this._sagen('Die Farbe ließ sich nicht setzen: '
+                            + (fehler || '').trim());
+                        return;
+                    }
+                    /* Neu zeichnen: Das Symbol kommt aus der
+                     * Dateieigenschaft, und die hat sich gerade
+                     * geaendert. */
+                    this._neuzeichnen();
+                } catch (e) {
+                    logError(e, 'FENSTERRahmen: Ordnerfarbe');
+                }
+            });
+        } catch (e) {
+            this._sagen('Die Farbe ließ sich nicht setzen: ' + e.message);
+        }
     }
 
     _menueZeigen(quelle, eintraege, eintrag = null) {
@@ -582,7 +702,27 @@ export class Schreibtisch {
         Main.uiGroup.add_child(menue.actor);
         menue.actor.hide();
 
+        /* OHNE VERWALTER KOMMT MAN NICHT WIEDER HERAUS.
+         *
+         * Gemeldet von Stephan am 09.12.2026: "Ich kann das Fenster
+         * nicht wieder schliessen, ohne dass ich was auswaehle!"
+         *
+         * Ein PopupMenu allein faengt weder Escape noch den Klick
+         * daneben - das macht der PopupMenuManager, der dafuer den
+         * Zeiger greift. leistenmenue.js hat ihn von Anfang an;
+         * hier fehlte er, weil das Menue frisch geschrieben war.
+         *
+         * Ein Menue, das nur durch Auswaehlen weggeht, zwingt zu
+         * einer Handlung, die man gar nicht wollte. Das ist
+         * schlimmer als ein Menue, das gar nicht aufgeht. */
+        this._verwalter = new PopupMenu.PopupMenuManager(quelle);
+        this._verwalter.addMenu(menue);
+
         for (const was of eintraege) {
+            if (was === 'farbe') {
+                this._farbmenue(menue, eintrag);
+                continue;
+            }
             menue.addAction(this._beschriftung(was),
                 () => this._tun(was, eintrag));
         }
@@ -633,6 +773,9 @@ export class Schreibtisch {
             break;
         case 'neuerOrdner':
             this._neuerOrdner();
+            break;
+        case 'neueDatei':
+            this._neueDatei();
             break;
         case 'hintergrund':
             this._seite('gnome-background-panel.desktop');
@@ -721,6 +864,33 @@ export class Schreibtisch {
             Gio.File.new_for_path(ordner).get_child(name).make_directory(null);
         } catch (e) {
             this._sagen('Der Ordner ließ sich nicht anlegen: ' + e.message);
+        }
+    }
+
+    /*
+     * Eine leere Textdatei anlegen.
+     *
+     * Gewuenscht von Stephan am 09.12.2026: "Da fehlt neue Datei!"
+     * Unter Windows ist "Neu > Textdokument" der haeufigste Eintrag
+     * im Schreibtischmenue - man schreibt sich schnell etwas auf.
+     *
+     * NUR EINE TEXTDATEI, keine Auswahl aus zwanzig Vorlagen. GNOME
+     * kann das ueber ~/Vorlagen, aber dort liegt bei den meisten
+     * nichts; ein Untermenue, das leer ist, waere schlechter als
+     * ein Eintrag, der genau eine Sache tut.
+     */
+    _neueDatei() {
+        const ordner = schreibtischOrdner();
+        if (ordner === null)
+            return;
+        try {
+            const vorhanden = this._ordnerLesen().map(e => e.anzeige);
+            const name = naechsterOrdnername(
+                vorhanden, 'Neue Textdatei', '.txt');
+            const datei = Gio.File.new_for_path(ordner).get_child(name);
+            datei.create(Gio.FileCreateFlags.NONE, null).close(null);
+        } catch (e) {
+            this._sagen('Die Datei ließ sich nicht anlegen: ' + e.message);
         }
     }
 

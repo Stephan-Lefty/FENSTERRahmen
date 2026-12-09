@@ -698,6 +698,7 @@ export default class FensterleisteExtension extends Extension {
 
         this._leisteAufbauen();
         this._superTasteUebernehmen();
+        this._uebersichtNachDemStartSchliessen();
 
         /* ECKEN-SNAP. Ersetzt die fremde Erweiterung
          * tiling-assistant, von der wir nur die Viertel brauchten.
@@ -1183,6 +1184,14 @@ export default class FensterleisteExtension extends Extension {
     disable() {
         this._superTasteZurueckgeben();
 
+        /* Das Startsignal haengt am layoutManager und ueberlebt die
+         * Erweiterung sonst - es feuert spaeter in eine Funktion,
+         * die es nicht mehr gibt. */
+        if (this._startSignal) {
+            Main.layoutManager.disconnect(this._startSignal);
+            this._startSignal = 0;
+        }
+
         /* Vor dem Abbau der Leiste: Das Signal haengt an
          * global.display und ueberlebt sie sonst. */
         this._ecken?.ausschalten();
@@ -1289,6 +1298,40 @@ export default class FensterleisteExtension extends Extension {
      * (ueber die Aktivitaeten) und koennte sie nicht mehr
      * schliessen.
      */
+    /*
+     * NACH DER ANMELDUNG KEINE UEBERSICHT.
+     *
+     * Gemeldet von Stephan am 09.12.2026: "Wenn Arch startet, bleibt
+     * der GNOME-Desktop zu sehen und unten ist die
+     * FENSTERRahmen-Leiste. Ich muss irgendwo klicken, damit der
+     * GNOME-Desktop verschwindet."
+     *
+     * Was er sieht, ist GNOMEs Uebersicht: Suchfeld, Arbeitsflaechen
+     * als Kacheln, das Dash. GNOME zeigt sie seit Fassung 40 nach
+     * jeder Anmeldung, bei der kein Fenster offen ist - als
+     * Startpunkt gedacht.
+     *
+     * Fuer einen Umsteiger ist das genau verkehrt herum: Er meldet
+     * sich an und will einen Schreibtisch sehen, nicht einen
+     * Vollbildschirm, den er erst wegklicken muss. Er weiss ja
+     * nicht einmal, dass er klicken soll.
+     *
+     * Zugeschlagen wird erst bei 'startup-complete' - vorher ist die
+     * Uebersicht noch Teil der Startanimation, und sie waehrenddessen
+     * zu verstecken ergibt ein Zucken.
+     */
+    _uebersichtNachDemStartSchliessen() {
+        if (!Main.layoutManager._startingUp)
+            return;
+
+        this._startSignal = Main.layoutManager.connect(
+            'startup-complete', () => {
+                Main.overview.hide();
+                Main.layoutManager.disconnect(this._startSignal);
+                this._startSignal = 0;
+            });
+    }
+
     _superTasteUebernehmen() {
         if (!this._eigene.get_boolean('superoeffnetmenue'))
             return;
