@@ -6,6 +6,38 @@ The version number lives solely in `fensterrahmen/__init__.py`.
 
 ## Unreleased
 
+### Pinned applications can be reordered in the panel
+
+Reported by Stephan on 9 Dec 2026: "I can't move the icons in the
+panel."
+
+The order has always come from GNOME's own list
+(`org.gnome.shell favorite-apps`) and still does – a list of our
+own would be a second truth. What was missing was a way to change
+it **from the panel**; previously that needed `gsettings`, which
+is not something to ask of someone switching over.
+
+**Pinned ones only.** What follows them are running applications in
+most-recently-used order – that comes from Mutter and could not be
+stored. An icon you can move that jumps back at the next window
+switch is worse than one that cannot be moved at all.
+
+**Two bugs on the way, both at the same point.** First the icon
+appeared **twice** after the drop, then **both were gone**. The
+cause was dragging the button *itself*: DND unparents it, and after
+the drop two things happen at once – DND puts it back, and the
+panel rebuilds because the order changed. Whichever finishes first
+decides between double and none.
+
+GNOME's own dash does it the other way round, and so do we now: **a
+copy is dragged**, the original stays put.
+
+The arithmetic lives in `leistenrechnung.js` with 20 assertions.
+The case that barely shows on screen: dragging an icon from slot 1
+to slot 3 points at a gap the icon still occupies – without the
+correction it lands one slot early, and only when dragging
+backwards.
+
 ### Five findings at the device – four of them from Stephan's test
 
 The context menu from 7 Dec 2026 had been built but never clicked.

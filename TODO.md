@@ -296,6 +296,62 @@ FENSTERRahmen nie angeboten hat.
       Wort – „Urlaubsbilder" wurde sonst zu „Urlaubsbil…", obwohl
       darunter Platz war.
 
+- [ ] **Rechtsklick auf den Startknopf wirkt nicht** – dritter
+      Anlauf läuft, mit Mitschrift. Gemeldet von Stephan am
+      09.12.2026; die Einstellung steht auf „Programm starten ▸
+      Terminal" und tut nichts.
+
+      Zwei Fehlschläge davor, beide Vermutungen:
+
+      1. `vfunc_event` – gibt es unter GNOME 51 an dieser Klasse
+         nicht mehr. Ergebnis: 202 Ausnahmen im Journal
+         („Class StWidget doesn't implement event"), eine pro
+         Mausbewegung über dem Knopf.
+      2. `vfunc_button_press_event` – die Ausnahmen verschwanden,
+         die Wirkung kam trotzdem nicht. Die Methode wird
+         offenbar **gar nicht gerufen**, und ohne Aufruf gibt es
+         auch keinen Fehler. Genau deshalb sah es nach „behoben"
+         aus.
+
+      Jetzt ein gewöhnliches `connect('button-press-event')` – der
+      Weg, der beim Schreibtisch nachweislich ankommt – **mit zwei
+      `log()`-Zeilen**. Nach einem einzigen Rechtsklick steht im
+      Journal, ob das Ereignis eintrifft:
+
+      ```
+      FENSTERRahmen: Startknopf, Taste 3
+      FENSTERRahmen: Nebentaste eingestellt auf "programm"
+      ```
+
+      **Die beiden `log()`-Zeilen müssen wieder heraus**, sobald
+      die Frage beantwortet ist.
+
+      Zu prüfen ist dann auch die alte Begründung im Code: Ein
+      `connect` laufe nach dem eingebauten Handler, und
+      `PanelMenu.Button` öffne sein Menü dann schon. Das galt für
+      GNOME 48; unter 51 ist der eingebaute Weg ein anderer.
+
+- [ ] **Der Bericht soll eine fehlende Software-Verwaltung nennen.**
+      Angefangen am 09.12.2026, nicht fertig geworden.
+
+      Anlass: In der Arch-VM gab es **gar keine** – kein
+      GNOME-Software, kein PackageKit, kein Flatpak. „Wie
+      installiere ich Programme" ist für einen Umsteiger wichtiger
+      als ein Symbolsatz, und der Bericht nennt heute schon
+      fehlende Pakete samt Befehl.
+
+      Der Vorschlag muss je System verschieden sein, und das ist
+      der Grund, warum es kein Einzeiler ist:
+
+      | System | Lage |
+      |---|---|
+      | Debian | `gnome-software` kann auch .deb über PackageKit |
+      | Arch | `gnome-software` kann **nur Flatpak** – es gibt kein pacman-Backend |
+      | Manjaro | `pamac` liegt ab Werk bei und kann beides |
+
+      Erkennen lässt sich das Fehlen über `befehl_da()`:
+      `gnome-software`, `plasma-discover`, `pamac-manager`.
+
 - [ ] **Symbole auf dem Schreibtisch verschieben** – vertagt am
       09.12.2026 („Setz es auf die TODO, das machen wir ein
       andermal"). Dreimal von Stephan gemeldet: „Ich kann die Icons

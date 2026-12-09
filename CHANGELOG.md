@@ -6,6 +6,41 @@ Die Fassungsnummer steht ausschließlich in `fensterrahmen/__init__.py`.
 
 ## Unveröffentlicht
 
+### Angeheftete Programme lassen sich in der Leiste verschieben
+
+Gemeldet von Stephan am 09.12.2026: „In der Leiste kann ich die
+Icons nicht verschieben."
+
+Die Reihenfolge kam schon immer aus GNOMEs eigener Liste
+(`org.gnome.shell favorite-apps`) – das bleibt so, denn eine eigene
+Liste wäre eine zweite Wahrheit. Es fehlte nur der Weg, sie **von
+der Leiste aus** zu ändern; vorher ging das nur mit `gsettings`,
+und das mutet man keinem Umsteiger zu.
+
+**Nur die angehefteten.** Was dahinter steht, sind laufende
+Programme in der Reihenfolge ihrer zuletzt benutzten Fenster – die
+kommt von Mutter und wäre nicht zu speichern. Ein Symbol, das man
+schieben kann und das beim nächsten Fensterwechsel zurückspringt,
+wäre ärgerlicher als eines, das sich gar nicht schieben lässt.
+
+**Zwei Fehler lagen dazwischen, beide am selben Punkt.** Erst stand
+das Symbol nach dem Ablegen **doppelt** in der Leiste, dann waren
+**beide weg**. Ursache war, dass der Knopf *selbst* gezogen wurde:
+DND hängt ihn dafür aus der Leiste aus, und nach dem Ablegen
+passieren zwei Dinge gleichzeitig – DND hängt ihn zurück, und die
+Leiste baut sich wegen der geänderten Reihenfolge komplett neu auf.
+Wer zuerst fertig ist, entscheidet über doppelt oder gar nicht.
+
+GNOMEs eigenes Dash macht es andersherum, und jetzt wir auch:
+**Gezogen wird eine Kopie**, das Original bleibt liegen.
+
+Die Rechnung steht in `leistenrechnung.js` mit 20 Behauptungen. Der
+Fall, der am Bildschirm kaum auffällt: Wer ein Symbol von Platz 1
+auf Platz 3 zieht, zeigt auf eine Lücke, die es selbst noch
+einnimmt – ohne Korrektur landet es immer eins zu früh, und zwar
+nur beim Ziehen nach hinten. Man schiebt dann einfach noch einmal
+und merkt erst beim dritten Mal, dass es System hat.
+
 ### Fünf Befunde am Gerät – vier davon aus Stephans Test
 
 Das Kontextmenü vom 07.12.2026 war gebaut, aber nie angeklickt

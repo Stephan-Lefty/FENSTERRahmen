@@ -294,6 +294,7 @@ class Startknopf extends PanelMenu.Button {
         });
         this.add_child(this._symbol);
 
+        this._nebentasteVerbinden();
         this._bauen();
 
         /* Die Programmliste bei jedem Oeffnen neu holen. Ein
@@ -378,25 +379,82 @@ class Startknopf extends PanelMenu.Button {
      * will, muss die Methode ueberschreiben und selbst entscheiden,
      * ob er an super weiterreicht.
      */
-    vfunc_event(ereignis) {
-        const druck = ereignis.type() === Clutter.EventType.BUTTON_PRESS;
+    /*
+     * NACHTRAG VOM 09.12.2026: vfunc_event WAR DER FALSCHE HAKEN.
+     *
+     * Gemeldet von Stephan: "Die Belegung der rechten Maustaste auf
+     * das FENSTERRahmen-Icon kann ich in den Einstellungen
+     * vornehmen, greift aber nicht, auch nach Ab- und Anmelden
+     * nicht."
+     *
+     * Im Journal standen 202 Fehler, alle an derselben Zeile:
+     *
+     *     Virtual function not implemented:
+     *     Class StWidget doesn't implement event
+     *
+     * Unter GNOME 51 gibt es den allgemeinen event-Haken an dieser
+     * Klasse nicht mehr. Was ankam, waren nur Bewegung, Ein- und
+     * Austritt - daher die hohe Zahl -, und jedes davon lief in den
+     * super-Aufruf und warf. Die Tastendruecke reicht Clutter
+     * direkt an vfunc_button_press_event weiter; unsere Abfrage sah
+     * sie nie.
+     *
+     * DIESELBE SACHE WIE BEIM SCHREIBTISCH am selben Tag: Dort kam
+     * das Loslassen nicht an, hier der Druck. Beide Male half es,
+     * den Haken zu nehmen, den die Oberflaeche wirklich benutzt.
+     *
+     * Die urspruengliche Ueberlegung bleibt richtig: Ein connect
+     * liefe NACH dem eingebauten Handler, und PanelMenu.Button
+     * haette sein Menue dann laengst geoeffnet. Deshalb weiterhin
+     * eine ueberschriebene Methode, nur die passende.
+     */
+    /*
+     * ZWEITER ANLAUF AM 09.12.2026, und diesmal mit Mitschrift.
+     *
+     * vfunc_button_press_event war der zweite Fehlschlag in Folge:
+     * Die 202 Ausnahmen aus vfunc_event sind zwar verschwunden,
+     * aber Stephan meldet weiterhin "das funktioniert nicht". Die
+     * Methode wird offenbar gar nicht erst gerufen - und ohne
+     * Aufruf gibt es auch keinen Fehler, nur Stille.
+     *
+     * Deshalb jetzt der Weg, der beim Schreibtisch nachweislich
+     * ankommt: ein gewoehnliches connect auf button-press-event.
+     *
+     * Die alte Begruendung dagegen lautete: Handler laufen NACH dem
+     * eingebauten, und PanelMenu.Button haette sein Menue dann
+     * schon geoeffnet. Das stimmte fuer GNOME 48 - ob es unter 51
+     * noch stimmt, weiss ich nicht, weil der eingebaute Weg dort
+     * ein anderer ist (den generischen event-Haken gibt es nicht
+     * mehr). Also wird es gemessen statt angenommen.
+     *
+     * DIE ZEILE MIT log() IST ABSICHT UND VORLAEUFIG. Sie schreibt
+     * bei jedem Klick auf den Startknopf, welche Taste ankam. Damit
+     * steht nach EINEM Rechtsklick im Journal, ob das Ereignis hier
+     * eintrifft - statt dass wir ein drittes Mal raten. Sie kommt
+     * wieder heraus, sobald die Frage beantwortet ist.
+     */
+    _nebentasteVerbinden() {
+        this.connect('button-press-event', (akteur, ereignis) => {
+            const taste = ereignis.get_button();
+            log(`FENSTERRahmen: Startknopf, Taste ${taste}`);
 
-        if (druck && ereignis.get_button() === Clutter.BUTTON_SECONDARY) {
+            if (taste !== Clutter.BUTTON_SECONDARY)
+                return Clutter.EVENT_PROPAGATE;
+
             const was = this._eigene?.get_string('nebentaste') ?? 'menue';
+            log(`FENSTERRahmen: Nebentaste eingestellt auf "${was}"`);
+            if (was === 'menue')
+                return Clutter.EVENT_PROPAGATE;
 
-            if (was !== 'menue') {
-                if (was === 'einstellungen')
-                    this._oeffneEinstellungen?.();
-                else if (was === 'uebersicht')
-                    Main.overview.toggle();
-                else if (was === 'programm')
-                    this._nebenprogrammStarten();
+            if (was === 'einstellungen')
+                this._oeffneEinstellungen?.();
+            else if (was === 'uebersicht')
+                Main.overview.toggle();
+            else if (was === 'programm')
+                this._nebenprogrammStarten();
 
-                return Clutter.EVENT_STOP;
-            }
-        }
-
-        return super.vfunc_event(ereignis);
+            return Clutter.EVENT_STOP;
+        });
     }
 
     _nebenprogrammStarten() {

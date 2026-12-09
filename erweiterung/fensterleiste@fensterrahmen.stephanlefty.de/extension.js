@@ -43,6 +43,7 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Startknopf} from './startmenue.js';
@@ -53,6 +54,8 @@ import {zeigbar} from './fenster.js';
 import {faerbe} from './faerbung.js';
 import {Ecken} from './ecken.js';
 import {Schreibtisch} from './schreibtisch.js';
+import {umsortieren, zielindex, zielOhneSichSelbst, gleich} from
+    './leistenrechnung.js';
 
 /* Wie dick die Leiste ist - Hoehe liegend, Breite stehend.
  *
@@ -529,6 +532,7 @@ class Fensterleiste extends St.Widget {
                 : Clutter.Orientation.HORIZONTAL,
         });
         this._gruppe.add_child(this._kasten);
+        this._ablageVorbereiten();
 
         /* Uhr und Systemsymbole bleiben am ENDE der Leiste, auch bei
          * "zentriert". Sie mitzuzentrieren wuerde die Gewohnheit
@@ -607,6 +611,9 @@ class Fensterleiste extends St.Widget {
         this._kasten.destroy_all_children();
         this._knoepfe.clear();
 
+        /* Fuer das Umsortieren gemerkt - siehe _abgelegt(). */
+        this._angeheftete = [...angeheftete];
+
         const verwaltung = Shell.AppSystem.get_default();
         const gezeigt = new Set();
 
@@ -614,7 +621,7 @@ class Fensterleiste extends St.Widget {
             const programm = verwaltung.lookup_app(kennung);
             if (!programm)
                 continue;
-            this._knopfAnlegen(programm);
+            this._knopfAnlegen(programm, true);
             gezeigt.add(programm);
         }
 
@@ -649,12 +656,148 @@ class Fensterleiste extends St.Widget {
         }[this._platz] ?? St.Side.BOTTOM;
     }
 
-    _knopfAnlegen(programm) {
+    _knopfAnlegen(programm, angeheftet = false) {
         const knopf = new Programmknopf(
             programm, !this.senkrecht, this.menueseite,
             this._symbolstil, this._symbolfarbe, this._symbolgroesse);
         this._kasten.add_child(knopf);
         this._knoepfe.set(programm, knopf);
+
+        if (angeheftet)
+            this._ziehbarMachen(knopf, programm);
+    }
+
+    /*
+     * EIN ANGEHEFTETES PROGRAMM LAESST SICH VERSCHIEBEN.
+     *
+     * Gemeldet von Stephan am 09.12.2026: "In der Leiste kann ich
+     * die Icons nicht verschieben."
+     *
+     * NUR DIE ANGEHEFTETEN. Was dahinter steht, sind laufende
+     * Programme in der Reihenfolge, in der ihre Fenster zuletzt
+     * benutzt wurden - die kommt von Mutter und waere nicht zu
+     * speichern. Ein Symbol, das man schieben kann und das beim
+     * naechsten Fensterwechsel zurueckspringt, waere schlimmer als
+     * eines, das sich gar nicht schieben laesst.
+     *
+     * GNOMEs eigenes DND und kein eigenes Gezappel mit
+     * Mausereignissen: Es kuemmert sich um den Zeigergriff, das
+     * mitlaufende Bild und das Abbrechen mit Escape. Genau an
+     * dieser Stelle haben wir heute zweimal gelernt, was passiert,
+     * wenn man Ereignisse selbst abfaengt, die St.Button schon
+     * verarbeitet.
+     */
+    _ziehbarMachen(knopf, programm) {
+        /* GEZOGEN WIRD EINE KOPIE, NICHT DER KNOPF SELBST.
+         *
+         * Erster Versuch zog den Knopf. Gemeldet von Stephan am
+         * 09.12.2026: "Ziehen geht, aber dann ist das Icon 2x auf
+         * der Leiste."
+         *
+         * Der Grund: DND haengt den gezogenen Aktor aus der Leiste
+         * aus und nach dem Ablegen wieder ein. Gleichzeitig schreibt
+         * acceptDrop die neue Reihenfolge, GNOME meldet die
+         * Aenderung, und die Leiste baut sich komplett neu auf. Das
+         * Zurueckhaengen trifft dann auf eine Leiste, die den Knopf
+         * schon hat - also zweimal.
+         *
+         * GNOMEs eigenes Dash macht es deshalb andersherum: Es gibt
+         * eine KOPIE zum Ziehen heraus (getDragActor), das Original
+         * bleibt liegen. Die Kopie wird am Ende weggeworfen, und
+         * der Neuaufbau ist der Einzige, der die Leiste anfasst.
+         */
+        knopf._delegate = {
+            getDragActor: () => {
+                const bild = programm.create_icon_texture(
+                    this._symbolgroesse);
+                bild.set_style(`icon-size: ${this._symbolgroesse}px;`);
+                return bild;
+            },
+            getDragActorSource: () => knopf,
+        };
+
+        const zieher = DND.makeDraggable(knopf, {restoreOnSuccess: false});
+
+        zieher.connect('drag-begin', () => {
+            this._gezogen = programm.get_id();
+            knopf.add_style_pseudo_class('active');
+        });
+        zieher.connect('drag-end', () => {
+            this._gezogen = null;
+            knopf.remove_style_pseudo_class('active');
+        });
+    }
+
+    /*
+     * Der Kasten nimmt das Abgelegte an.
+     *
+     * OHNE ABLAGEZIEL BRICHT GNOMEs DND DAS ZIEHEN AB - das Symbol
+     * fliegt an seinen Platz zurueck, und 'drag-end' meldet einen
+     * Abbruch. Die Umsortierung muss deshalb hier passieren, im
+     * acceptDrop des Ziels, und nicht am Ende des Ziehens.
+     *
+     * handleDragOver sagt die ganze Zeit MOVE_DROP: Der Zeiger
+     * zeigt damit beim Ziehen an, dass hier abgelegt werden kann.
+     */
+    _ablageVorbereiten() {
+        this._kasten._delegate = {
+            handleDragOver: () => DND.DragMotionResult.MOVE_DROP,
+            acceptDrop: () => {
+                const kennung = this._gezogen;
+                if (!kennung)
+                    return false;
+                this._abgelegt(kennung);
+                return true;
+            },
+        };
+    }
+
+    /*
+     * Das gezogene Programm an die Stelle setzen, auf die der
+     * Zeiger zeigt.
+     *
+     * Gerechnet wird in leistenrechnung.js - hier steht nur, woher
+     * die Zahlen kommen. Die Achse haengt am Leistenplatz: Bei
+     * einer senkrechten Leiste entscheidet die Hoehe, nicht die
+     * Breite.
+     */
+    _abgelegt(kennung) {
+        /* Die Liste kommt aus dem letzten auffrischen() und der
+         * Schreibweg von der Erweiterung - die Leiste haelt kein
+         * eigenes Einstellungsobjekt. Zwei Zugaenge zu derselben
+         * Einstellung waeren zwei Orte, die auseinanderlaufen
+         * koennen. */
+        const liste = this._angeheftete ?? [];
+        const von = liste.indexOf(kennung);
+        if (von < 0)
+            return;
+
+        const [zx, zy] = global.get_pointer();
+        const wo = this.senkrecht ? zy : zx;
+
+        /* Die Mitten der angehefteten Knoepfe, in der Reihenfolge
+         * der Liste - und in Bildschirmkoordinaten, denn der Zeiger
+         * liegt auch dort. */
+        const mitten = [];
+        for (const id of liste) {
+            const programm = Shell.AppSystem.get_default().lookup_app(id);
+            const knopf = programm && this._knoepfe.get(programm);
+            if (!knopf)
+                continue;
+            const [kx, ky] = knopf.get_transformed_position();
+            const [kb, kh] = knopf.get_transformed_size();
+            mitten.push(this.senkrecht ? ky + kh / 2 : kx + kb / 2);
+        }
+
+        const ziel = zielOhneSichSelbst(zielindex(wo, mitten), von);
+        const neu = umsortieren(liste, von, ziel);
+
+        /* NUR SCHREIBEN, WENN SICH ETWAS AENDERT. Ein Klick, der
+         * versehentlich als winziges Ziehen ankommt, loeste sonst
+         * ein Neuzeichnen aus, und das Symbol zuckt unter dem
+         * Finger. */
+        if (!gleich(liste, neu))
+            this.reihenfolgeSpeichern?.(neu);
     }
 
     hervorhebungen() {
@@ -832,6 +975,13 @@ export default class FensterleisteExtension extends Extension {
             this._eigene.get_string('symbolstil'),
             this._eigene.get_string('symbolfarbe'),
             this._eigene.get_int('symbolgroesse'));
+
+        /* Der Schreibweg fuer das Umsortieren. Die Leiste bekommt
+         * ihn gereicht, statt sich ein eigenes Einstellungsobjekt
+         * zu halten - es gibt genau eine Liste, und die gehoert
+         * GNOME. */
+        this._leiste.reihenfolgeSpeichern = (neu) =>
+            this._einstellungen?.set_strv('favorite-apps', neu);
 
         /* In die Ebene der Leisten haengen, nicht in den Fensterbereich:
          * Sonst liegt sie unter den Fenstern. */
