@@ -310,12 +310,17 @@ FENSTERRahmen nie angeboten hat.
       leeren Schreibtisch erscheint sie nie. Genau einmal
       reproduziert, nachdem ein Starter dort abgelegt wurde.
 
-      **Offen bleibt die Reichweite.** Beide VMs stehen auf
-      GNOME 51; für GNOME 48 (Debian 13) gibt es keine Maschine
-      mehr. Die Zusage „eine Edition trägt 48 bis 51" prüft also
-      niemand nach. Deshalb beim Umstieg **fragen statt annehmen**,
-      wie bei `get_maximized()` in `ecken.js` – sonst tauscht man
-      eine Warnung gegen einen Absturz.
+      **Keine Prüfmaschine für GNOME 48 – entschieden am
+      08.12.2026.** Beide VMs stehen auf GNOME 51; eine vierte mit
+      Debian 13 wäre der Weg gewesen, Stephan: „Das ist nicht
+      wichtig."
+
+      Die Folge ist keine Lücke, sondern eine Arbeitsregel: Beim
+      Umstieg wird **gefragt statt angenommen**, genau wie bei
+      `get_maximized()` in `ecken.js`. Was nicht nachgeprüft werden
+      kann, darf nicht vorausgesetzt werden – sonst tauscht man
+      eine Warnung gegen einen Absturz auf einem System, das hier
+      niemand startet.
 - [x] Ecken-Snap – erledigt am 24.11.2026 in `ecken.js`, rund 90
       Zeilen statt der 671 von tiling-assistant. Zieht man ein
       Fenster in eine Ecke, bekommt es ein Viertel. Die Hälften
