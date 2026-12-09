@@ -223,15 +223,22 @@ FENSTERRahmen nie angeboten hat.
       die drei Wege zu GNOMEs Einstellungen. Der persönliche Ordner
       bekommt **nur** Öffnen.
 
-      **Am Gerät noch nachzusehen** (alles mit der Maus):
-      Rechtsklick auf Symbol und freie Fläche, Umbenennen mit und
-      ohne gültigen Namen, Papierkorb füllen und leeren, „Neuer
-      Ordner" zweimal hintereinander (dann muss „Neuer Ordner 2"
-      entstehen).
+      **Am 09.12.2026 von Stephan durchgeklickt** – und dabei fiel
+      auf, dass vier Dinge gar nicht gingen: der Rechtsklick selbst
+      (`St.Button` reicht nur den Druck der rechten Taste weiter),
+      das Umbenennen (`St.BoxLayout.vertical` gibt es seit GNOME 49
+      nicht mehr), das Schließen des Menüs ohne Auswahl (es fehlte
+      der `PopupMenuManager`) und das Einrücken der Symbole bei
+      verschobener Leiste (`monitors-changed` statt
+      `workareas-changed`). Alle vier behoben, am Bildschirm
+      belegt.
 
-      Noch **nicht** drin, und das ist eine bewusste Grenze: kein
-      Ziehen, kein Auswahlrahmen, kein F2, keine Mehrfachauswahl.
-      Wer das braucht, öffnet den Dateimanager.
+      Dazugekommen: „Neue Textdatei" und die Ordnerfarbe als
+      Untermenü.
+
+      Noch **nicht** drin: kein Auswahlrahmen, kein F2, keine
+      Mehrfachauswahl. Wer das braucht, öffnet den Dateimanager.
+      Das Ziehen steht als eigener Punkt weiter unten.
 
       **Gezeichnet wird in einer privaten Schnittstelle**
       (`Main.layoutManager._backgroundGroup`), und das ist bewusst
@@ -288,6 +295,42 @@ FENSTERRahmen nie angeboten hat.
       die Zelle statt eines Schildchens) und Umbruch auch mitten im
       Wort – „Urlaubsbilder" wurde sonst zu „Urlaubsbil…", obwohl
       darunter Platz war.
+
+- [ ] **Symbole auf dem Schreibtisch verschieben** – vertagt am
+      09.12.2026 („Setz es auf die TODO, das machen wir ein
+      andermal"). Dreimal von Stephan gemeldet: „Ich kann die Icons
+      nicht bewegen, die sind fix!"
+
+      Heute errechnet `platz()` jeden Ort aus der Reihenfolge:
+      spaltenweise von links oben, Ordner vor Dateien,
+      alphabetisch. Das ist der Grund, warum nichts zu schieben
+      ist – es gibt gar keine gespeicherte Position.
+
+      **Drei Schritte, in dieser Reihenfolge, und nach jedem wird
+      am Gerät nachgesehen:**
+
+      1. **Ziehen.** Der Knopf muss eine Zugbewegung erkennen und
+         sich mitbewegen. Clutter kann das, aber es ist eigener
+         Code, kein Schalter.
+
+      2. **Behalten.** Jedes verschobene Symbol braucht eine
+         eigene Position, die den Neustart übersteht. Der Ablageort
+         gehört **neben** den Schreibtisch-Ordner, nicht hinein –
+         sonst wandert die Datei beim Kopieren mit und wird beim
+         Verschieben zur Karteileiche. Dieselbe Überlegung wie bei
+         den eingefärbten Symbolen in `ordnerfarben.py`.
+
+      3. **Zurückholen.** Der unangenehme Teil: Was passiert mit
+         einem Symbol, dessen gespeicherte Position nicht mehr auf
+         den Bildschirm passt? Leiste verschoben, Auflösung
+         gewechselt, zweiter Monitor abgesteckt – dann liegt es
+         außerhalb, und eine unsichtbare Datei sieht aus wie eine
+         gelöschte. Genau hier hat Desktop Icons NG über Jahre
+         nachgebessert.
+
+      Die Rechnung dafür (welche Position gilt, wann wird
+      zurückgeholt) gehört nach `schreibtischrechnung.js`, wo sie
+      ohne laufende Shell prüfbar ist – wie beim Ecken-Snap.
 
 - [ ] **`Gio.DesktopAppInfo` → `GioUnix.DesktopAppInfo`** – vier
       Stellen (`schreibtisch.js`, dreimal `startmenue.js`). GNOME 51
